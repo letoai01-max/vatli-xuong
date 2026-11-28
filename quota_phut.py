@@ -75,6 +75,7 @@ CAU_HINH_VIEC = {
     "van_ban":       {"muc": 2, "loai": "dinh_ky", "phut": 30,  "toi_thieu": 5, "lich": False},
     "gan_mo_ta_anh": {"muc": 1, "loai": "yeu_cau", "phut": 60,  "toi_thieu": 5},
     "thu_drive":     {"muc": 1, "loai": "yeu_cau", "phut": 5,   "toi_thieu": 1},
+    "bo_nao":        {"muc": 3, "loai": "yeu_cau", "phut": 15,  "toi_thieu": 3},    # [28/11] Bộ não AI (bo_nao.py)
     "kiem_thu":      {"muc": 3, "loai": "yeu_cau", "phut": 15,  "toi_thieu": 1, "ngoai": True},
 }
 CAU_HINH_MAC_DINH_LA = {"muc": 2, "loai": "dinh_ky", "phut": 30, "toi_thieu": 5, "lich": False}     # việc chưa khai báo
