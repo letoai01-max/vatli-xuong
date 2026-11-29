@@ -85,8 +85,22 @@ def cron_gio_vn(c):
         return c
 
 
+def doc_gan_trong_code(ten):
+    """Đọc hằng số cấp tệp của quota_phut.py bằng ast (không import, tránh kéo thư viện). Không đọc được → None."""
+    try:
+        import ast
+        with open(os.path.join(GOC, "quota_phut.py"), encoding="utf-8") as f:
+            cay = ast.parse(f.read())
+        for n in cay.body:
+            if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == ten for t in n.targets):
+                return ast.literal_eval(n.value)
+    except Exception as e:
+        print("⚠️ [Bộ não]: không đọc được %s (%s)" % (ten, type(e).__name__), flush=True)
+    return None
+
+
 def doc_ngan_sach():
-    """Khai báo trong JSON (nguồn chính) và mặc định trong code (CAU_HINH_VIEC) – đọc bằng ast, không import (tránh kéo thư viện)."""
+    """Khai báo trong JSON (nguồn chính) và mặc định trong code (CAU_HINH_VIEC)."""
     json_viec, code_viec = {}, {}
     try:
         with open(os.path.join(GOC, "trung_tam_dieu_phoi.json"), encoding="utf-8") as f:
@@ -94,19 +108,16 @@ def doc_ngan_sach():
         json_viec = {chuan_hoa(k): x for k, x in v.items() if not k.startswith("_") and isinstance(x, dict)}
     except Exception as e:
         print("⚠️ [Bộ não]: không đọc được trung_tam_dieu_phoi.json (%s)" % type(e).__name__, flush=True)
-    try:
-        import ast
-        with open(os.path.join(GOC, "quota_phut.py"), encoding="utf-8") as f:
-            cay = ast.parse(f.read())
-        for n in cay.body:
-            if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "CAU_HINH_VIEC" for t in n.targets):
-                code_viec = {chuan_hoa(k): x for k, x in ast.literal_eval(n.value).items()}
-    except Exception as e:
-        print("⚠️ [Bộ não]: không đọc được CAU_HINH_VIEC (%s)" % type(e).__name__, flush=True)
+    cv = doc_gan_trong_code("CAU_HINH_VIEC")
+    if isinstance(cv, dict):
+        code_viec = {chuan_hoa(k): x for k, x in cv.items()}
     return json_viec, code_viec
 
 
-MAC_DINH_LA = {"muc": 2, "loai": "dinh_ky", "phut": 30}     # = CAU_HINH_MAC_DINH_LA trong quota_phut.py (việc chưa khai báo)
+# Việc chưa khai báo: lấy CAU_HINH_MAC_DINH_LA từ quota_phut.py (một nguồn sự thật); bản dưới chỉ là dự phòng khi không đọc được.
+_MD = doc_gan_trong_code("CAU_HINH_MAC_DINH_LA")
+MAC_DINH_LA = {k: _MD[k] for k in ("muc", "loai", "phut")} if isinstance(_MD, dict) and all(k in _MD for k in ("muc", "loai", "phut")) \
+    else {"muc": 2, "loai": "dinh_ky", "phut": 30}
 
 
 def sinh_nang_luc(bay_gio=None):
@@ -124,7 +135,7 @@ def sinh_nang_luc(bay_gio=None):
             canh_bao.append("%s: chỉ khai báo trong code (quota_phut.py), chưa có trong trung_tam_dieu_phoi.json" % khoa)
         else:
             c, kb, nguon = MAC_DINH_LA, "mac_dinh", ["quota_phut.py:CAU_HINH_MAC_DINH_LA"]
-            canh_bao.append("%s: chưa khai báo – đang dùng mặc định mức 2, định kì, 30 phút" % khoa)
+            canh_bao.append("%s: chưa khai báo – đang dùng mặc định mức %s, %s, %s phút" % (khoa, c["muc"], c["loai"], c["phut"]))
         nguon.append(".github/workflows/" + w["ten"])
         dong.append({
             "maViec": khoa, "agent": AGENT_CUA_VIEC.get(khoa, "chưa phân loại"), "noiChay": "xuong_python", "workflow": w["ten"],

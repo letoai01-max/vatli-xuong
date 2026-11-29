@@ -8,7 +8,9 @@ def main():
     dong, cb = B.sinh_nang_luc()
     ma = {d["maViec"]: d for d in dong}
     wf = B.doc_workflow()
-    assert len(wf) >= 28, "số workflow: %d" % len(wf)
+    if len(wf) < 28:
+        print("CHƯA KIỂM ĐƯỢC: thư mục này chỉ có %d workflow. Chạy kiem_thu_bo_nao.py trong repo xưởng đủ workflow (28 + bo_nao)." % len(wf))
+        raise SystemExit(2)
     # mỗi workflow đúng một dòng xưởng
     assert sum(1 for d in dong if d["noiChay"] == "xuong_python") == len(wf)
     # các bước BoNao.gs gọi phải có trong sổ
@@ -19,6 +21,9 @@ def main():
     # quét lệch phải thấy các việc chưa khai báo trong JSON
     if ma["phan_tich_de"]["khaiBao"] == "mac_dinh":
         assert any(c.startswith("phan_tich_de") for c in cb)
+    # mặc định cho việc chưa khai báo phải KHỚP quota_phut.py (một nguồn sự thật)
+    md = B.doc_gan_trong_code("CAU_HINH_MAC_DINH_LA")
+    assert md and all(B.MAC_DINH_LA[k] == md[k] for k in ("muc", "loai", "phut")), "MAC_DINH_LA lệch quota_phut.py"
     # lịch cron đổi giờ VN đúng
     assert B.cron_gio_vn("47 16 * * *") == "23:47" and B.cron_gio_vn("30 18 * * *") == "01:30"
     # mọi dòng đủ cột
