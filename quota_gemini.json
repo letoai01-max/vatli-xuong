@@ -1,69 +1,81 @@
 {
-  "cap_nhat": "2026-11-29T10:54:14+07:00",
+  "cap_nhat": "2026-11-29T12:41:28+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 289,
+      "da_dung": 294,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 216,
+      "da_dung": 219,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 2",
-      "da_dung": 189,
+      "da_dung": 194,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 3",
-      "da_dung": 21,
+      "da_dung": 216,
+      "gioi_han": null,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · Khoá 4",
+      "da_dung": 48,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 265,
+      "da_dung": 268,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 115,
+      "da_dung": 117,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 2",
-      "da_dung": 48,
+      "da_dung": 52,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 3",
-      "da_dung": 6,
+      "da_dung": 54,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 4",
+      "da_dung": 14,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "groq-gpt-oss-120b · Khoá 1",
-      "da_dung": 968,
+      "da_dung": 1088,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-20b · Khoá 1",
-      "da_dung": 346,
+      "da_dung": 857,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-qwen3.8-27b · Khoá 1",
-      "da_dung": 1187,
+      "da_dung": 1402,
       "gioi_han": null,
       "trang_thai": "con"
     }
