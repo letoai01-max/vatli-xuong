@@ -1,0 +1,38 @@
+# .github/workflows/bo_nao.yml – BỘ NÃO AI, LÕI NẶNG (giai đoạn 1: sinh sổ năng lực + quét lệch)   [28/11/2026]
+# Chỉ chạy khi bấm tay (workflow_dispatch). Không ghi Ngân hàng câu hỏi nên KHÔNG vào nhóm ngan_hang. Chỉ ghi tab NangLuc của Kho chung.
+name: bo_nao
+on:
+  workflow_dispatch:
+concurrency:
+  group: bo_nao
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sinh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cổng ngân sách phút (rẻ; hoãn thì bỏ qua các bước sau)
+        id: cong
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+        run: python3 quota_phut.py --cong
+      - uses: actions/setup-python@v5
+        if: steps.cong.outputs.chay != 'false'
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+        if: steps.cong.outputs.chay != 'false'
+      - name: Sinh sổ năng lực và quét lệch
+        if: steps.cong.outputs.chay != 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          PYTHONUNBUFFERED: "1"
+        run: python trung_tam.py bo_nao.py
