@@ -67,7 +67,7 @@ CAU_HINH_VIEC = {
     "video":         {"muc": 3, "loai": "yeu_cau", "phut": 40,  "toi_thieu": 5},
     "tu_giai":       {"muc": 3, "loai": "dinh_ky", "phut": 60,  "toi_thieu": 8},
     "doc_de":        {"muc": 3, "loai": "dinh_ky", "phut": 100, "toi_thieu": 10},
-    "chi_muc_trung": {"muc": 3, "loai": "dinh_ky", "phut": 20,  "toi_thieu": 5},
+    "chi_muc_trung": {"muc": 4, "loai": "dinh_ky", "phut": 20,  "toi_thieu": 5},   # [29/11] mức 3→4: không bị bỏ đói khi ngân sách căng (mô phỏng kiem_thu_quota_phut.py)
     "cau_mau":       {"muc": 3, "loai": "yeu_cau", "phut": 40,  "toi_thieu": 5, "lich": False, "tay": True},   # [22/11] câu mẫu hoá (cau_mau.py), chưa có lịch cron
     "quet_anh_cron": {"muc": 2, "loai": "dinh_ky", "phut": 120, "toi_thieu": 8},
     "tim_kiem":      {"muc": 2, "loai": "dinh_ky", "phut": 25,  "toi_thieu": 5},

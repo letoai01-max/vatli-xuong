@@ -97,7 +97,8 @@ kiem("đã dùng hết ngân sách hôm nay → hoãn (het_phan)", not q["cho_ch
 tn = tt_gia(1450, hn=D(2026, 11, 10))
 kiem("tiêu quá tay (nhịp thấp) → việc mức 2 tạm dừng", qd("tim_kiem", tn)["ma"] == "nhip_thap" and not qd("tim_kiem", tn)["cho_chay"])
 kiem("… việc mức 3 cũng tạm dừng; mức 4 không bị nhịp chặn (phần chia của việc tạm dừng dồn cho nó)", qd("tu_giai", tn)["ma"] == "nhip_thap" and qd("duyet_cau", tn, 150)["ma"] != "nhip_thap"
-     and Q.phan_bo_ngay(Q.ke_hoach(tn["hom_nay"], 1450, 0), {})["duyet_cau"] > Q.ke_hoach(tn["hom_nay"], 1450, 0)["ngan_sach_ngay"] * 0.4)
+     and Q.phan_bo_ngay(Q.ke_hoach(tn["hom_nay"], 1450, 0), {})["duyet_cau"] / Q.ke_hoach(tn["hom_nay"], 1450, 0)["ngan_sach_ngay"]
+     > Q.phan_bo_ngay(ke0, {})["duyet_cau"] / ke0["ngan_sach_ngay"])   # [29/11] so tỉ lệ phần chia lúc nhịp thấp với lúc bình thường, không còn ngưỡng cố định 0,4 (gắn với số việc mức 4)
 kiem("nhịp hồi lại thì việc mức 2 tự chạy lại", qd("tim_kiem", t0)["cho_chay"])
 q = qd("tao_de", tt_gia(540, {"duyet_cau": 200}, hn=D(2026, 11, 10)), 45)
 kiem("theo yêu cầu: không bị ngân sách NGÀY chặn (đã vượt ngân sách hôm nay vẫn chạy)", q["cho_chay"] and q["phut"] == 45)
@@ -157,7 +158,7 @@ del os.environ["GH_MUC_QUAN_TRONG"]
 
 # ---- MÔ PHỎNG CẢ THÁNG: lịch cron thật, nhu cầu tối đa ----
 LICH = [(1.3, "tai_tai_lieu"), (13.3, "tai_tai_lieu"), (3.78, "duyet_cau"), (5.28, "doc_de"), (5.67, "tim_kiem"), (6.5, "xuat_de"), (7.33, "canh_gac"),
-        (9.0, "quet_anh_cron"), (10.5, "tu_giai"), (13.67, "tim_kiem"), (16.5, "tu_giai"), (22.28, "doc_de"), (23.0, "chi_muc_trung"), (23.78, "duyet_cau")]
+        (9.0, "quet_anh_cron"), (10.5, "tu_giai"), (13.67, "tim_kiem"), (16.5, "tu_giai"), (22.28, "doc_de"), (22.28, "cuu_loai"), (23.0, "chi_muc_trung"), (23.78, "duyet_cau")]
 THUC = {"canh_gac": 1, "xuat_de": 2, "chi_muc_trung": 4, "tim_kiem": 8, "tai_tai_lieu": 6, "quet_anh_cron": 20}     # phút làm việc thực tế của việc nhẹ
 YEU_CAU = ["tao_de", "de_cuong", "chuyen_de", "soan_giao_an", "video", "tron_de"]
 
