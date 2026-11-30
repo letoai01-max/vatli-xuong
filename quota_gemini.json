@@ -1,99 +1,147 @@
 {
-  "cap_nhat": "2026-11-30T13:27:13+07:00",
+  "cap_nhat": "2026-11-30T23:00:06+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 87,
+      "da_dung": 12,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · Khoá 1",
+      "da_dung": 14,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 388,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 301,
+      "da_dung": 134,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 2",
-      "da_dung": 389,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 3",
-      "da_dung": 422,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 4",
-      "da_dung": 365,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 5",
-      "da_dung": 437,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
-      "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 101,
+      "nhan": "gemini-3.5-flash-lite · Khoá 6",
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
-      "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 140,
+      "nhan": "gemini-3.5-flash-lite · Khoá 7",
+      "da_dung": 13,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · Khoá 8",
+      "da_dung": 13,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · Khoá 9",
+      "da_dung": 13,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 156,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 1",
+      "da_dung": 14,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 1",
+      "da_dung": 45,
+      "gioi_han": null,
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 2",
-      "da_dung": 127,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 3",
-      "da_dung": 145,
+      "da_dung": 13,
       "gioi_han": null,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 4",
-      "da_dung": 118,
+      "da_dung": 13,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 5",
-      "da_dung": 271,
+      "da_dung": 13,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 6",
+      "da_dung": 13,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 7",
+      "da_dung": 13,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 8",
+      "da_dung": 13,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.7-flash · Khoá 9",
+      "da_dung": 13,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "groq-gpt-oss-120b · Khoá 1",
-      "da_dung": 307,
+      "da_dung": 583,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-qwen3.8-27b · Khoá 1",
-      "da_dung": 195,
+      "da_dung": 467,
       "gioi_han": null,
       "trang_thai": "con"
     }
