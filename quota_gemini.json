@@ -1,87 +1,87 @@
 {
-  "cap_nhat": "2026-11-30T11:26:21+07:00",
+  "cap_nhat": "2026-11-30T13:12:03+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 83,
+      "da_dung": 84,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 384,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 297,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · Khoá 2",
       "da_dung": 385,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
+      "nhan": "gemini-3.5-flash-lite · Khoá 1",
+      "da_dung": 298,
+      "gioi_han": null,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · Khoá 2",
+      "da_dung": 386,
+      "gioi_han": null,
+      "trang_thai": "con"
+    },
+    {
       "nhan": "gemini-3.5-flash-lite · Khoá 3",
-      "da_dung": 418,
+      "da_dung": 419,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 4",
-      "da_dung": 361,
+      "da_dung": 362,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 5",
-      "da_dung": 433,
+      "da_dung": 434,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 97,
+      "da_dung": 98,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 136,
+      "da_dung": 137,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 152,
+      "da_dung": 153,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 2",
-      "da_dung": 123,
+      "da_dung": 124,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 3",
-      "da_dung": 141,
+      "da_dung": 142,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 4",
-      "da_dung": 114,
+      "da_dung": 115,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 5",
-      "da_dung": 267,
+      "da_dung": 268,
       "gioi_han": null,
       "trang_thai": "het"
     },
