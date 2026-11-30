@@ -25,6 +25,24 @@ SO_DONG_DOC = 80
 TEP_JSON = os.environ.get("QUOTA_GEMINI_JSON", "quota_gemini.json")   # đặt CẠNH index.html (mặc định: gốc repo)
 _DEM = {}
 _KHOA = threading.Lock()   # [21/11/2026] duyet_cau.py gọi Gemini/Groq từ nhiều luồng: cộng số đếm dưới khoá để không mất lượt
+GIOI_HAN = {
+    "gemini-3.5-flash-lite": {"rpd": 450, "that": (15, 250_000, 500)},
+    "gemini-3.1-flash-lite": {"rpd": 450, "that": (15, 250_000, 500)},
+    "gemini-3.8-flash":      {"rpd": 15,  "that": (5, 250_000, 20)},
+    "gemini-3.6-flash":      {"rpd": 15,  "that": (5, 250_000, 20)},
+    "gemini-3-flash":        {"rpd": 15,  "that": (5, 250_000, 20)},
+    "gemini-2.5-flash":      {"rpd": 15,  "that": (5, 250_000, 20)},
+    "gemini-2.5-flash-lite": {"rpd": 15,  "that": (10, 250_000, 20)},
+    "gemini-4-hydrogen":     {"rpd": 15,  "that": (5, 250_000, 20)},
+    "groq-gpt-oss-120b":     {"rpd": 900, "that": (30, 8_000, 1000)},
+    "groq-qwen3.8-27b":      {"rpd": 900, "that": (30, 8_000, 1000)},
+    "groq-gpt-oss-20b":      {"rpd": 900, "that": (30, 8_000, 1000)},
+}
+
+
+def gioi_han_ngay(model_goc):
+    g = GIOI_HAN.get(model_goc)
+    return g["rpd"] if g else None
 
 
 def nhan_gemini(model, ten_khoa=""):
