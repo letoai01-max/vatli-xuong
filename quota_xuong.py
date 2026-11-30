@@ -52,8 +52,11 @@ def nhan_gemini(model, ten_khoa=""):
     return ten
 
 
-def nhan_groq(model):
-    return "xưởng groq-" + str(model).split("/")[-1]
+def nhan_groq(model, ten_khoa=""):
+    ten = "xưởng groq-" + str(model).split("/")[-1]
+    if ten_khoa and ten_khoa != "GROQ_API_KEY":
+        ten += " [%s]" % ten_khoa
+    return ten
 
 
 def ghi_luot(nhan, ma_http=None, tk_vao=0, tk_ra=0, treo=False):
