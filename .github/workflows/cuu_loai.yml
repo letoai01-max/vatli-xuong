@@ -50,6 +50,21 @@ jobs:
           GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
           GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
           GEMINI_API_KEY_TRA_PHI: ${{ secrets.GEMINI_API_KEY_TRA_PHI }}
+          # [30/11/2026] Nạp thêm khoá Gemini còn lại và khoá OpenRouter (tên biến trùng tên secret trên GitHub)
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
           # Số câu / song song / thư mục Drive đã đặt mặc định trong cuu_loai.py; muốn đổi nhanh thì bỏ dấu # ở dòng dưới:
           # CUU_LOAI_TOI_DA: "100"
           # CUU_LOAI_SONG_SONG: "1"
