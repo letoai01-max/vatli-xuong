@@ -43,9 +43,10 @@ except ValueError:
 
 
 def _ds_khoa():
-    """[22/11] Danh sách khoá (bỏ rỗng, bỏ trùng): GROQ_API_KEY, GROQ_API_KEY_1 … _10."""
+    """[22/11] Danh sách khoá (bỏ rỗng, bỏ trùng): GROQ_API_KEY, GROQ_API_KEY_<số> (mọi số)."""
     ds = []
-    for ten in ["GROQ_API_KEY"] + ["GROQ_API_KEY_%d" % i for i in range(1, 11)]:
+    for _, ten in sorted((-1 if m.group(1) is None else int(m.group(1)), t) for t in os.environ
+                         for m in [re.fullmatch(r"GROQ_API_KEY(?:_(\d+))?", t)] if m):   # [30/11] nhận mọi GROQ_API_KEY_<số>
         v = os.environ.get(ten, "").strip()
         if v and v not in ds:
             ds.append(v)

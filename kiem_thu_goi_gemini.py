@@ -111,6 +111,12 @@ kq, loi, goi = chay("12. đọc đủ GEMINI_API_KEY_1 … _5, bỏ khoá trùng
 assert [k for _, k in X.ds_khoa_mien_phi()] == ["K0", "K1", "K2", "K4", "K5"], X.ds_khoa_mien_phi()
 assert kq == ("từ khoá 4", "m1"), (kq, goi)
 
+kq, loi, goi = chay("13. [30/11] nhận mọi GEMINI_API_KEY_<số> (kể cả _6…_12), đúng thứ tự số, không lấy khoá trả phí",
+     lambda c, n: e429("PerDay") if c[1] != "K12" else ok("từ khoá 12"),
+     {"GEMINI_API_KEY": "K0", "GEMINI_API_KEY_12": "K12", "GEMINI_API_KEY_2": "K2", "GEMINI_API_KEY_9": "K9", "GEMINI_API_KEY_TRA_PHI": "KP"}, models=("m1",))
+assert [k for _, k in X.ds_khoa_mien_phi()] == ["K0", "K2", "K9", "K12"], X.ds_khoa_mien_phi()
+assert kq == ("từ khoá 12", "m1"), (kq, goi)
+
 # ---- [15/11] phân loại HOAN theo ngày / theo phút (lỗi "gửi lại 11 lần": thông báo không có chữ "ngày" nên luôn bị coi là theo phút)
 kq, loi, goi = chay("13. mọi khoá hết NGÀY, không có khoá trả phí → HetHanMuc.theo_ngay=True",
      lambda c, n: e429("PerDay"), {"GEMINI_API_KEY": "K1", "GEMINI_API_KEY_2": "K2"})

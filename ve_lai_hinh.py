@@ -36,7 +36,7 @@ BIẾN MÔI TRƯỜNG
   VE_LAI_LAI_TAT_CA=true   làm lại cả câu đã có dấu "[hình …" (mặc định bỏ qua)
   GITHUB_TOKEN             bắt buộc để đẩy PNG: workflow cần  permissions: contents: write  và  env: GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   GITHUB_REPOSITORY        mặc định tự có trong Actions (letoai01-max/vatli-xuong); VE_LAI_NHANH = nhánh (mặc định main)
-  GEMINI_API_KEY, GEMINI_API_KEY_1..5   như các tệp khác của xưởng (không ghi khoá ra log)
+  GEMINI_API_KEY, GEMINI_API_KEY_<số> (mọi số)   như các tệp khác của xưởng (không ghi khoá ra log)
 """
 import base64
 import datetime as dt
@@ -85,7 +85,9 @@ class HetHan(Exception):
 # =====================================================================================================
 def _cac_khoa():
     ks = []
-    for t in ["GEMINI_API_KEY"] + ["GEMINI_API_KEY_%d" % i for i in range(1, 6)]:
+    ten = sorted((-1 if m.group(1) is None else int(m.group(1)), t) for t in os.environ
+                 for m in [re.fullmatch(r"GEMINI_API_KEY(?:_(\d+))?", t)] if m)   # [30/11] nhận mọi GEMINI_API_KEY_<số>
+    for _, t in ten:
         v = os.environ.get(t, "").strip()
         if v and v not in ks:
             ks.append(v)

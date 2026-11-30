@@ -14,7 +14,7 @@ Cùng khuôn "gói việc" với de_cuong.py:
 Lỗi bất kì (hết hạn mức, Gemini lỗi…) → trangThai LOI → Apps Script tự soạn lại như cũ bằng đường Meta.
 
 [12/11/2026] BẢN VÁ so với bản đầu:
-  • Gọi Gemini bằng doc_de.goi_gemini (dùng chung với tao_de, doc_de): xoay GEMINI_API_KEY … _5, chờ khi chạm giới hạn
+  • Gọi Gemini bằng doc_de.goi_gemini (dùng chung với tao_de, doc_de): xoay mọi GEMINI_API_KEY[_số], chờ khi chạm giới hạn
     theo PHÚT, tự tìm model thay khi 404, thinkingConfig thấp, ghi lượt dùng vào tab Quota_SuDung (dòng "xưởng …").
   • Giữ nhánh gọi lại KHÔNG có công cụ chạy code khi model từ chối code_execution (như cdotGoiGemini_ ở Apps Script).
   • Phần bị cắt cụt (finishReason = MAX_TOKENS): thử lại cùng model với trần token gấp đôi; vẫn cụt thì bỏ model đó,

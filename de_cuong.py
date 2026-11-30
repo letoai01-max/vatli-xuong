@@ -84,7 +84,7 @@ def ds_model(gc):
 
 
 def goi_gemini(he, nguoi, co_code, cac_model):
-    """Trả (chữ, tên model). Gọi qua doc_de.goi_gemini nên có đủ: xoay GEMINI_API_KEY … _5 rồi mới đến khoá trả phí,
+    """Trả (chữ, tên model). Gọi qua doc_de.goi_gemini nên có đủ: xoay mọi GEMINI_API_KEY[_số] rồi mới đến khoá trả phí,
     chờ khi chạm giới hạn theo phút, tự thêm model Google gợi ý khi gặp 404, ghi lượt dùng vào Quota_SuDung.
     Phản hồi rỗng thì thử model kế tiếp trong danh sách."""
     payload = {"systemInstruction": {"parts": [{"text": he}]},

@@ -29,7 +29,7 @@ Hết hạn mức Gemini → dừng lượt, lượt sau làm tiếp. Lỗi chun
   • LƯU Ý: GOOGLE_CREDENTIALS là TÀI KHOẢN DỊCH VỤ nên "Được chia sẻ với tôi" ở đây là của tài khoản dịch vụ, KHÔNG phải trang Drive cá nhân của thầy.
     Muốn file / thư mục nào vào hàng chờ: chia sẻ (quyền Xem) cho email tài khoản dịch vụ (dòng "Tài khoản dịch vụ:" đầu log).
 
-Biến môi trường (GitHub Secrets): GOOGLE_CREDENTIALS (toàn bộ nội dung credentials.json), GEMINI_API_KEY,
+Biến môi trường (GitHub Secrets): GOOGLE_CREDENTIALS (toàn bộ nội dung credentials.json), GEMINI_API_KEY và GEMINI_API_KEY_<số> (mọi số, tự nhận hết),
 GEMINI_API_KEY_TRA_PHI (không bắt buộc): dùng khi khoá miễn phí HẾT LƯỢT trong ngày, tối đa TOI_DA_LUOT_TRA_PHI lượt gọi/lượt chạy.
 CHO_PHEP_DOC_NEN (không bắt buộc, mặc định true; tab CauHinh cùng tên sẽ ghi đè): bật/tắt đọc file .zip / .rar.
 CHO_PHEP_QUET_CHIA_SE (không bắt buộc, mặc định true): bật/tắt quét "Được chia sẻ với tôi"; GIOI_HAN_CHIA_SE_MOI_LUOT (mặc định 200).
@@ -110,9 +110,16 @@ _CONG_GEMINI = threading.BoundedSemaphore(GEMINI_SONG_SONG)
 
 
 def ds_khoa_mien_phi():
-    """GEMINI_API_KEY, GEMINI_API_KEY_1 … GEMINI_API_KEY_5 (bỏ ô trống, bỏ khoá trùng theo giá trị)."""
+    """[30/11/2026] MỌI biến GEMINI_API_KEY và GEMINI_API_KEY_<số> có trong môi trường (không giới hạn số lượng; khớp các khoá
+    ở thuộc tính Meta). Thứ tự: khoá gốc, rồi _1, _2 … theo số tăng dần. Bỏ ô trống, bỏ khoá trùng theo giá trị.
+    Không lấy GEMINI_API_KEY_TRA_PHI (khoá trả phí xử lí riêng)."""
+    ten_khoa = []
+    for ten in os.environ:
+        m = re.fullmatch(r"GEMINI_API_KEY(?:_(\d+))?", ten)
+        if m:
+            ten_khoa.append((-1 if m.group(1) is None else int(m.group(1)), ten))
     ds = []
-    for ten in ["GEMINI_API_KEY"] + ["GEMINI_API_KEY_%d" % i for i in range(1, 6)]:
+    for _, ten in sorted(ten_khoa):
         k = os.environ.get(ten, "").strip()
         if k and k not in [x[1] for x in ds]:
             ds.append((ten, k))

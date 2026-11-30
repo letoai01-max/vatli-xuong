@@ -11,7 +11,7 @@ import os, sys, threading, time, types
 os.environ["GEMINI_SONG_SONG"] = "3"
 os.environ["TOI_DA_LUOT_TRA_PHI"] = "10"
 os.environ["GEMINI_API_KEY_TRA_PHI"] = "khoa-gia"
-for ten in ["GEMINI_API_KEY"] + ["GEMINI_API_KEY_%d" % i for i in range(1, 6)]:
+for ten in [t for t in list(os.environ) if t.startswith("GEMINI_API_KEY") and t != "GEMINI_API_KEY_TRA_PHI"]:
     os.environ.pop(ten, None)
 
 
