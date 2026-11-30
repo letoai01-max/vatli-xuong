@@ -1,5 +1,5 @@
 {
-  "cap_nhat": "2026-11-30T23:00:06+07:00",
+  "cap_nhat": "2026-12-01T00:55:58+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
@@ -9,21 +9,21 @@
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 14,
+      "da_dung": 97,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 1",
-      "da_dung": 134,
+      "da_dung": 361,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 2",
-      "da_dung": 13,
+      "da_dung": 14,
       "gioi_han": null,
-      "trang_thai": "het"
+      "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · Khoá 3",
@@ -75,19 +75,19 @@
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 14,
+      "da_dung": 96,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 1",
-      "da_dung": 45,
+      "da_dung": 253,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.7-flash · Khoá 2",
-      "da_dung": 13,
+      "da_dung": 16,
       "gioi_han": null,
       "trang_thai": "het"
     },
