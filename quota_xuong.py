@@ -25,6 +25,9 @@ SO_DONG_DOC = 80
 TEP_JSON = os.environ.get("QUOTA_GEMINI_JSON", "quota_gemini.json")   # đặt CẠNH index.html (mặc định: gốc repo)
 _DEM = {}
 _KHOA = threading.Lock()   # [21/11/2026] duyet_cau.py gọi Gemini/Groq từ nhiều luồng: cộng số đếm dưới khoá để không mất lượt
+
+# [30/11/2026] Hạn mức theo MODEL (free tier). "rpd" = trần cấu hình (thấp hơn trần thật để chừa biên);
+# "that" = (RPM, TPM, RPD) thật đọc từ Google AI Studio / console Groq. Model không có trong bảng: gioi_han = null.
 GIOI_HAN = {
     "gemini-3.5-flash-lite": {"rpd": 450, "that": (15, 250_000, 500)},
     "gemini-3.1-flash-lite": {"rpd": 450, "that": (15, 250_000, 500)},
@@ -43,6 +46,7 @@ GIOI_HAN = {
 def gioi_han_ngay(model_goc):
     g = GIOI_HAN.get(model_goc)
     return g["rpd"] if g else None
+
 
 
 def nhan_gemini(model, ten_khoa=""):
@@ -106,7 +110,7 @@ def xuat_json(ws, duong_dan=None):
         model = str(r[1])
         if _ngay(r[0]) != ngay or not model.startswith("xưởng "):
             continue
-              m = re.search(r"\[(.+?)\]", model)
+        m = re.search(r"\[(.+?)\]", model)
         ten_khoa = m.group(1) if m else "khoá gốc"
         goc = re.sub(r"\s*\[.+?\]", "", model)[len("xưởng "):]
         goi, ok, q429, loi = _so(r[2]), _so(r[3]), _so(r[4]), _so(r[5])
@@ -151,7 +155,7 @@ def ghi_sheet(kho=None):
                     _so(r[6]) + d["treo"], _so(r[7]) + d["tkVao"], _so(r[8]) + d["tkRa"], gio]])
             else:
                 truoc = next((r for r in dong if len(r) > 1 and str(r[1]) == nhan), None)
-                gioi_han = (truoc + [""] * 12)[10] if truoc else ""
+                gioi_han = gioi_han_ngay(re.sub(r"\s*\[.+?\]", "", nhan)[len("xưởng "):]) or ((truoc + [""] * 12)[10] if truoc else "")
                 ws.insert_row(["'" + ngay, nhan, d["goi"], d["ok"], d["q429"], d["loi"], d["treo"], d["tkVao"], d["tkRa"],
                                gio, gioi_han, '=IF(N(K2)=0,"",C2/K2)'], index=2, value_input_option="USER_ENTERED")
                 try:

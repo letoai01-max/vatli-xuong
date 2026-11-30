@@ -90,11 +90,19 @@ def san_sang():
     return co_khoa() and cong_tac_bat()
 
 
-def _ghi(model, ma, data=None, treo=False):
+def _ten_khoa(key):
+    """[30/11] Tên biến môi trường (GROQ_API_KEY_7...) đang chứa khoá này; không thấy thì ''. Chỉ dùng tên, không lộ giá trị khoá."""
+    for t in os.environ:
+        if re.fullmatch(r"GROQ_API_KEY(?:_\d+)?", t) and os.environ.get(t, "").strip() == key:
+            return t
+    return ""
+
+
+def _ghi(model, ma, data=None, treo=False, key=""):
     if not Q:
         return
     u = (data or {}).get("usage") or {}
-    Q.ghi_luot(Q.nhan_groq(model), ma, u.get("prompt_tokens", 0), u.get("completion_tokens", 0), treo)
+    Q.ghi_luot(Q.nhan_groq(model, _ten_khoa(key) if key else ""), ma, u.get("prompt_tokens", 0), u.get("completion_tokens", 0), treo)
 
 
 def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
@@ -122,7 +130,7 @@ def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
                     r = requests.post(URL, headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
                                       data=json.dumps(body), timeout=240)
                 except requests.RequestException as e:
-                    _ghi(model, 0, treo=True)
+                    _ghi(model, 0, treo=True, key=key)
                     print("  [Groq] %s treo / lỗi mạng: %s" % (model, str(e)[:100]), flush=True)
                     sang_model = True
                     break
@@ -130,7 +138,7 @@ def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
                     j = r.json()
                 except ValueError:
                     j = {}
-                _ghi(model, r.status_code, j if r.status_code == 200 else None)
+                _ghi(model, r.status_code, j if r.status_code == 200 else None, key=key)
                 if r.status_code == 200:
                     msg = ((j.get("choices") or [{}])[0].get("message") or {})
                     return str(msg.get("content") or ""), model
