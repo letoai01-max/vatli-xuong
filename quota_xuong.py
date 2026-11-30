@@ -106,7 +106,7 @@ def xuat_json(ws, duong_dan=None):
         model = str(r[1])
         if _ngay(r[0]) != ngay or not model.startswith("xưởng "):
             continue
-        m = re.search(r"\[(.+?)\]", model)
+                m = re.search(r"\[(.+?)\]", model)
         goc = re.sub(r"\s*\[.+?\]", "", model)[len("xưởng "):]
         so_khoa = re.search(r"(\d+)\s*$", m.group(1)).group(1) if m and re.search(r"(\d+)\s*$", m.group(1)) else "1"
         goi, ok, q429, loi = _so(r[2]), _so(r[3]), _so(r[4]), _so(r[5])
