@@ -106,13 +106,13 @@ def xuat_json(ws, duong_dan=None):
         model = str(r[1])
         if _ngay(r[0]) != ngay or not model.startswith("xưởng "):
             continue
-                m = re.search(r"\[(.+?)\]", model)
+              m = re.search(r"\[(.+?)\]", model)
+        ten_khoa = m.group(1) if m else "khoá gốc"
         goc = re.sub(r"\s*\[.+?\]", "", model)[len("xưởng "):]
-        so_khoa = re.search(r"(\d+)\s*$", m.group(1)).group(1) if m and re.search(r"(\d+)\s*$", m.group(1)) else "1"
         goi, ok, q429, loi = _so(r[2]), _so(r[3]), _so(r[4]), _so(r[5])
-        gh = _so(r[10]) or None
+        gh = gioi_han_ngay(goc) or _so(r[10]) or None
         het = bool(gh and goi >= gh) or (q429 > 0 and ok == 0)
-        ds.append({"nhan": "%s · Khoá %s" % (goc, so_khoa), "da_dung": int(goi),
+        ds.append({"nhan": "%s · %s" % (goc, ten_khoa), "da_dung": int(goi),
                    "gioi_han": int(gh) if gh else None, "trang_thai": "het" if het else "con"})
     ds.sort(key=lambda k: k["nhan"])
     noi_dung = {"cap_nhat": dt.datetime.now(_TZ_VN).isoformat(timespec="seconds"), "khoa": ds}
