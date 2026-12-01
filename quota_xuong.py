@@ -10,7 +10,7 @@ Dùng:  import quota_xuong as Q
        Q.ghi_sheet(kho)                                              # một lần ở cuối lượt chạy
 Mọi lỗi ở đây đều bị bỏ qua: ghi hạn mức hỏng không bao giờ làm hỏng việc chính.
 """
-import datetime as dt, json, os, re, threading
+import atexit, datetime as dt, json, os, re, threading, time, urllib.request
 
 try:
     from zoneinfo import ZoneInfo
@@ -49,6 +49,64 @@ def gioi_han_ngay(model_goc):
 
 
 
+# ---------------------------------------------------------------------------------------------
+# [01/12/2026] ĐẨY TRỰC TIẾP SANG META (Apps Script web app). Cần 2 biến môi trường (secret GitHub):
+#   META_WEBAPP_URL (link /exec của Meta), META_XUONG_TOKEN (chuỗi bí mật, trùng Script property XUONG_TOKEN của Meta).
+# Thiếu một trong hai thì bỏ qua, xưởng chạy y như cũ. Gửi ảnh chụp TÍCH LUỸ của lượt chạy này (không phải số gia tăng),
+# nên gửi lặp hay gửi trễ cũng không đếm trùng: Meta ghi đè theo (mã lượt chạy, nhãn).
+# ---------------------------------------------------------------------------------------------
+META_URL = os.environ.get("META_WEBAPP_URL", "").strip()
+META_TOKEN = os.environ.get("META_XUONG_TOKEN", "").strip()
+NHIP_DAY_GIAY = 15
+RUN_ID = "%s-%s-%d" % (os.environ.get("GITHUB_RUN_ID", "local"), os.environ.get("GITHUB_JOB", "job"), os.getpid())
+_TONG = {}                 # tích luỹ cả lượt chạy, KHÔNG bị xoá khi ghi_sheet
+_DAY = {"lan_cuoi": 0.0, "dang_gui": False, "luong": None}
+
+
+def _gui_meta():
+    """Gửi ảnh chụp _TONG sang Meta. Mọi lỗi đều bị nuốt."""
+    try:
+        with _KHOA:
+            anh = {k: dict(v) for k, v in _TONG.items()}
+        if not anh:
+            return
+        goi = json.dumps({"token": META_TOKEN, "run": RUN_ID, "ngay": dt.datetime.now(_TZ_QUOTA).strftime("%Y-%m-%d"),
+                          "dong": anh}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(META_URL, data=goi, headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(req, timeout=20).read()
+    except Exception as e:
+        print("⚠️ Không đẩy được sang Meta (bỏ qua): %s" % str(e)[:120], flush=True)
+    finally:
+        _DAY["dang_gui"] = False
+
+
+def day_meta(ngay=False, doi=False):
+    """ngay=True: gửi ngay (bỏ qua nhịp). doi=True: chờ gửi xong (dùng lúc kết thúc)."""
+    if not (META_URL and META_TOKEN):
+        return
+    try:
+        if _DAY["dang_gui"]:
+            if doi and _DAY["luong"]:
+                _DAY["luong"].join(25)
+            else:
+                return
+        now = time.time()
+        if not ngay and now - _DAY["lan_cuoi"] < NHIP_DAY_GIAY:
+            return
+        _DAY["lan_cuoi"], _DAY["dang_gui"] = now, True
+        t = threading.Thread(target=_gui_meta, daemon=True)
+        _DAY["luong"] = t
+        t.start()
+        if doi:
+            t.join(25)
+    except Exception:
+        pass
+
+
+atexit.register(lambda: day_meta(ngay=True, doi=True))   # lượt chạy kết thúc là gửi nốt số cuối
+
+
+
 def nhan_gemini(model, ten_khoa=""):
     ten = "xưởng " + str(model)
     if ten_khoa and ten_khoa != "GEMINI_API_KEY":
@@ -78,6 +136,20 @@ def ghi_luot(nhan, ma_http=None, tk_vao=0, tk_ra=0, treo=False):
                 d["q429"] += 1
             else:
                 d["loi"] += 1
+        with _KHOA:
+            t = _TONG.setdefault(nhan, {"goi": 0, "ok": 0, "q429": 0, "loi": 0, "treo": 0, "tkVao": 0, "tkRa": 0})
+            t["goi"] += 1
+            if treo:
+                t["treo"] += 1
+            elif ma_http == 200:
+                t["ok"] += 1
+                t["tkVao"] += int(tk_vao or 0)
+                t["tkRa"] += int(tk_ra or 0)
+            elif ma_http == 429:
+                t["q429"] += 1
+            else:
+                t["loi"] += 1
+        day_meta()
     except Exception:
         pass
 
