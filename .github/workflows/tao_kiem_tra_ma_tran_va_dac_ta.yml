@@ -1,0 +1,86 @@
+# .github/workflows/tao_kiem_tra_ma_tran_va_dac_ta.yml – LẬP MA TRẬN VÀ BẢN ĐẶC TẢ (giao thức v2: gói việc + kết quả)
+name: tao_kiem_tra_ma_tran_va_dac_ta
+on:
+  workflow_dispatch:
+    inputs:
+      ma:
+        description: "Mã yêu cầu"
+        required: false
+      goi:
+        description: "File ID gói việc (goi_ma_tran_<mã>.json trên Drive)"
+        required: true
+      ket_qua:
+        description: "File ID kết quả (ket_qua_<mã>.json trên Drive)"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+jobs:
+  ma_tran_dac_ta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: ma-tran-dac-ta-${{ inputs.ma }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Đăng nhập Google bằng key JSON
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GOOGLE_CREDENTIALS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Cài pandoc và thư viện
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pandoc > /dev/null
+          pip install -q -r requirements.txt
+      - name: Lập ma trận và bản đặc tả bằng Python trên GitHub Actions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_TRA_PHI: ${{ secrets.GEMINI_API_KEY_TRA_PHI }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
+          GROQ_API_KEY_HAPHUONG8888888: ${{ secrets.GROQ_API_KEY_HAPHUONG8888888 }}
+          GROQ_API_KEY_HAPHUONG888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG888888888 }}
+          GROQ_API_KEY_HAPHUONG88888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG88888888888 }}
+          GOI_ID: ${{ inputs.goi }}
+          KQ_ID: ${{ inputs.ket_qua }}
+        run: python trung_tam.py tao_kiem_tra_ma_tran_va_dac_ta.py
