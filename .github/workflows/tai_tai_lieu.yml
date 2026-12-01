@@ -46,6 +46,9 @@ jobs:
           # Dùng lại đúng tên secret mà tao_de.yml đang dùng (đổi cho khớp kho của thầy):
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # [01/12/2026] Đẩy số liệu gọi Gemini/Groq sang Meta (không đặt thì xưởng chạy như cũ)
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
           # [30/11/2026] Nạp thêm khoá Gemini còn lại và khoá OpenRouter (tên biến trùng tên secret trên GitHub)
           GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
