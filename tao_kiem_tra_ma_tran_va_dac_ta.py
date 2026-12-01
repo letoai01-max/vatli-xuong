@@ -61,16 +61,18 @@ def _doc_text(data):
 
 
 def doc_json(text):
+    """Lấy ĐÚNG MỘT giá trị JSON đầu tiên trong câu trả lời; chữ hoặc khối JSON thừa phía sau bị bỏ qua."""
     s = re.sub(r"```json|```", "", str(text or "")).strip()
-    a, b = s.find("{"), s.rfind("}")
-    chuoi = s[a:b + 1] if a != -1 and b > a else s
-    try:
-        return json.loads(chuoi)
-    except json.JSONDecodeError as loi_goc:
+    vt = [p for p in (s.find("{"), s.find("[")) if p >= 0]
+    s = s[min(vt):] if vt else s
+    dec = json.JSONDecoder(strict=False)
+    loi_goc = None
+    for t in (s, _sua_escape(s)):
         try:
-            return json.loads(_sua_escape(chuoi), strict=False)
-        except json.JSONDecodeError:
-            raise loi_goc
+            return dec.raw_decode(t)[0]
+        except json.JSONDecodeError as e:
+            loi_goc = loi_goc or e
+    raise loi_goc
 
 
 def goi_json(nguoi, cac_model):
@@ -238,12 +240,22 @@ def main():
         tot, loi_tot, model = [], None, cac_model[0]     # bản tốt nhất đến lúc này và danh sách lỗi của nó
         for lan in range(1, SO_LAN_SOAN + 1):
             ph.tien_do("lập ma trận và đặc tả", 15 + 25 * lan, "lần %d/%d" % (lan, SO_LAN_SOAN))
-            moi, model = lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi_tot, tot or None)
+            try:
+                moi, model = lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi_tot, tot or None)
+            except X.HetHanMuc:
+                raise
+            except Exception as e:      # lỗi đọc JSON của một lần soạn: tính là lần hỏng, thử lại
+                print("⚠️ Lần %d lỗi: %s" % (lan, str(e)[:200]), flush=True)
+                if loi_tot is None:
+                    loi_tot = ["Lần soạn đầu không đọc được JSON."]
+                continue
             ds = kiem_tra(moi, ct, ti_le)
-            if loi_tot is None or len(ds) <= len(loi_tot):
+            if not tot or len(ds) <= len(loi_tot):
                 tot, loi_tot = moi, ds
             if not loi_tot:
                 break
+        if not tot:
+            raise RuntimeError("Cả %d lần soạn đều không cho ra ma trận hợp lệ." % SO_LAN_SOAN)
         if loi_tot:
             ph.them_canh_bao("Ma trận còn %d lỗi sau %d lần soạn: %s" % (len(loi_tot), SO_LAN_SOAN, " | ".join(loi_tot[:4])))
         kq = dung_ket_qua(tot, ct, lop, pham_vi)
