@@ -10,8 +10,25 @@ import os
 import re
 
 import doc_de as X
-import giao_thuc as GT
-import tao_de as TD          # dùng lại doc_json, _doc_text (không chạy main vì có if __name__)
+def _doc_text(data):
+    cand = (data.get("candidates") or [{}])[0]
+    return "".join(x.get("text", "") for x in (cand.get("content") or {}).get("parts", []) if not x.get("thought"))
+
+
+_RE_ESC = re.compile(r'\\\\|\\(?=[bfnrt][a-z])|\\(?!["/bfnrtu\\]|u[0-9a-fA-F]{4})')
+
+
+def doc_json(text):
+    s = re.sub(r"```json|```", "", str(text or "")).strip()
+    a, b = s.find("{"), s.rfind("}")
+    chuoi = s[a:b + 1] if a != -1 and b > a else s
+    try:
+        return json.loads(chuoi)
+    except json.JSONDecodeError as loi_goc:
+        try:
+            return json.loads(_RE_ESC.sub(lambda m: m.group(0) if m.group(0) == "\\\\" else "\\\\", chuoi), strict=False)
+        except json.JSONDecodeError:
+            raise loi_goc          # dùng lại doc_json, _doc_text (không chạy main vì có if __name__)
 
 # Cấu trúc mặc định theo đề TN THPT: số câu mỗi dạng và điểm mỗi câu (Phần II tính theo câu, 4 ý).
 CAU_TRUC_MAC_DINH = {"12": {"p1": 18, "p2": 4, "p3": 6}, "11": {"p1": 18, "p2": 4, "p3": 6}, "10": {"p1": 18, "p2": 4, "p3": 6}}
