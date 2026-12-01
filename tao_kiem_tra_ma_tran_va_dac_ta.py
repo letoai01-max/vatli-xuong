@@ -1,5 +1,5 @@
 """
-tao_kiem_tra_ma_tran_va_dac_ta.py – LẬP MA TRẬN VÀ BẢN ĐẶC TẢ ĐỀ KIỂM TRA (xưởng Python, GitHub Actions) [01/12/2026]
+tao_kiem_tra_ma_tran_va_dac_ta.py – LẬP MA TRẬN VÀ BẢN ĐẶC TẢ ĐỀ KIỂM TRA (xưởng Python, GitHub Actions) [02/12/2026]
 
 Khung lấy từ tao_de.py (giao thức v2, giao_thuc.py): đọc gói việc, ghi tiến độ/nhật kí, hết hạn mức Gemini → HOAN (làm tiếp sau).
 Khác tao_de.py: đầu ra là JSON (không có tệp Word), nên KHÔNG dùng GT.kiem_goi (hàm đó bắt loai tao_de/sua_cau/tron_de
@@ -8,7 +8,8 @@ và bắt dich.docxHS/docxGV) mà dùng kiem_goi_ma_tran bên dưới. Tệp nà
 LUỒNG
   1. Đọc gói v2 (loai = tao_kiem_tra_ma_tran_va_dac_ta), kiểm gói.
   2. Lấy lớp, phạm vi, cấu trúc, tỉ lệ mức độ, yêu cầu cần đạt có sẵn (nếu có).
-  3. Gemini lập ma trận + đặc tả; kiểm bằng code (0 lượt Gemini): tổng câu mỗi dạng, mỗi dòng có yccd; sai thì soạn lại tối đa 3 lần.
+  3. Gemini lập ma trận + đặc tả; kiểm bằng code (0 lượt Gemini): tổng câu mỗi dạng, SỐ CÂU MỖI MỨC ĐỘ theo tỉ lệ,
+     mỗi dòng có yccd; sai thì soạn lại tối đa 3 lần.
   4. Ghi ket_qua: deThi.maTran, deThi.banDacTa, deThi.tongKet (khoá deThi do Phien.xong quy định).
 
 GÓI VIỆC (Apps Script gửi)
@@ -28,12 +29,14 @@ import giao_thuc as GT                  # Phien, doc_json_drive
 LOAI_VIEC_NAY = "tao_kiem_tra_ma_tran_va_dac_ta"
 SO_LAN_SOAN = 3
 CHO_HOAN_PHUT = {"phut": 3, "ngay": 8}   # như tao_de.py / ChanVongLap.gs
+DUNG_SAI_MUC = 1                          # số câu mỗi mức độ được phép lệch so với mục tiêu
 
 # Cấu trúc mặc định theo đề TN THPT: số câu mỗi dạng (Phần II đếm theo câu, mỗi câu 4 ý).
 CAU_TRUC_MAC_DINH = {"p1": 18, "p2": 4, "p3": 6}
 TI_LE_MAC_DINH = {"biet": 40, "hieu": 30, "vanDung": 30}
 MUC = ("biet", "hieu", "vanDung")
 DANG = ("p1", "p2", "p3")
+TEN_MUC = {"biet": "Biết", "hieu": "Hiểu", "vanDung": "Vận dụng"}
 
 HE_THONG = ("Bạn là AI Agent Khảo thí môn Vật lí THPT (Chương trình GDPT 2018). Lập MA TRẬN và BẢN ĐẶC TẢ đề kiểm tra đúng chuẩn "
             "Công văn 7991: mỗi nội dung ghi yêu cầu cần đạt cụ thể (động từ hành vi), số câu theo mức Biết/Hiểu/Vận dụng và theo dạng. "
@@ -118,14 +121,47 @@ def chuan_cau_truc(ct):
     return {d: (so_nguyen(ct[d]) if d in ct else CAU_TRUC_MAC_DINH[d]) for d in DANG}
 
 
-def kiem_tra(nd, ct):
-    """Kiểm bằng code: tổng câu mỗi dạng đúng cấu trúc, mỗi dòng có yccd. Trả danh sách lỗi."""
+def chuan_ti_le(tl):
+    """Ép tỉ lệ về {biet,hieu,vanDung} số thực; thiếu hoặc sai khoá nào dùng mặc định."""
+    ti = dict(TI_LE_MAC_DINH)
+    if isinstance(tl, dict):
+        for k in MUC:
+            try:
+                if tl.get(k) not in (None, ""):
+                    ti[k] = float(tl[k])
+            except (TypeError, ValueError):
+                pass
+    if sum(ti.values()) <= 0:
+        ti = dict(TI_LE_MAC_DINH)
+    return ti
+
+
+def muc_tieu(ti_le, tong):
+    """Đổi tỉ lệ % thành số câu mỗi mức (chia phần dư lớn nhất để cộng đủ tổng). 28 câu, 40/30/30 → Biết 11, Hiểu 8, Vận dụng 9."""
+    tl = {m: float(ti_le.get(m) or 0) for m in MUC}
+    s = sum(tl.values()) or 1.0
+    tho = {m: tong * tl[m] / s for m in MUC}
+    kq = {m: int(tho[m]) for m in MUC}
+    thieu = tong - sum(kq.values())
+    for m in sorted(MUC, key=lambda m: (tho[m] - kq[m], m == "vanDung"), reverse=True)[:max(0, thieu)]:
+        kq[m] += 1
+    return kq
+
+
+def kiem_tra(nd, ct, ti_le=None, dung_sai=DUNG_SAI_MUC):
+    """Kiểm bằng code: tổng câu mỗi dạng, số câu mỗi mức độ (lệch tối đa dung_sai câu), mỗi dòng có yccd. Trả danh sách lỗi."""
     if not nd:
         return ["Chưa có dòng nội dung nào."]
     loi = []
     for d in DANG:
         if tong_theo(nd, d) != ct[d]:
             loi.append("Dạng %s đang có %d câu, cần ĐÚNG %d câu." % (d, tong_theo(nd, d), ct[d]))
+    if ti_le:
+        mt = muc_tieu(ti_le, sum(ct.values()))
+        for m in MUC:
+            co = tong_theo(nd, None, m)
+            if abs(co - mt[m]) > dung_sai:
+                loi.append("Mức %s đang có %d câu, cần khoảng %d câu (%s%%)." % (TEN_MUC[m], co, mt[m], ti_le[m]))
     for i, r in enumerate(nd, 1):
         if not str(r.get("yccd") or "").strip():
             loi.append("Dòng %d (%s): thiếu yêu cầu cần đạt." % (i, r.get("noiDung", "")))
@@ -150,12 +186,15 @@ def dung_ket_qua(nd, ct, lop, pham_vi):
 
 # ------------------------------------------------------------------ gọi Gemini
 def lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi_truoc=None, nd_cu=None):
+    mt = muc_tieu(ti_le, sum(ct.values()))
     nguoi = ("Lập ma trận và bản đặc tả đề kiểm tra Vật lí lớp %s, phạm vi: %s.\n\n"
-             "CẤU TRÚC BẮT BUỘC: Phần I (TNNLC) %d câu; Phần II (Đúng/Sai) %d câu; Phần III (trả lời ngắn) %d câu. "
-             "Tỉ lệ mức độ xấp xỉ: Biết %s%%, Hiểu %s%%, Vận dụng %s%% (tính theo tổng số câu).\n"
+             "CẤU TRÚC BẮT BUỘC: Phần I (TNNLC) %d câu; Phần II (Đúng/Sai) %d câu; Phần III (trả lời ngắn) %d câu.\n"
+             "SỐ CÂU THEO MỨC ĐỘ (cộng tất cả các dạng): Biết %s%% ≈ %d câu, Hiểu %s%% ≈ %d câu, Vận dụng %s%% ≈ %d câu. "
+             "Mức Vận dụng KHÔNG được ít hơn %d câu.\n"
              "Trong ma trận, mỗi ô là SỐ CÂU (Phần II đếm theo câu, không đếm ý). Chia nội dung theo đúng phạm vi, không thêm chủ đề ngoài phạm vi.\n"
              "%s\nMẫu JSON:\n%s%s") % (
-        lop, pham_vi, ct["p1"], ct["p2"], ct["p3"], ti_le["biet"], ti_le["hieu"], ti_le["vanDung"],
+        lop, pham_vi, ct["p1"], ct["p2"], ct["p3"],
+        ti_le["biet"], mt["biet"], ti_le["hieu"], mt["hieu"], ti_le["vanDung"], mt["vanDung"], max(0, mt["vanDung"] - DUNG_SAI_MUC),
         ("YÊU CẦU CẦN ĐẠT CÓ SẴN (bám sát, không bịa thêm):\n" + yccd_goc[:6000]) if yccd_goc else "",
         MAU,
         ("\n\nLƯU Ý SỬA LỖI LẦN TRƯỚC:\n- " + "\n- ".join(loi_truoc) + "\nBản trước:\n" + json.dumps(nd_cu, ensure_ascii=False)) if loi_truoc else "")
@@ -186,12 +225,12 @@ def main():
         ph.loi("Thiếu lớp hoặc phạm vi trong gói việc (lop, phamVi).")
         raise SystemExit(1)
     ct = chuan_cau_truc(lay(goi, "cauTruc"))
-    ti_le = dict(TI_LE_MAC_DINH)
-    ti_le.update({k: v for k, v in (lay(goi, "tiLe") or {}).items() if k in MUC})
+    ti_le = chuan_ti_le(lay(goi, "tiLe"))
     yccd_goc = lay(goi, "yccd", "")
     if not isinstance(yccd_goc, str):
         yccd_goc = json.dumps(yccd_goc, ensure_ascii=False)
-    ph.tien_do("đọc gói", 5, "lớp %s · phạm vi %s · lượt %d" % (lop, pham_vi, ph.luot))
+    ph.tien_do("đọc gói", 5, "lớp %s · phạm vi %s · lượt %d · tỉ lệ %s/%s/%s"
+               % (lop, pham_vi, ph.luot, ti_le["biet"], ti_le["hieu"], ti_le["vanDung"]))
 
     try:
         kho = gc.open_by_key(X.ID_KHO_CHUNG)
@@ -200,7 +239,7 @@ def main():
         for lan in range(1, SO_LAN_SOAN + 1):
             ph.tien_do("lập ma trận và đặc tả", 15 + 25 * lan, "lần %d/%d" % (lan, SO_LAN_SOAN))
             moi, model = lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi_tot, tot or None)
-            ds = kiem_tra(moi, ct)
+            ds = kiem_tra(moi, ct, ti_le)
             if loi_tot is None or len(ds) <= len(loi_tot):
                 tot, loi_tot = moi, ds
             if not loi_tot:
