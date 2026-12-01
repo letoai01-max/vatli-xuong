@@ -14,7 +14,7 @@ LUỒNG
 
 GÓI VIỆC (Apps Script gửi)
   phienBan 2 · loai "tao_kiem_tra_ma_tran_va_dac_ta" · ma · cauHinh {grade}
-  thamSo {lop, phamVi, [cauTruc {p1,p2,p3}], [tiLe {biet,hieu,vanDung}], [yccd]}   (cũng tìm ở trangThai0 hoặc ngay cấp gói)
+  thamSo {lop, phamVi, [cauTruc {p1,p2,p3,[p4]}], [tiLe {biet,hieu,vanDung}], [yccd]}   (cũng tìm ở trangThai0 hoặc ngay cấp gói)
   Không cần dich.
 
 Biến môi trường: GOOGLE_CREDENTIALS / đăng nhập WIF, GEMINI_API_KEY…, GOI_ID, KQ_ID.
@@ -32,10 +32,10 @@ CHO_HOAN_PHUT = {"phut": 3, "ngay": 8}   # như tao_de.py / ChanVongLap.gs
 DUNG_SAI_MUC = 1                          # số câu mỗi mức độ được phép lệch so với mục tiêu
 
 # Cấu trúc mặc định theo đề TN THPT: số câu mỗi dạng (Phần II đếm theo câu, mỗi câu 4 ý).
-CAU_TRUC_MAC_DINH = {"p1": 18, "p2": 4, "p3": 6}
+CAU_TRUC_MAC_DINH = {"p1": 18, "p2": 4, "p3": 6, "p4": 0}   # p4 = Phần IV tự luận; 0 = không có
 TI_LE_MAC_DINH = {"biet": 40, "hieu": 30, "vanDung": 30}
 MUC = ("biet", "hieu", "vanDung")
-DANG = ("p1", "p2", "p3")
+DANG = ("p1", "p2", "p3", "p4")
 TEN_MUC = {"biet": "Biết", "hieu": "Hiểu", "vanDung": "Vận dụng"}
 
 HE_THONG = ("Bạn là AI Agent Khảo thí môn Vật lí THPT (Chương trình GDPT 2018). Lập MA TRẬN và BẢN ĐẶC TẢ đề kiểm tra đúng chuẩn "
@@ -43,7 +43,7 @@ HE_THONG = ("Bạn là AI Agent Khảo thí môn Vật lí THPT (Chương trình
             "CHỈ trả về MỘT đối tượng JSON đúng mẫu, không bình luận, không ```.")
 
 MAU = ('{"noiDung": [{"chuDe": "...", "noiDung": "...", "yccd": "yêu cầu cần đạt, bắt đầu bằng động từ", '
-       '"p1": {"biet": 0, "hieu": 0, "vanDung": 0}, "p2": {"biet": 0, "hieu": 0, "vanDung": 0}, "p3": {"biet": 0, "hieu": 0, "vanDung": 0}}]}')
+       '"p1": {"biet": 0, "hieu": 0, "vanDung": 0}, "p2": {"biet": 0, "hieu": 0, "vanDung": 0}, "p3": {"biet": 0, "hieu": 0, "vanDung": 0}, "p4": {"biet": 0, "hieu": 0, "vanDung": 0}}]}')
 
 
 # ------------------------------------------------------------------ đọc JSON từ Gemini (chép từ tao_de.py, không import)
@@ -118,7 +118,7 @@ def tong_theo(nd, dang=None, muc=None):
 
 
 def chuan_cau_truc(ct):
-    """Ép cấu trúc về {p1,p2,p3} số nguyên; thiếu khoá nào dùng mặc định."""
+    """Ép cấu trúc về {p1,p2,p3,p4} số nguyên; thiếu khoá nào dùng mặc định."""
     ct = ct if isinstance(ct, dict) else {}
     return {d: (so_nguyen(ct[d]) if d in ct else CAU_TRUC_MAC_DINH[d]) for d in DANG}
 
@@ -190,12 +190,12 @@ def dung_ket_qua(nd, ct, lop, pham_vi):
 def lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi_truoc=None, nd_cu=None):
     mt = muc_tieu(ti_le, sum(ct.values()))
     nguoi = ("Lập ma trận và bản đặc tả đề kiểm tra Vật lí lớp %s, phạm vi: %s.\n\n"
-             "CẤU TRÚC BẮT BUỘC: Phần I (TNNLC) %d câu; Phần II (Đúng/Sai) %d câu; Phần III (trả lời ngắn) %d câu.\n"
+             "CẤU TRÚC BẮT BUỘC: Phần I (TNNLC) %d câu; Phần II (Đúng/Sai) %d câu; Phần III (trả lời ngắn) %d câu; Phần IV (tự luận) %d câu%s.\n"
              "SỐ CÂU THEO MỨC ĐỘ (cộng tất cả các dạng): Biết %s%% ≈ %d câu, Hiểu %s%% ≈ %d câu, Vận dụng %s%% ≈ %d câu. "
              "Mức Vận dụng KHÔNG được ít hơn %d câu.\n"
              "Trong ma trận, mỗi ô là SỐ CÂU (Phần II đếm theo câu, không đếm ý). Chia nội dung theo đúng phạm vi, không thêm chủ đề ngoài phạm vi.\n"
              "%s\nMẫu JSON:\n%s%s") % (
-        lop, pham_vi, ct["p1"], ct["p2"], ct["p3"],
+        lop, pham_vi, ct["p1"], ct["p2"], ct["p3"], ct["p4"], ("" if ct["p4"] else " (không có Phần IV: để p4 toàn 0)"),
         ti_le["biet"], mt["biet"], ti_le["hieu"], mt["hieu"], ti_le["vanDung"], mt["vanDung"], max(0, mt["vanDung"] - DUNG_SAI_MUC),
         ("YÊU CẦU CẦN ĐẠT CÓ SẴN (bám sát, không bịa thêm):\n" + yccd_goc[:6000]) if yccd_goc else "",
         MAU,
