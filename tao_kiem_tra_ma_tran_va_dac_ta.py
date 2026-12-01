@@ -212,7 +212,7 @@ def main():
         ph.xong(kq, tep={}, tom_tat=kq["tongKet"], model=model)
         print("✅ Xong ma trận %s: %s" % (goi.get("ma", ""), json.dumps(kq["tongKet"], ensure_ascii=False)), flush=True)
     except X.HetHanMuc as e:
-        theo_ngay = bool(re.search(r"ngày|day|RPD", str(e), re.I))
+        theo_ngay = bool(getattr(e, "theo_ngay", False)) or bool(re.search(r"ngày|day|RPD", str(e), re.I))
         ph.hoan(str(e), CHO_HOAN_PHUT["ngay" if theo_ngay else "phut"])
         print("⏸️ Hết hạn mức Gemini – Apps Script sẽ gửi lại:", str(e)[:150], flush=True)
     except Exception as e:
