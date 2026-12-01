@@ -1,0 +1,155 @@
+"""
+tao_kiem_tra_ma_tran_va_dac_ta.py – LẬP MA TRẬN VÀ BẢN ĐẶC TẢ ĐỀ KIỂM TRA (giao thức v2, đầu ra json).
+Khung lấy từ tao_de.py: đọc gói (GOI_ID), ghi kết quả (KQ_ID), hết hạn mức Gemini → HOAN.
+Đầu vào (tìm trong gói theo thứ tự: goi["thamSo"], goi["trangThai0"], goi): lop, phamVi, [cauTruc], [tiLe], [yccd].
+Đầu ra: JSON {"maTran": [...], "banDacTa": [...], "tongKet": {...}} đặt vào ket_qua, kiểm bằng code (0 lượt Gemini).
+Biến môi trường: GOOGLE_CREDENTIALS / đăng nhập WIF, GEMINI_API_KEY…, GOI_ID, KQ_ID.
+"""
+import json
+import os
+import re
+
+import doc_de as X
+import giao_thuc as GT
+import tao_de as TD          # dùng lại doc_json, _doc_text (không chạy main vì có if __name__)
+
+# Cấu trúc mặc định theo đề TN THPT: số câu mỗi dạng và điểm mỗi câu (Phần II tính theo câu, 4 ý).
+CAU_TRUC_MAC_DINH = {"12": {"p1": 18, "p2": 4, "p3": 6}, "11": {"p1": 18, "p2": 4, "p3": 6}, "10": {"p1": 18, "p2": 4, "p3": 6}}
+TI_LE_MAC_DINH = {"biet": 40, "hieu": 30, "vanDung": 30}
+MUC = ("biet", "hieu", "vanDung")
+DANG = ("p1", "p2", "p3")
+
+HE_THONG = ("Bạn là AI Agent Khảo thí môn Vật lí THPT (Chương trình GDPT 2018). Lập MA TRẬN và BẢN ĐẶC TẢ đề kiểm tra đúng chuẩn "
+            "Công văn 7991: mỗi nội dung ghi yêu cầu cần đạt cụ thể (động từ hành vi), số câu theo mức Biết/Hiểu/Vận dụng và theo dạng. "
+            "CHỈ trả về MỘT đối tượng JSON đúng mẫu, không bình luận, không ```.")
+
+MAU = ('{"noiDung": [{"chuDe": "...", "noiDung": "...", "yccd": "yêu cầu cần đạt, bắt đầu bằng động từ", '
+       '"p1": {"biet": 0, "hieu": 0, "vanDung": 0}, "p2": {"biet": 0, "hieu": 0, "vanDung": 0}, "p3": {"biet": 0, "hieu": 0, "vanDung": 0}}]}')
+
+
+def lay(goi, khoa, mac_dinh=None):
+    for nguon in (goi.get("thamSo"), goi.get("trangThai0"), goi):
+        if isinstance(nguon, dict) and nguon.get(khoa) not in (None, ""):
+            return nguon[khoa]
+    return mac_dinh
+
+
+def so_nguyen(v):
+    try:
+        return max(0, int(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def tong_theo(nd, dang=None, muc=None):
+    return sum(so_nguyen((r.get(d) or {}).get(m)) for r in nd for d in (dang and [dang] or DANG) for m in (muc and [muc] or MUC))
+
+
+def kiem_tra(nd, ct):
+    """Kiểm bằng code: tổng câu mỗi dạng đúng cấu trúc, mỗi dòng có yccd. Trả danh sách lỗi."""
+    loi = []
+    if not nd:
+        return ["Chưa có dòng nội dung nào."]
+    for d in DANG:
+        if tong_theo(nd, d) != ct[d]:
+            loi.append("Dạng %s đang có %d câu, cần ĐÚNG %d câu." % (d, tong_theo(nd, d), ct[d]))
+    for i, r in enumerate(nd, 1):
+        if not str(r.get("yccd") or "").strip():
+            loi.append("Dòng %d (%s): thiếu yêu cầu cần đạt." % (i, r.get("noiDung", "")))
+    return loi
+
+
+def goi_json(nguoi, cac_model):
+    payload = {"contents": [{"role": "user", "parts": [{"text": nguoi}]}], "systemInstruction": {"parts": [{"text": HE_THONG}]},
+               "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json", "maxOutputTokens": 32768}}
+    data, model = X.goi_gemini(payload, cac_model)
+    return TD.doc_json(TD._doc_text(data)), model
+
+
+def lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi_truoc=None, nd_cu=None):
+    nguoi = ("Lập ma trận và bản đặc tả đề kiểm tra Vật lí lớp %s, phạm vi: %s.\n\n"
+             "CẤU TRÚC BẮT BUỘC: Phần I (TNNLC) %d câu; Phần II (Đúng/Sai) %d câu; Phần III (trả lời ngắn) %d câu. "
+             "Tỉ lệ mức độ xấp xỉ: Biết %s%%, Hiểu %s%%, Vận dụng %s%% (tính theo tổng số ý/câu).\n"
+             "Trong ma trận, mỗi ô là SỐ CÂU (Phần II đếm theo câu, không đếm ý). Chia nội dung theo đúng phạm vi, không thêm chủ đề ngoài phạm vi.\n"
+             "%s\nMẫu JSON:\n%s%s") % (
+        lop, pham_vi, ct["p1"], ct["p2"], ct["p3"], ti_le["biet"], ti_le["hieu"], ti_le["vanDung"],
+        ("YÊU CẦU CẦN ĐẠT CÓ SẴN (bám sát, không bịa thêm):\n" + yccd_goc[:6000]) if yccd_goc else "",
+        MAU,
+        ("\n\nLƯU Ý SỬA LỖI LẦN TRƯỚC:\n- " + "\n- ".join(loi_truoc) + "\nBản trước:\n" + json.dumps(nd_cu, ensure_ascii=False)) if loi_truoc else "")
+    kq, model = goi_json(nguoi, cac_model)
+    nd = kq.get("noiDung") if isinstance(kq, dict) else kq
+    return (nd if isinstance(nd, list) else []), model
+
+
+def dung_ket_qua(nd, ct, lop, pham_vi):
+    tong = sum(ct.values())
+    ma_tran, dac_ta = [], []
+    for r in nd:
+        dong = {"chuDe": r.get("chuDe", ""), "noiDung": r.get("noiDung", "")}
+        for d in DANG:
+            dong[d] = {m: so_nguyen((r.get(d) or {}).get(m)) for m in MUC}
+        dong["tongCau"] = sum(so_nguyen((r.get(d) or {}).get(m)) for d in DANG for m in MUC)
+        ma_tran.append(dong)
+        dac_ta.append({"chuDe": r.get("chuDe", ""), "noiDung": r.get("noiDung", ""), "yccd": str(r.get("yccd", "")).strip(),
+                       "soCau": {m: tong_theo([r], None, m) for m in MUC}})
+    ti = {m: round(100.0 * tong_theo(nd, None, m) / tong, 1) if tong else 0 for m in MUC}
+    return {"lop": lop, "phamVi": pham_vi, "cauTruc": ct, "maTran": ma_tran, "banDacTa": dac_ta,
+            "tongKet": {"tongCau": tong, "tiLeMucDo": ti, "theoDang": {d: tong_theo(nd, d) for d in DANG}}}
+
+
+def main():
+    import google.auth
+    import gspread
+    from googleapiclient.discovery import build
+    cred, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"])
+    gc, drive = gspread.authorize(cred), build("drive", "v3", credentials=cred, cache_discovery=False)
+    goi_id, kq_id = os.environ["GOI_ID"], os.environ["KQ_ID"]
+    goi = GT.doc_json_drive(drive, goi_id)
+    ph = GT.Phien(drive, kq_id, goi)
+    loi_goi = GT.kiem_goi(goi)
+    if loi_goi:
+        ph.loi("Gói việc không hợp lệ: " + "; ".join(loi_goi))
+        raise SystemExit(1)
+    ph.luot = int(GT.doc_json_drive(drive, kq_id).get("luot", 0) or 0) + 1
+
+    lop = str(lay(goi, "lop", "") or lay(goi.get("cauHinh") or {}, "grade", "")).strip()
+    pham_vi = str(lay(goi, "phamVi", "")).strip()
+    if not lop or not pham_vi:
+        ph.loi("Thiếu lớp hoặc phạm vi trong gói việc (lop, phamVi).")
+        raise SystemExit(1)
+    ct = lay(goi, "cauTruc") or CAU_TRUC_MAC_DINH.get(lop, CAU_TRUC_MAC_DINH["12"])
+    ti_le = {**TI_LE_MAC_DINH, **(lay(goi, "tiLe") or {})}
+    yccd_goc = lay(goi, "yccd", "")
+    if not isinstance(yccd_goc, str):
+        yccd_goc = json.dumps(yccd_goc, ensure_ascii=False)
+
+    try:
+        kho = gc.open_by_key(X.ID_KHO_CHUNG)
+        cac_model = X.doc_cau_hinh(kho)
+        nd, loi, model = [], None, cac_model[0]
+        for lan in (1, 2, 3):
+            ph.tien_do("lập ma trận và đặc tả", 20 + 25 * lan, "lần %d/3" % lan)
+            moi, model = lap(lop, pham_vi, ct, ti_le, yccd_goc, cac_model, loi, nd or None)
+            ds = kiem_tra(moi, ct)
+            if not nd or len(ds) <= len(loi or ["x"] * 99):
+                nd = moi
+            loi = ds
+            if not ds:
+                break
+        if loi:
+            ph.them_canh_bao("Ma trận còn %d lỗi sau 3 lần soạn: %s" % (len(loi), " | ".join(loi[:4])))
+        kq = dung_ket_qua(nd, ct, lop, pham_vi)
+        ph.tien_do("hoàn tất", 95)
+        ph.xong(kq, tep=goi.get("dich") or {}, tom_tat=kq["tongKet"], model=model)
+        print("✅ Xong ma trận %s: %s" % (goi.get("ma", ""), json.dumps(kq["tongKet"], ensure_ascii=False)), flush=True)
+    except X.HetHanMuc as e:
+        theo_ngay = bool(re.search(r"ngày|day|RPD", str(e), re.I))
+        ph.hoan(str(e), 8 if theo_ngay else 3, de_dang_soan={}, tien_do_luu={})
+        print("⏸️ Hết hạn mức Gemini – Apps Script sẽ gửi lại:", str(e)[:150], flush=True)
+    except Exception as e:
+        ph.loi(str(e))
+        raise
+
+
+if __name__ == "__main__":
+    main()
