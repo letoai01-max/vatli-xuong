@@ -431,10 +431,86 @@ def doc_cau_hinh(kho):
     return [chinh] + [m for m in du_phong if m != chinh]
 
 
+# ---------------- [02/12/2026] DỰ PHÒNG OPENROUTER ----------------
+# Chỉ chạy khi Gemini báo HetHanMuc (mọi khoá, kể cả trả phí) VÀ yêu cầu chỉ có chữ (không tệp/ảnh đính kèm).
+# Khoá lấy từ mọi biến môi trường tên bắt đầu OPENROUTER có giá trị bắt đầu "sk-or-" (GitHub Secrets, khai báo trong .yml).
+# Model: biến OPENROUTER_MODELS (cách nhau dấu phẩy), mặc định "openrouter/free" (OpenRouter tự chọn model miễn phí đang chạy).
+# Tắt: đặt OPENROUTER_DU_PHONG = 0.
+def ds_khoa_openrouter():
+    ds, thay = [], set()
+    for ten in sorted(os.environ):
+        if re.match(r"OPENROUTER", ten, re.I) and ten.upper() not in ("OPENROUTER_MODELS", "OPENROUTER_DU_PHONG"):
+            k = os.environ.get(ten, "").strip()
+            if k.startswith("sk-or-") and k not in thay:
+                thay.add(k); ds.append((ten, k))
+    return ds
+
+
+def _payload_sang_openrouter(payload):
+    """Đổi payload Gemini sang tin nhắn kiểu OpenAI. Trả None nếu có tệp/ảnh đính kèm hoặc không có chữ."""
+    sys_txt = "".join(x.get("text", "") for x in ((payload.get("systemInstruction") or {}).get("parts") or []))
+    msgs = [{"role": "system", "content": sys_txt}] if sys_txt.strip() else []
+    for c in payload.get("contents") or []:
+        txt = ""
+        for part in c.get("parts") or []:
+            if "text" not in part:
+                return None
+            txt += part["text"]
+        if txt.strip():
+            msgs.append({"role": "assistant" if c.get("role") == "model" else "user", "content": txt})
+    return msgs if any(m["role"] == "user" for m in msgs) else None
+
+
+def _goi_openrouter_du_phong(payload):
+    """Trả (data kiểu Gemini, tên model) hoặc None nếu không dùng được (không có khoá, có tệp đính kèm, mọi khoá lỗi)."""
+    if os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0":
+        return None
+    khoa = ds_khoa_openrouter()
+    msgs = _payload_sang_openrouter(payload) if khoa else None
+    if not msgs:
+        return None
+    gc = payload.get("generationConfig") or {}
+    cac_model = [m.strip() for m in re.split(r"[,;\s]+", os.environ.get("OPENROUTER_MODELS", "")) if m.strip()] or ["openrouter/free"]
+    for ten, k in khoa:
+        for model in cac_model:
+            body = {"model": model, "messages": msgs, "temperature": gc.get("temperature", 0.2),
+                    "max_tokens": min(int(gc.get("maxOutputTokens") or 8192), 16000)}
+            if gc.get("responseMimeType") == "application/json":
+                body["response_format"] = {"type": "json_object"}
+            try:
+                r = requests.post("https://openrouter.ai/api/v1/chat/completions",
+                                  headers={"Authorization": "Bearer " + k, "Content-Type": "application/json"},
+                                  data=json.dumps(body), timeout=300)
+            except requests.RequestException as e:
+                print("⚠️ OpenRouter %s lỗi mạng: %s" % (ten, str(e)[:100]), flush=True)
+                break
+            if r.status_code != 200:
+                print("⚠️ OpenRouter %s / %s: HTTP %d %s" % (ten, model, r.status_code, r.text[:120].replace("\n", " ")), flush=True)
+                if r.status_code in (401, 402, 403, 429):
+                    break                       # khoá hỏng hoặc hết lượt: sang khoá kế
+                continue
+            try:
+                j = r.json()
+                chu = (((j.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+            except ValueError:
+                chu = ""
+            if chu.strip():
+                print("🛟 Gemini hết lượt → dùng OpenRouter (%s, %s)." % (ten, j.get("model") or model), flush=True)
+                return {"candidates": [{"content": {"parts": [{"text": chu}]}}]}, "openrouter:" + str(j.get("model") or model)
+    return None
+
+
 def goi_gemini(payload, ds_model):
-    """[21/11/2026] Cổng ngoài: giới hạn số lượt gọi cùng lúc (GEMINI_SONG_SONG), phần xoay khoá nằm ở _goi_gemini_theo_khoa."""
+    """[21/11/2026] Cổng ngoài: giới hạn số lượt gọi cùng lúc (GEMINI_SONG_SONG), phần xoay khoá nằm ở _goi_gemini_theo_khoa.
+    [02/12/2026] Gemini hết hạn mức → thử OpenRouter (chỉ yêu cầu thuần chữ); không được thì ném lại đúng HetHanMuc cũ."""
     with _CONG_GEMINI:
-        return _goi_gemini_theo_khoa(payload, ds_model)
+        try:
+            return _goi_gemini_theo_khoa(payload, ds_model)
+        except HetHanMuc:
+            kq = _goi_openrouter_du_phong(payload)
+            if kq:
+                return kq
+            raise
 
 
 def _goi_gemini_theo_khoa(payload, ds_model):
