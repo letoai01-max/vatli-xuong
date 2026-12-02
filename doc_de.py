@@ -436,6 +436,27 @@ def doc_cau_hinh(kho):
 # Khoá lấy từ mọi biến môi trường tên bắt đầu OPENROUTER có giá trị bắt đầu "sk-or-" (GitHub Secrets, khai báo trong .yml).
 # Model: biến OPENROUTER_MODELS (cách nhau dấu phẩy), mặc định "openrouter/free" (OpenRouter tự chọn model miễn phí đang chạy).
 # Tắt: đặt OPENROUTER_DU_PHONG = 0.
+# KHÔNG dùng OpenRouter khi: có tệp/ảnh đính kèm, có công cụ (chạy code, tìm kiếm Google), đòi sinh ảnh, hoặc đang chạy tệp thuộc
+# danh sách loại trừ (mặc định: các tệp CHẤM/DUYỆT – duyet_cau, kiem_dinh_de, cuu_loai, tu_giai – vì model free không đáng tin để làm "bằng chứng").
+# Đổi danh sách bằng biến OPENROUTER_LOAI_TRU (tên tệp không đuôi, cách nhau dấu phẩy; đặt "-" để không loại trừ tệp nào).
+OPENROUTER_LOAI_TRU_MAC_DINH = ("duyet_cau", "kiem_dinh_de", "cuu_loai", "tu_giai")
+
+
+def _ten_tep_dang_chay():
+    """Tên tệp .py đang chạy qua trung_tam.py (không đuôi); '' nếu không rõ."""
+    for a in sys.argv:
+        b = os.path.basename(str(a))
+        if b.endswith(".py") and b not in ("trung_tam.py", "runpy.py"):
+            return b[:-3]
+    return ""
+
+
+def _bi_loai_tru_openrouter():
+    cfg = os.environ.get("OPENROUTER_LOAI_TRU")
+    ds = OPENROUTER_LOAI_TRU_MAC_DINH if cfg is None else tuple(x.strip() for x in re.split(r"[,;\s]+", cfg) if x.strip() and x.strip() != "-")
+    return _ten_tep_dang_chay() in ds
+
+
 def ds_khoa_openrouter():
     ds, thay = [], set()
     for ten in sorted(os.environ):
@@ -448,6 +469,8 @@ def ds_khoa_openrouter():
 
 def _payload_sang_openrouter(payload):
     """Đổi payload Gemini sang tin nhắn kiểu OpenAI. Trả None nếu có tệp/ảnh đính kèm hoặc không có chữ."""
+    if payload.get("tools") or "IMAGE" in [str(x).upper() for x in ((payload.get("generationConfig") or {}).get("responseModalities") or [])]:
+        return None
     sys_txt = "".join(x.get("text", "") for x in ((payload.get("systemInstruction") or {}).get("parts") or []))
     msgs = [{"role": "system", "content": sys_txt}] if sys_txt.strip() else []
     for c in payload.get("contents") or []:
@@ -463,7 +486,7 @@ def _payload_sang_openrouter(payload):
 
 def _goi_openrouter_du_phong(payload):
     """Trả (data kiểu Gemini, tên model) hoặc None nếu không dùng được (không có khoá, có tệp đính kèm, mọi khoá lỗi)."""
-    if os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0":
+    if os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter():
         return None
     khoa = ds_khoa_openrouter()
     msgs = _payload_sang_openrouter(payload) if khoa else None
@@ -491,12 +514,14 @@ def _goi_openrouter_du_phong(payload):
                 continue
             try:
                 j = r.json()
-                chu = (((j.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+                ch0 = (j.get("choices") or [{}])[0]
+                chu = (ch0.get("message") or {}).get("content") or ""
+                ket = "MAX_TOKENS" if ch0.get("finish_reason") == "length" else "STOP"
             except ValueError:
-                chu = ""
+                chu, ket = "", "STOP"
             if chu.strip():
                 print("🛟 Gemini hết lượt → dùng OpenRouter (%s, %s)." % (ten, j.get("model") or model), flush=True)
-                return {"candidates": [{"content": {"parts": [{"text": chu}]}}]}, "openrouter:" + str(j.get("model") or model)
+                return {"candidates": [{"content": {"parts": [{"text": chu}]}, "finishReason": ket}]}, "openrouter:" + str(j.get("model") or model)
     return None
 
 
