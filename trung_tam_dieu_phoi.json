@@ -88,6 +88,12 @@
         "phut": 26,
         "toi_thieu": 5
       },
+      "tao_kiem_tra_ma_tran_va_dac_ta": {
+        "muc": 3,
+        "loai": "yeu_cau",
+        "phut": 15,
+        "toi_thieu": 3
+      },
       "ve_hinh": {
         "muc": 3,
         "loai": "yeu_cau",
