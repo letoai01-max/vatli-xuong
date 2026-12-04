@@ -484,6 +484,34 @@ def _payload_sang_openrouter(payload):
     return msgs if any(m["role"] == "user" for m in msgs) else None
 
 
+def _schema_gemini_sang_json(s):
+    """[04/12/2026] Đổi responseSchema của Gemini (kiểu "OBJECT", "STRING"...) sang JSON Schema thường (chữ thường) để nhét vào lời nhắc."""
+    if isinstance(s, dict):
+        return {k: (str(v).lower() if k == "type" and isinstance(v, str) else _schema_gemini_sang_json(v)) for k, v in s.items()}
+    if isinstance(s, list):
+        return [_schema_gemini_sang_json(x) for x in s]
+    return s
+
+
+def _them_schema_vao_tin_nhan(msgs, schema):
+    """[04/12/2026] OpenRouter không nhận responseSchema của Gemini → ghi cấu trúc JSON bắt buộc vào tin nhắn hệ thống,
+    để model miễn phí trả đúng dạng mà nơi gọi đang đọc. Không sửa danh sách gốc."""
+    chi_dan = ("\n\nCHỈ trả về MỘT đối tượng JSON hợp lệ, đúng cấu trúc JSON Schema sau (đủ các trường bắt buộc, đúng tên trường, "
+               "không thêm chữ nào ngoài JSON, không bọc trong ```):\n" + json.dumps(_schema_gemini_sang_json(schema), ensure_ascii=False))
+    msgs = [dict(m) for m in msgs]
+    if msgs and msgs[0]["role"] == "system":
+        msgs[0]["content"] += chi_dan
+    else:
+        msgs.insert(0, {"role": "system", "content": chi_dan.strip()})
+    return msgs
+
+
+def _go_rao_json(chu):
+    """[04/12/2026] Model miễn phí hay bọc JSON trong ```json … ```; Gemini (responseMimeType) thì không → gỡ rào để nơi gọi đọc như cũ."""
+    m = re.match(r"^\s*```(?:json)?[ \t]*\n?(.*?)\n?```\s*$", chu, re.S | re.I)
+    return m.group(1) if m else chu
+
+
 def _goi_openrouter_du_phong(payload):
     """Trả (data kiểu Gemini, tên model) hoặc None nếu không dùng được (không có khoá, có tệp đính kèm, mọi khoá lỗi)."""
     if os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter():
@@ -493,6 +521,9 @@ def _goi_openrouter_du_phong(payload):
     if not msgs:
         return None
     gc = payload.get("generationConfig") or {}
+    cho_json = gc.get("responseMimeType") == "application/json"          # [04/12/2026]
+    if cho_json and gc.get("responseSchema"):
+        msgs = _them_schema_vao_tin_nhan(msgs, gc["responseSchema"])
     cac_model = [m.strip() for m in re.split(r"[,;\s]+", os.environ.get("OPENROUTER_MODELS", "")) if m.strip()] or ["openrouter/free"]
     for ten, k in khoa:
         for model in cac_model:
@@ -520,6 +551,8 @@ def _goi_openrouter_du_phong(payload):
             except ValueError:
                 chu, ket = "", "STOP"
             if chu.strip():
+                if cho_json:
+                    chu = _go_rao_json(chu)                              # [04/12/2026]
                 print("🛟 Gemini hết lượt → dùng OpenRouter (%s, %s)." % (ten, j.get("model") or model), flush=True)
                 return {"candidates": [{"content": {"parts": [{"text": chu}]}, "finishReason": ket}]}, "openrouter:" + str(j.get("model") or model)
     return None

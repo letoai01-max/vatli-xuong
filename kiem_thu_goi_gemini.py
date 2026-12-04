@@ -135,4 +135,63 @@ except X.HetHanMuc as e:
     assert e.theo_ngay is True, repr(e)
     print("   NÉM đúng:", str(e)[:80])
 
-print("\nTẤT CẢ ĐẠT (15 kịch bản gọi Gemini)")
+
+# ---- [04/12/2026] DỰ PHÒNG OPENROUTER: Gemini hết lượt → OpenRouter, giữ cấu trúc JSON ----
+def chay_or(ten, payload, tep="tao_de", loai_tru=None, tra_loi=None):
+    """Mọi khoá Gemini hết NGÀY; OpenRouter giả lập. Trả (kết quả, lỗi, các body gửi OpenRouter)."""
+    print("\n==", ten)
+    for k in list(os.environ):
+        if k.startswith(("GEMINI_API_KEY", "OPENROUTER")): del os.environ[k]
+    os.environ.update({"GEMINI_API_KEY": "K1", "OPENROUTER1": "sk-or-v1-thu"})
+    if loai_tru is not None: os.environ["OPENROUTER_LOAI_TRU"] = loai_tru
+    X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False})
+    gui = []
+    def post(url, headers=None, data=None, timeout=0):
+        if "openrouter.ai" in url:
+            gui.append(json.loads(data))
+            return R(200, {"model": "x/free", "choices": [{"message": {"content": tra_loi}, "finish_reason": "stop"}]})
+        return e429("PerDay")
+    requests.post = post
+    sys.argv = ["trung_tam.py", tep + ".py"]
+    try:
+        kq, loi = X.goi_gemini(payload, ["m1"]), None
+    except Exception as e:
+        kq, loi = None, e
+    print("   KQ:", kq if kq is None else kq[1], "| NÉM:", type(loi).__name__ if loi else "-", "| gửi OpenRouter:", len(gui))
+    os.environ.pop("OPENROUTER_LOAI_TRU", None)
+    return kq, loi, gui
+
+SCHEMA_THU = {"type": "OBJECT", "properties": {"ds": {"type": "ARRAY", "items": {"type": "STRING"}}}, "required": ["ds"]}
+def payload_json(): return {"systemInstruction": {"parts": [{"text": "HE"}]}, "contents": [{"role": "user", "parts": [{"text": "nguoi"}]}],
+                            "generationConfig": {"responseMimeType": "application/json", "responseSchema": SCHEMA_THU, "temperature": 0.1, "maxOutputTokens": 1000}}
+
+kq, loi, gui = chay_or("16. Gemini hết lượt + yêu cầu JSON có schema → OpenRouter, schema nằm trong tin nhắn hệ thống, rào ``` được gỡ",
+                       payload_json(), tra_loi='```json\n{"ds": ["a"]}\n```')
+assert loi is None and kq[1].startswith("openrouter:"), (loi, kq)
+assert kq[0]["candidates"][0]["content"]["parts"][0]["text"] == '{"ds": ["a"]}', kq
+sysmsg = gui[0]["messages"][0]
+assert sysmsg["role"] == "system" and sysmsg["content"].startswith("HE") and '"type": "object"' in sysmsg["content"] and '"required": ["ds"]' in sysmsg["content"], sysmsg
+assert gui[0]["response_format"] == {"type": "json_object"}
+
+p = payload_json(); p["generationConfig"]["responseSchema"]["type"] = "OBJECT"
+chay_or("16b. payload gốc không bị sửa (schema vẫn viết hoa cho Gemini)", p, tra_loi="{}")
+assert p["generationConfig"]["responseSchema"]["type"] == "OBJECT" and p["systemInstruction"]["parts"][0]["text"] == "HE"
+
+kq, loi, gui = chay_or("17. Yêu cầu chữ thường (không JSON) → OpenRouter trả nguyên văn, KHÔNG gỡ ``` trong bài",
+                       {"systemInstruction": {"parts": [{"text": "HE"}]}, "contents": [{"role": "user", "parts": [{"text": "nguoi"}]}],
+                        "generationConfig": {"temperature": 0.4}}, tra_loi="```python\nprint(1)\n```")
+assert kq[0]["candidates"][0]["content"]["parts"][0]["text"] == "```python\nprint(1)\n```" and "response_format" not in gui[0], (kq, gui)
+
+kq, loi, gui = chay_or("18. Có tệp/ảnh đính kèm → KHÔNG dùng OpenRouter, ném lại HetHanMuc",
+                       {"contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/png", "data": "AA"}}, {"text": "x"}]}],
+                        "generationConfig": {}}, tra_loi="{}")
+assert isinstance(loi, X.HetHanMuc) and not gui, (repr(loi), gui)
+
+kq, loi, gui = chay_or("19. Tệp chấm/duyệt (duyet_cau) bị loại trừ mặc định → HetHanMuc; OPENROUTER_LOAI_TRU=- thì được dùng",
+                       payload_json(), tep="duyet_cau", tra_loi="{}")
+assert isinstance(loi, X.HetHanMuc) and not gui, (repr(loi), gui)
+kq, loi, gui = chay_or("19b. OPENROUTER_LOAI_TRU=- → duyet_cau cũng dùng được OpenRouter",
+                       payload_json(), tep="duyet_cau", loai_tru="-", tra_loi="{}")
+assert loi is None and gui, (repr(loi), gui)
+
+print("\nTẤT CẢ ĐẠT (15 kịch bản gọi Gemini + 6 kịch bản dự phòng OpenRouter)")
