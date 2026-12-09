@@ -1,9 +1,9 @@
 {
-  "cap_nhat": "2026-12-09T04:32:52+07:00",
+  "cap_nhat": "2026-12-09T14:49:23+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 40,
+      "da_dung": 116,
       "gioi_han": 450,
       "trang_thai": "con"
     },
@@ -15,13 +15,37 @@
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 302,
+      "da_dung": 361,
       "gioi_han": 450,
       "trang_thai": "con"
     },
     {
+      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_1",
+      "da_dung": 5,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
+      "da_dung": 122,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_1",
+      "da_dung": 11,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_2",
       "da_dung": 1,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · khoá gốc",
+      "da_dung": 64,
       "gioi_han": 900,
       "trang_thai": "con"
     }
