@@ -1,69 +1,87 @@
 {
-  "cap_nhat": "2026-12-13T08:27:39+07:00",
+  "cap_nhat": "2026-12-13T17:10:15+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_1",
-      "da_dung": 160,
+      "da_dung": 137,
       "gioi_han": 450,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 495,
+      "da_dung": 47,
       "gioi_han": 450,
-      "trang_thai": "het"
+      "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_1",
-      "da_dung": 521,
+      "da_dung": 135,
       "gioi_han": 450,
-      "trang_thai": "het"
+      "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 664,
+      "da_dung": 85,
       "gioi_han": 450,
-      "trang_thai": "het"
+      "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_1",
-      "da_dung": 222,
+      "da_dung": 212,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_2",
-      "da_dung": 158,
+      "da_dung": 213,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_3",
-      "da_dung": 1,
+      "da_dung": 165,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_4",
+      "da_dung": 76,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 166,
+      "da_dung": 123,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_1",
-      "da_dung": 31,
+      "da_dung": 179,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_2",
-      "da_dung": 1,
+      "da_dung": 75,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_3",
+      "da_dung": 25,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_4",
+      "da_dung": 5,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-qwen3.8-27b · khoá gốc",
-      "da_dung": 187,
+      "da_dung": 273,
       "gioi_han": 900,
       "trang_thai": "con"
     }
