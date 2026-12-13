@@ -1,5 +1,5 @@
 {
-  "cap_nhat": "2026-12-13T17:10:15+07:00",
+  "cap_nhat": "2026-12-14T01:17:18+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_1",
@@ -9,7 +9,7 @@
     },
     {
       "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 47,
+      "da_dung": 400,
       "gioi_han": 450,
       "trang_thai": "con"
     },
@@ -21,9 +21,9 @@
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 85,
+      "da_dung": 639,
       "gioi_han": 450,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_1",
@@ -51,7 +51,7 @@
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 123,
+      "da_dung": 127,
       "gioi_han": 900,
       "trang_thai": "con"
     },
