@@ -41,6 +41,19 @@ CAU_TRUC_MAC_DINH = {
 THOI_GIAN_PHUT_MAC_DINH = 50
 
 # Tỉ lệ điểm mục tiêu theo mức nhận thức: chỉ để so sánh, KHÔNG phải quy định – giáo viên đặt lại ở tab PT_CauHinh.
+# [14/12/2026] HIỆU CHỈNH RANH GIỚI MỨC: nối sau mọi bộ tiêu chí (kể cả bộ gửi từ Apps Script). Tắt: HIEU_CHINH_MUC = ""
+HIEU_CHINH_MUC = """
+
+HIỆU CHỈNH RANH GIỚI MỨC (ƯU TIÊN HƠN mọi quy tắc và ví dụ ở trên khi mâu thuẫn). Xét từng câu, từng ý Đúng/Sai:
+- NB: chỉ nhớ, nhận ra, đọc trực tiếp; hoặc thay đúng MỘT công thức với dữ kiện cho sẵn, không đổi đơn vị, không tính đại lượng trung gian.
+- TH: giải thích, so sánh, suy ra quan hệ; hoặc biến đổi / dùng MỘT hệ thức quen thuộc có kèm đổi đơn vị hay suy một đại lượng đơn giản.
+- VD: có ÍT NHẤT MỘT trong các dấu hiệu: (1) nối từ hai hệ thức / định luật trở lên qua đại lượng trung gian; (2) phải tự lấy dữ kiện từ đồ thị, bảng, hình
+  rồi mới tính; (3) tình huống thực tiễn hoặc thí nghiệm phải tự xác định mô hình, công thức; (4) xử lí số liệu thực nghiệm, đánh giá kết quả.
+  Bài có dấu hiệu trên vẫn là VD dù thuộc dạng quen trong sách; KHÔNG yêu cầu phải mới lạ hay rất khó.
+- Phân vân giữa TH và VD: có từ hai bước tính phụ thuộc nhau thì chọn VD.
+- Không có chỉ tiêu số câu cho mỗi mức: xếp đúng theo dấu hiệu, không chia cho đủ tỉ lệ.
+"""
+
 # [14/12/2026] Mốc của Bộ 40-30-30 tính theo SỐ LỆNH HỎI (mỗi câu Phần I, III là 1; mỗi ý Đúng/Sai là 1). VD gồm cả VDC.
 # Về cách cũ (so theo điểm): TI_LE_THEO_LENH_HOI = False
 TI_LE_THEO_LENH_HOI = True

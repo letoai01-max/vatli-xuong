@@ -109,6 +109,7 @@ def main():
            "nhanThucV2": True, "phanXuMuc": True, "soKhopDapAn": True, "theoChuong": True, "nguonDapAnChot": "tu_dong"}   # [25/11/2026]
     tuy.update(goi.get("tuyChon") or {})
     tieu_chi = goi.get("tieuChiMuc") or (DM.TIEU_CHI_MUC if tuy["nhanThucV2"] else DM.TIEU_CHI_MUC_CU)
+    tieu_chi += DM.HIEU_CHINH_MUC                      # [14/12/2026] hiệu chỉnh ranh giới NB / TH / VD
     nhat_ky = p.ghi_nhat_ky
     canh_bao_tach, model = [], {}
 
