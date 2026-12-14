@@ -157,6 +157,42 @@ def can_duyet(cau, canh_bao_tach):
     return ds
 
 
+def can_theo_moc(cau, muc_tieu):
+    """[14/12/2026] Gán lại mức để số lệnh hỏi đúng mốc. Chỉ lệnh ở ranh giới bị đổi vì giữ nguyên thứ tự dễ → khó.
+    Sửa trực tiếp cau; trả ({NB,TH,VD: số AI xếp ban đầu}, [(mã lệnh, mức cũ, mức mới)])."""
+    lenh = []                                                             # [mức AI, tỉ lệ đúng, thứ tự, mã, nơi ghi]
+    for c in cau:
+        chung = _ti_le(c.get("ti_le_dung_du_kien"), 0.5)
+        muc_cau = c.get("muc_do") if c.get("muc_do") in MUC else "TH"
+        if c.get("dang") == "DS":
+            ys = {str(y.get("y", "")).strip().lower()[:1]: y for y in (c.get("y_ds") or [])}
+            c["y_ds"] = [dict(ys.get(k) or {}, y=k) for k in "abcd"]
+            for y in c["y_ds"]:
+                m = y.get("muc_do") if y.get("muc_do") in MUC else muc_cau
+                lenh.append((m, _ti_le(y.get("ti_le_dung"), chung), len(lenh), c["ma"] + y["y"], y))
+        else:
+            lenh.append((muc_cau, chung, len(lenh), c["ma"], c))
+    moc = {"NB": muc_tieu.get("NB") or 0, "TH": muc_tieu.get("TH") or 0, "VD": (muc_tieu.get("VD") or 0) + (muc_tieu.get("VDC") or 0)}
+    tong, tong_moc = len(lenh), sum(moc.values())
+    ban_dau = {m: sum(1 for x in lenh if ("VD" if x[0] == "VDC" else x[0]) == m) for m in moc}
+    if not tong or not tong_moc:
+        return ban_dau, []
+    can = {m: int(tong * moc[m] / tong_moc + 1e-9) for m in moc}
+    for m in sorted(moc, key=lambda m: can[m] - tong * moc[m] / tong_moc)[:tong - sum(can.values())]:
+        can[m] += 1
+    moi = ["NB"] * can["NB"] + ["TH"] * can["TH"] + ["VD"] * can["VD"]
+    doi = []
+    for (cu, _p, _i, ma, noi), m in zip(sorted(lenh, key=lambda x: (list(MUC).index(x[0]), -x[1], x[2])), moi):
+        noi["muc_do_ai"], noi["muc_do"] = cu, m
+        if ("VD" if cu == "VDC" else cu) != m:
+            doi.append((ma, cu, m))
+    for c in cau:
+        if c.get("dang") == "DS":
+            c.setdefault("muc_do_ai", c.get("muc_do"))
+            c["muc_do"] = max((y["muc_do"] for y in c["y_ds"]), key=list(MUC).index)
+    return ban_dau, doi
+
+
 def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=(), la_bo=False, ly_do_bo="", co_theo_chuong=True):
     ten_chuong = {d["ma"]: d["ten"] for d in danh_muc}
     lop_chuong = {d["ma"]: d["lop"] for d in danh_muc}
@@ -165,6 +201,7 @@ def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=()
     mt_phan = defaultdict(lambda: {m: 0.0 for m in MUC})
     muc_tong = {m: {"diem": 0.0, "don_vi": 0} for m in MUC}
     nl, db = defaultdict(float), defaultdict(float)
+    ban_dau, da_doi = can_theo_moc(cau, muc_tieu) if DM.CAN_THEO_MOC else (None, [])
     tong_diem, diem_ky_vong, tg = 0.0, 0.0, 0
     diem_bo = 0.0
     for c in cau:
@@ -221,8 +258,20 @@ def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=()
     thong_ke["muc3"], ma_tran["nang_luc"] = thong_ke_theo_bo(cau, cau_truc)
     thong_ke["doi_chieu_dap_an"] = SK.thong_ke_doi_chieu(cau, la_bo, ly_do_bo)
     duyet = can_duyet(cau, canh_bao_tach)
+    for ma, cu, moi in da_doi:                                    # để thầy xem lại đúng những lệnh đã bị chuyển mức
+        goc = ma[:-1] if ma[-1] in "abcd" else ma
+        ly = "%s: chuyển %s → %s để đúng mốc 40-30-30" % (ma, cu, moi)
+        d = next((d for d in duyet if d["ma"] == goc), None)
+        if d:
+            d["ly_do"].append(ly)
+        else:
+            duyet.append({"ma": goc, "ly_do": [ly]})
+    thong_ke["muc_ai_ban_dau"], thong_ke["so_lenh_chuyen_muc"] = ban_dau, len(da_doi)
     thong_ke["so_cau_can_duyet"] = len({d["ma"] for d in duyet if d["ma"] != "(cả đề)"})
     kq = {"maTran": ma_tran, "thongKe": thong_ke, "nhanXet": nhan_xet(thong_ke, ma_tran, muc_tieu), "canDuyet": duyet}
+    if ban_dau:
+        kq["nhanXet"].insert(0, "Tỉ lệ đã CÂN THEO MỐC 40-30-30, không phải tỉ lệ tự nhiên của đề. AI xếp ban đầu: NB %d · TH %d · VD %d lệnh hỏi; chuyển mức %d lệnh (xem mục Cần duyệt)." % (
+            ban_dau["NB"], ban_dau["TH"], ban_dau["VD"], len(da_doi)))
     if any(_y_theo_do_kho(c, cau_truc) for c in cau):
         kq["nhanXet"].append("Câu Đúng/Sai chấm từng ý theo độ khó (0,1 / 0,15 / 0,25 / 0,5): điểm dự kiến %.2f/10. Để so sánh, nếu chấm theo số ý đúng như quy chế của Bộ: %.2f/10." % (
             thong_ke["diem_du_kien"], thong_ke["diem_du_kien_bo"]))

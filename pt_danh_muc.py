@@ -57,6 +57,9 @@ HIỆU CHỈNH RANH GIỚI MỨC (ƯU TIÊN HƠN mọi quy tắc và ví dụ �
 # [14/12/2026] Mốc của Bộ 40-30-30 tính theo SỐ LỆNH HỎI (mỗi câu Phần I, III là 1; mỗi ý Đúng/Sai là 1). VD gồm cả VDC.
 # Về cách cũ (so theo điểm): TI_LE_THEO_LENH_HOI = False
 TI_LE_THEO_LENH_HOI = True
+# [14/12/2026] CÂN THEO MỐC: xếp mọi lệnh hỏi từ dễ đến khó (mức AI xếp, cùng mức thì tỉ lệ đúng cao hơn là dễ hơn) rồi gán đúng 40-30-30.
+# Mức AI xếp ban đầu vẫn được giữ để đối chiếu. Tắt (giữ nguyên mức AI): CAN_THEO_MOC = False
+CAN_THEO_MOC = True
 MUC_TIEU_MAC_DINH = {"NB": 0.40, "TH": 0.30, "VD": 0.30, "VDC": 0.0}
 DUNG_SAI_MUC_TIEU = 0.10        # lệch quá ngưỡng này (theo điểm) thì nhận xét
 
