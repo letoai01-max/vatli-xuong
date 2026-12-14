@@ -4,7 +4,8 @@ pt_danh_gia.py – EXAM EVALUATOR (khối thứ sáu của Python Analysis Engin
 Ghép kết quả các khối trước thành: bảng câu hợp nhất, ma trận (chương × mức, lớp × mức, phần × mức), thống kê điểm / thời gian / độ phân hoá,
 nhận xét theo luật và DANH SÁCH CÂU CẦN GIÁO VIÊN DUYỆT kèm lí do.
 Quy ước điểm: Phần I, III theo diem_cau; Phần II tính DANH NGHĨA theo từng ý (mỗi ý = 1/4 điểm câu) để chia mức nhận thức theo ý;
-cách chấm thật của Phần II (đúng 1/2/3/4 ý → 0,1/0,25/0,5/1) chỉ ảnh hưởng điểm dự kiến, không ảnh hưởng ma trận.
+[14/12/2026] Mỗi ý được điểm theo độ khó (DM.DIEM_Y_THEO_DO_KHO), dùng cho cả ma trận và diem_du_kien.
+diem_du_kien_bo = kỳ vọng theo quy chế (đúng 1/2/3/4 ý → 0,1/0,25/0,5/1), chỉ để so sánh.
 
 [25/11/2026] Bổ sung: (1) mức nhận thức lấy từ KẾT QUẢ CHỐT của pt_nhan_thuc (bỏ phiếu lượt 1 / lượt 2 / sáu tiêu chí / trọng tài);
 (2) đối chiếu đáp án máy / AI / người soạn với đáp án chính thức (pt_so_khop) – đề Bộ thì chốt đáp án Bộ;
@@ -22,10 +23,48 @@ def _ty(x, tong):
     return round(x / tong, 4) if tong else 0.0
 
 
+def _ti_le(v, mac_dinh):
+    try:
+        return min(1.0, max(0.0, float(v)))
+    except (TypeError, ValueError):
+        return mac_dinh
+
+
+def _y_theo_do_kho(c, cau_truc):
+    """[14/12/2026] 4 ý a–d của câu Đúng/Sai, chấm theo độ khó. Xếp: mức nhận thức trước, cùng mức thì tỉ lệ đúng cao hơn là dễ hơn,
+    vẫn bằng nhau thì theo thứ tự a–d. Trả None nếu đang tắt. thieu = True khi AI không trả tỉ lệ đúng riêng của ý."""
+    ct = cau_truc.get(str(c["phan"]), {})
+    thang = ct.get("diem_theo_do_kho", DM.DIEM_Y_THEO_DO_KHO)
+    if c["dang"] != "DS" or not thang or len(thang) != 4:
+        return None
+    ys = {str(y.get("y", "")).strip().lower()[:1]: y for y in (c.get("y_ds") or [])}
+    chung = _ti_le(c.get("ti_le_dung_du_kien"), 0.5)
+    ra = []
+    for i, k in enumerate("abcd"):
+        y = ys.get(k) or {}
+        muc = y.get("muc_do") or c.get("muc_do") or "TH"
+        p = _ti_le(y.get("ti_le_dung"), None)
+        ra.append({"y": k, "muc_do": muc if muc in MUC else "TH", "ti_le_dung": chung if p is None else p, "thieu": p is None, "thu_tu": i})
+    for hang, y in enumerate(sorted(ra, key=lambda y: (list(MUC).index(y["muc_do"]), -y["ti_le_dung"], y["thu_tu"]))):
+        y["hang_do_kho"], y["diem"] = hang + 1, thang[hang]
+    return ra
+
+
+def _ky_vong_theo_bo(ds_p):
+    """Điểm kỳ vọng theo cách chấm của Bộ (đúng 1/2/3/4 ý → 0,1/0,25/0,5/1), coi các ý độc lập."""
+    pb = [1.0]
+    for p in ds_p:
+        pb = [(pb[n] if n < len(pb) else 0) * (1 - p) + (pb[n - 1] * p if n else 0) for n in range(len(pb) + 1)]
+    return sum(q * d for q, d in zip(pb, (0, 0.1, 0.25, 0.5, 1.0)))
+
+
 def _don_vi_cham(c, cau_truc):
     """[(mức, điểm, mã chương)] cho một câu."""
     ct = cau_truc.get(str(c["phan"]), {})
     muc_cau = c.get("muc_do") or "TH"
+    theo_kho = _y_theo_do_kho(c, cau_truc)
+    if theo_kho:
+        return [(y["muc_do"], y["diem"], c.get("ma_chuong")) for y in theo_kho]
     if c["dang"] == "DS":
         ys = {str(y.get("y", "")).strip().lower()[:1]: y.get("muc_do") for y in (c.get("y_ds") or [])}
         diem_y = ct.get("diem_y") or [0.25] * 4
@@ -62,7 +101,8 @@ def hop_nhat(ds_cau, pt, pl2, giai, danh_muc=None, chot=None):
             r.update({"muc_do": k["muc_do"], "muc_tin_cay": k["tin_cay"], "muc_cach_chot": k["cach"], "muc_phieu": ph,
                       "muc_do_phan_xu": ph.get("phan_xu"), "muc_theo_tieu_chi": k.get("muc_theo_tieu_chi")})
             if k.get("y_ds"):
-                r["y_ds"] = k["y_ds"]
+                goc = {str(y.get("y", "")).strip().lower()[:1]: y for y in (g.get("y_ds") or [])}
+                r["y_ds"] = [dict(goc.get(str(y.get("y", "")).strip().lower()[:1], {}), **y) for y in k["y_ds"]]
         r.update({k2: s.get(k2, "") for k2 in ("da_de", "da_may", "da_groq", "ket_luan", "da_chot", "do_tin_cay", "ghi_chu",
                                               "nguon_chot", "ket_luan_so_khop", "chi_tiet_lech", "da_soan")})
         r["so_khop"] = s.get("so_khop") or {}
@@ -90,6 +130,8 @@ def can_duyet(cau, canh_bao_tach):
                 ld.append("Xếp %s nhưng chỉ %d bước giải" % (m, b))
             if m in ("NB",) and b >= 3:
                 ld.append("Xếp NB nhưng cần %d bước giải" % b)
+        if c.get("dang") == "DS" and any(y.get("thieu_ti_le") for y in (c.get("y_ds") or [])):
+            ld.append("Thiếu tỉ lệ đúng riêng của từng ý – đang dùng tỉ lệ chung cả câu, thứ tự khó dễ chưa chắc chắn")
         if c.get("tu_tin") == "thấp":
             ld.append("Mô hình tự đánh giá độ chắc chắn phân loại thấp")
         kl = c.get("ket_luan")
@@ -124,6 +166,7 @@ def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=()
     muc_tong = {m: {"diem": 0.0, "don_vi": 0} for m in MUC}
     nl, db = defaultdict(float), defaultdict(float)
     tong_diem, diem_ky_vong, tg = 0.0, 0.0, 0
+    diem_bo = 0.0
     for c in cau:
         ct = cau_truc.get(str(c["phan"]), {})
         don_vi = _don_vi_cham(c, cau_truc)
@@ -131,7 +174,16 @@ def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=()
         tong_diem += d_cau
         p = c.get("ti_le_dung_du_kien")
         p = min(1.0, max(0.0, float(p))) if p is not None else 0.5
-        diem_ky_vong += d_cau * p
+        theo_kho = _y_theo_do_kho(c, cau_truc)
+        if theo_kho:
+            diem_ky_vong += sum(y["diem"] * y["ti_le_dung"] for y in theo_kho)
+            diem_bo += _ky_vong_theo_bo([y["ti_le_dung"] for y in theo_kho])
+            goc = {str(y.get("y", "")).strip().lower()[:1]: y for y in (c.get("y_ds") or [])}
+            c["y_ds"] = [dict(goc.get(y["y"], {}), y=y["y"], muc_do=y["muc_do"], ti_le_dung=round(y["ti_le_dung"], 3),
+                              diem=y["diem"], hang_do_kho=y["hang_do_kho"], thieu_ti_le=y["thieu"]) for y in theo_kho]
+        else:
+            diem_ky_vong += d_cau * p
+            diem_bo += _ky_vong_theo_bo([p] * 4) if c["dang"] == "DS" else d_cau * p
         tg += int(c.get("thoi_gian_giay") or 0)
         for m, d, ch in don_vi:
             m = m if m in MUC else "TH"
@@ -148,12 +200,15 @@ def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=()
                    for ch, v in sorted(mt_chuong.items(), key=lambda kv: (lop_chuong.get(kv[0], 99), kv[0]))],
         "lop": [{"lop": l, "muc": {m: round(v[m], 3) for m in MUC}, "tong_diem": round(sum(v.values()), 3)} for l, v in sorted(mt_lop.items())],
         "phan": [{"phan": k, "muc": {m: round(v[m], 3) for m in MUC}, "tong_diem": round(sum(v.values()), 3)} for k, v in sorted(mt_phan.items())]}
-    ty_muc = {m: _ty(muc_tong[m]["diem"], tong_diem) for m in MUC}
+    ty_diem = {m: _ty(muc_tong[m]["diem"], tong_diem) for m in MUC}
+    tong_lenh = sum(v["don_vi"] for v in muc_tong.values())
+    ty_muc = {m: _ty(muc_tong[m]["don_vi"], tong_lenh) for m in MUC} if DM.TI_LE_THEO_LENH_HOI else ty_diem
     thong_ke = {
         "so_cau": len(cau), "so_y_cham": sum(v["don_vi"] for v in muc_tong.values()), "tong_diem": round(tong_diem, 3),
-        "muc": {m: {"diem": round(muc_tong[m]["diem"], 3), "ti_le": ty_muc[m], "so_don_vi": muc_tong[m]["don_vi"], "muc_tieu": muc_tieu.get(m)} for m in MUC},
+        "muc": {m: {"diem": round(muc_tong[m]["diem"], 3), "ti_le": ty_muc[m], "ti_le_diem": ty_diem[m], "so_don_vi": muc_tong[m]["don_vi"], "muc_tieu": muc_tieu.get(m)} for m in MUC},
         "phan_hoa": round(ty_muc["VD"] + ty_muc["VDC"], 4),
         "diem_du_kien": round(diem_ky_vong * (10 / tong_diem) if tong_diem else 0, 2),
+        "diem_du_kien_bo": round(diem_bo * (10 / tong_diem) if tong_diem else 0, 2),
         "thoi_gian_uoc_phut": round(tg / 60, 1), "thoi_gian_thi_phut": thoi_gian_phut,
         "ap_luc_thoi_gian": round((tg / 60) / thoi_gian_phut, 2) if thoi_gian_phut else None,
         "nang_luc": {k: _ty(v, tong_diem) for k, v in sorted(nl.items(), key=lambda kv: -kv[1])},
@@ -168,6 +223,9 @@ def danh_gia(cau, cau_truc, muc_tieu, thoi_gian_phut, danh_muc, canh_bao_tach=()
     duyet = can_duyet(cau, canh_bao_tach)
     thong_ke["so_cau_can_duyet"] = len({d["ma"] for d in duyet if d["ma"] != "(cả đề)"})
     kq = {"maTran": ma_tran, "thongKe": thong_ke, "nhanXet": nhan_xet(thong_ke, ma_tran, muc_tieu), "canDuyet": duyet}
+    if any(_y_theo_do_kho(c, cau_truc) for c in cau):
+        kq["nhanXet"].append("Câu Đúng/Sai chấm từng ý theo độ khó (0,1 / 0,15 / 0,25 / 0,5): điểm dự kiến %.2f/10. Để so sánh, nếu chấm theo số ý đúng như quy chế của Bộ: %.2f/10." % (
+            thong_ke["diem_du_kien"], thong_ke["diem_du_kien_bo"]))
     if co_theo_chuong:
         kq["theoChuong"] = chia_theo_chuong(cau, cau_truc, danh_muc)
         kq["baoCaoChuong"] = bao_cao_chuong_md(kq["theoChuong"])
@@ -292,15 +350,30 @@ def nhan_xet(tk, mt, muc_tieu):
     nx = []
     if tk["tong_diem"] and abs(tk["tong_diem"] - 10) > 0.05:
         nx.append("Tổng điểm tính được là %.2f (khác 10) – kiểm tra tách câu / cấu trúc đề." % tk["tong_diem"])
-    for m in MUC:
+    if DM.TI_LE_THEO_LENH_HOI:
+        so = {m: tk["muc"][m]["so_don_vi"] for m in MUC}
+        so["VD"] += so.pop("VDC", 0)
+        tong = sum(so.values())
+        if tong:
+            moc = {"NB": muc_tieu.get("NB") or 0, "TH": muc_tieu.get("TH") or 0, "VD": (muc_tieu.get("VD") or 0) + (muc_tieu.get("VDC") or 0)}
+            can = {m: int(tong * moc[m] + 1e-9) for m in moc}                    # làm tròn theo phần dư lớn nhất để tổng = số lệnh hỏi
+            for m in sorted(moc, key=lambda m: can[m] - tong * moc[m])[:max(0, round(tong * sum(moc.values())) - sum(can.values()))]:
+                can[m] += 1
+            ten = {"NB": "Nhận biết", "TH": "Thông hiểu", "VD": "Vận dụng"}
+            for m in moc:
+                lech = so[m] - can[m]
+                nx.append("%s: %d/%d lệnh hỏi (%.0f%%), mốc %.0f%% là %d lệnh – %s." % (
+                    ten[m], so[m], tong, so[m] * 100 / tong, moc[m] * 100, can[m],
+                    "đúng mốc" if not lech else ("thừa %d" % lech if lech > 0 else "thiếu %d" % -lech)))
+    for m in (() if DM.TI_LE_THEO_LENH_HOI else MUC):
         t, v = muc_tieu.get(m), tk["muc"][m]["ti_le"]
         if t is not None and abs(v - t) > DM.DUNG_SAI_MUC_TIEU:
             nx.append("Mức %s chiếm %.0f%% điểm, %s mục tiêu %.0f%% (lệch %.0f điểm %%)." % (
                 DM.TEN_MUC[m], v * 100, "cao hơn" if v > t else "thấp hơn", t * 100, abs(v - t) * 100))
     if tk["phan_hoa"] >= 0.35:
-        nx.append("Phần vận dụng + vận dụng cao chiếm %.0f%% điểm: đề thiên về phân hoá." % (tk["phan_hoa"] * 100))
+        nx.append("Phần vận dụng + vận dụng cao chiếm %.0f%%: đề thiên về phân hoá." % (tk["phan_hoa"] * 100))
     elif tk["phan_hoa"] <= 0.15:
-        nx.append("Phần vận dụng + vận dụng cao chỉ %.0f%% điểm: đề ít phân hoá nhóm học sinh khá giỏi." % (tk["phan_hoa"] * 100))
+        nx.append("Phần vận dụng + vận dụng cao chỉ %.0f%%: đề ít phân hoá nhóm học sinh khá giỏi." % (tk["phan_hoa"] * 100))
     if tk["ap_luc_thoi_gian"] and tk["ap_luc_thoi_gian"] > 1.0:
         nx.append("Thời gian ước tính cho học sinh khá (%.0f phút) vượt thời lượng thi (%s phút)." % (tk["thoi_gian_uoc_phut"], tk["thoi_gian_thi_phut"]))
     elif tk["ap_luc_thoi_gian"] and tk["ap_luc_thoi_gian"] < 0.6:

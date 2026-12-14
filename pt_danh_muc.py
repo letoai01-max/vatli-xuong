@@ -30,6 +30,9 @@ DANH_MUC_MAC_DINH = [
 ]
 
 # Cấu trúc đề tham chiếu (dạng thức thi TN THPT từ 2025): 18 TN + 4 Đúng/Sai + 6 trả lời ngắn = 10 điểm, 50 phút.
+# [14/12/2026] Điểm từng ý Đúng/Sai theo ĐỘ KHÓ: dễ nhất → khó nhất. Tắt (về cách cũ 0,25 mỗi ý): đặt = []
+DIEM_Y_THEO_DO_KHO = [0.10, 0.15, 0.25, 0.50]
+
 CAU_TRUC_MAC_DINH = {
     "1": {"dang": "TN", "so_cau": 18, "diem_cau": 0.25},
     "2": {"dang": "DS", "so_cau": 4, "diem_y": [0.25, 0.25, 0.25, 0.25]},   # điểm danh nghĩa mỗi ý (cách chấm thật 0,1/0,25/0,5/1 chỉ dùng khi tính điểm)
@@ -38,7 +41,10 @@ CAU_TRUC_MAC_DINH = {
 THOI_GIAN_PHUT_MAC_DINH = 50
 
 # Tỉ lệ điểm mục tiêu theo mức nhận thức: chỉ để so sánh, KHÔNG phải quy định – giáo viên đặt lại ở tab PT_CauHinh.
-MUC_TIEU_MAC_DINH = {"NB": 0.40, "TH": 0.30, "VD": 0.20, "VDC": 0.10}
+# [14/12/2026] Mốc của Bộ 40-30-30 tính theo SỐ LỆNH HỎI (mỗi câu Phần I, III là 1; mỗi ý Đúng/Sai là 1). VD gồm cả VDC.
+# Về cách cũ (so theo điểm): TI_LE_THEO_LENH_HOI = False
+TI_LE_THEO_LENH_HOI = True
+MUC_TIEU_MAC_DINH = {"NB": 0.40, "TH": 0.30, "VD": 0.30, "VDC": 0.0}
 DUNG_SAI_MUC_TIEU = 0.10        # lệch quá ngưỡng này (theo điểm) thì nhận xét
 
 NANG_LUC = ["Nhận thức vật lí", "Tìm hiểu thế giới tự nhiên dưới góc độ vật lí", "Vận dụng kiến thức, kĩ năng đã học"]

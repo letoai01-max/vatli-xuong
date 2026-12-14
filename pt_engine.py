@@ -296,7 +296,8 @@ SCHEMA_PHAN_TICH = {
         "dang_cau_hoi": {"type": "STRING", "enum": DM.DANG_CAU_HOI}, "tieu_chi": _TIEU_CHI, "ma_quy_tac": _MA_QUY_TAC,
         "y_ds": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "y": {"type": "STRING"}, "muc_do": {"type": "STRING", "enum": list(DM.MUC)}, "kien_thuc": {"type": "STRING"}, "ly_do": {"type": "STRING"},
-            "nang_luc": {"type": "STRING", "enum": DM.NANG_LUC}}}},
+            "nang_luc": {"type": "STRING", "enum": DM.NANG_LUC}, "ti_le_dung": {"type": "NUMBER"}},
+            "required": ["y", "muc_do", "ti_le_dung"]}},
         "so_buoc": {"type": "INTEGER"}, "thoi_gian_giay": {"type": "INTEGER"},
         "ti_le_dung_du_kien": {"type": "NUMBER"},
         "bay_thuong_gap": {"type": "STRING"}, "ma_yccd": {"type": "ARRAY", "items": {"type": "STRING"}},
@@ -345,7 +346,7 @@ def phan_tich_kien_thuc(ds_cau, danh_muc, yccd_van_ban, ds_model, nhat_ky=print,
               " - dang_bai: một trong " + " | ".join(DM.DANG_BAI) + ".\n"
               " - Xác định mức theo QUY TRÌNH 6 BƯỚC ở trên: điền dang_cau_hoi, tieu_chi (đủ 6 tiêu chí), ma_quy_tac, rồi muc_do + ly_do_muc_do (≤ 200 kí tự, "
               "nêu yêu cầu tư duy bắt buộc, kiến thức kết hợp, có tự chọn phương pháp không). Câu Đúng/Sai: muc_do của cả câu = mức cao nhất trong 4 ý, "
-              "đồng thời điền y_ds cho từng ý a–d.\n"
+              "đồng thời điền y_ds cho ĐỦ 4 ý a–d; mỗi ý có muc_do, kien_thuc, ly_do và ti_le_dung (0–1: ước lượng tỉ lệ học sinh đánh giá đúng RIÊNG ý đó; ý càng khó tỉ lệ càng thấp).\n"
               " - so_buoc: số bước SUY LUẬN / chọn chiến lược tối thiểu (KHÔNG phải số phép tính; chỉ tham khảo, không quyết định mức). thoi_gian_giay: thời gian một học sinh khá cần để làm (đã gồm đọc đề).\n"
               " - ti_le_dung_du_kien: ước lượng 0–1 tỉ lệ học sinh cả nước làm đúng (chỉ là ước lượng của bạn, không phải số liệu thật).\n"
               " - bay_thuong_gap: lỗi / bẫy học sinh hay mắc (≤ 150 kí tự, có thể rỗng). ma_yccd: 0–3 mã từ danh sách YCCĐ, chỉ khi kiến thức thật sự nằm trong yêu cầu đó.\n"
