@@ -162,6 +162,27 @@ def tach_cau(phan, cau_truc, ds_model, nhat_ky=print):
         nhat_ky("Tách câu", "nhóm %d: đã có %d câu" % (k, len(cau)))
     nhat_ky("Tách câu", "model đã dùng: %s" % model)                       # [25/11]
     du_kien = sum(int(v["so_cau"]) for v in cau_truc.values())               # [25/11] tách quá ít so với cấu trúc đề → dừng, không phân tích tiếp trên dữ liệu thiếu
+    if du_kien and len(cau) < du_kien * 0.5:                                 # [14/12/2026] thử lại: bỏ model lite, chia từng khoảng 14 câu
+        ds_manh = [m for m in ds_model if "lite" not in m.lower()] or ds_model
+        nhat_ky("Tách câu", "mới được %d/%d câu – thử lại bằng %s" % (len(cau), du_kien, ", ".join(ds_manh)))
+        for nhom in _nhom(phan):
+            parts = [{"inline_data": {"mime_type": p["mime"], "data": base64.b64encode(p["data"]).decode()}} for p in nhom]
+            ghi_chu = " ".join(p.get("ghi_chu_phan", "") for p in nhom).strip()
+            for dau in range(1, du_kien + 1, 14):
+                try:      # hết hạn mức thì lỗi đi thẳng ra ngoài: việc chuyển HOAN và tự chạy lại sau
+                    kq, model = goi_json(parts + [{"text": _loi_nhac_tach(ghi_chu, (dau, dau + 13), cau_truc)}], SCHEMA_TACH, ds_manh, max_tokens=60000)
+                except QuaDai:
+                    nhat_ky("Tách câu", "khoảng %d–%d quá dài – bỏ qua" % (dau, dau + 13))
+                    continue
+                la_vat_li = la_vat_li or bool(kq.get("la_de_vat_li"))
+                for ten, v in (kq.get("thong_tin") or {}).items():
+                    if v not in (None, "", 0) and not thong_tin.get(ten):
+                        thong_tin[ten] = v
+                for c in kq.get("cau_hoi") or []:
+                    kh = (int(c.get("phan") or 0), int(c.get("so_cau") or 0))
+                    if kh not in cau or len(str(c.get("noi_dung", ""))) > len(str(cau[kh].get("noi_dung", ""))):
+                        cau[kh] = c
+                nhat_ky("Tách câu", "thử lại khoảng %d–%d (%s): đã có %d câu" % (dau, dau + 13, model, len(cau)))
     if du_kien and len(cau) < du_kien * 0.5:
         raise RuntimeError("Tách câu chưa đủ: chỉ %d/%d câu (model %s) – nhiều khả năng model dự phòng đọc đề kém, hãy chạy lại sau hoặc dùng model mạnh hơn."
                            % (len(cau), du_kien, model))
