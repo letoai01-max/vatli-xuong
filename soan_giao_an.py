@@ -32,6 +32,9 @@ YÊU CẦU BỔ SUNG (soạn tay, bản 04/11/2026): (1) Word xuất ra không c
   (2) đồ thị vẽ bằng code có mũi tên ở đầu hai trục; (3) hoạt động dùng hình SGK → dòng [[ANH_SGK]]: so sánh nội dung hoạt động với ảnh trong
   kho ảnh SGK trên Google Drive (thư mục đặt ở KHO_ANH_SGK_ID), chèn ảnh khớp + câu "Kết nối nội dung"; không có ảnh khớp thì để chỗ cho GV chèn.
 
+ĐỘ DÀI (15/12/2026): mỗi bước của gói việc có thể kèm "toiThieuTu" / "toiDaTu"; xưởng đếm số từ thật (dem_tu) và nhờ Gemini viết lại
+  một lần nếu ngắn / dài quá (dieu_chinh_do_dai) – dùng cho HĐTN-HN mỗi tiết khoảng 2 trang A4.
+
 SOẠN SÂU (15/12/2026): gói trọn gói có "soanSau": true (hoặc SOAN_SAU=true khi soạn tay) -> tao_giao_an_sau: soạn mục I–II + danh sách
   hoạt động, rồi MỖI HOẠT ĐỘNG MỘT LƯỢT GỌI GEMINI với yêu cầu chi tiết MUC_CHI_TIET (câu hỏi nguyên văn, dự kiến câu trả lời, nội dung chốt…).
   Bỏ qua bước viết lại toàn bài (sửa cấu trúc, Groq) vì bản sâu quá dài để chép lại trong một lượt.
@@ -251,6 +254,55 @@ Trong lượt này dùng tối đa MỘT dòng [[HINH]] và MỘT dòng [[ANH_SG
         phan.append(text.strip())
         print("✅ Hoạt động %s: %d kí tự" % (so, len(text)))
     return "\n\n".join(phan)
+
+
+# ---------------- [15/12/2026] ĐỘ DÀI THEO SỐ TỪ (gói việc có "toiThieuTu" / "toiDaTu" ở từng bước) ----------------
+def dem_tu(md):
+    """Số từ thật của văn bản Markdown: bỏ kí hiệu bảng, đường kẻ |---|, dấu **, thẻ <br>, dòng [[HINH…]]."""
+    t = re.sub(r"^\s*\[\[(?:HINH|DO_THI|ANH_SGK):.*$", " ", str(md or ""), flags=re.M)
+    t = re.sub(r"<br\s*/?>|\|\s*:?-{3,}:?\s*(?=\|)|[|*#>_`]", " ", t)
+    return len(re.findall(r"\w+", t, flags=re.UNICODE))
+
+
+def _dem_cau_truc(md):
+    return (len(re.findall(r"^[#*\s]*Hoạt động\s+\d", md, re.M | re.I)), sum(1 for d in md.splitlines() if d.lstrip().startswith("|")))
+
+
+def dieu_chinh_do_dai(he, nguoi, text, toi_thieu, toi_da, cac_model, nhan=""):
+    """Ngắn hơn toi_thieu từ -> nhờ viết lại đầy đủ hơn; dài hơn toi_da -> nhờ viết gọn lại. Mỗi chiều thử MỘT lần,
+    chỉ nhận bản mới khi độ dài tiến về khoảng yêu cầu và không mất hoạt động / dòng bảng nào (đếm tiêu đề hoạt động, số dòng bảng)."""
+    n = dem_tu(text)
+    tmin, tmax = int(toi_thieu or 0), int(toi_da or 0)
+    muc_tieu = (tmin + tmax) // 2 if tmin and tmax else (tmin or tmax)
+    if tmin and n < tmin:
+        yeu_cau = ("BẢN VIẾT LẦN 1 dưới đây mới có khoảng %d từ, QUÁ NGẮN so với yêu cầu %d–%d từ (khoảng 2 trang A4). Viết lại TOÀN BỘ phần được giao, "
+                   "giữ đúng cấu trúc, số hiệu và tên hoạt động, nhưng CỤ THỂ hơn nhiều để đạt khoảng %d từ: thêm nguyên văn lời dẫn và câu hỏi của giáo viên, "
+                   "dự kiến câu trả lời của học sinh cho từng câu, tình huống / ví dụ cụ thể (bối cảnh địa phương), cách chia nhóm và thời gian từng việc, "
+                   "nội dung chốt đầy đủ. Không thêm hoạt động mới, không lời dẫn ngoài lề.") % (n, tmin, tmax or tmin * 2, muc_tieu)
+        chieu = "ngắn"
+    elif tmax and n > tmax:
+        yeu_cau = ("BẢN VIẾT LẦN 1 dưới đây có khoảng %d từ, DÀI HƠN yêu cầu %d–%d từ (khoảng 2 trang A4). Viết lại TOÀN BỘ phần được giao cho gọn còn khoảng %d từ: "
+                   "giữ đủ mọi hoạt động, mục a–d và 4 hàng bảng, giữ câu hỏi nguyên văn và nội dung chốt; bỏ lời lặp, ý trùng, diễn giải dài dòng.") % (n, tmin, tmax, muc_tieu)
+        chieu = "dài"
+    else:
+        return text
+    print("📏 %s: %d từ (%s so với %s–%s) – viết lại một lần." % (nhan, n, chieu, tmin or "?", tmax or "?"))
+    try:
+        moi, _ = DC.goi_gemini(he, nguoi + "\n\n" + yeu_cau + "\n\nBẢN VIẾT LẦN 1:\n" + text, False, cac_model)
+    except DC.HetHanMuc:
+        raise
+    except Exception as e:
+        print("⚠️ %s: không viết lại được (%s) – giữ bản lần 1." % (nhan, type(e).__name__))
+        return text
+    m = dem_tu(moi)
+    hd_cu, bang_cu = _dem_cau_truc(text)
+    hd_moi, bang_moi = _dem_cau_truc(moi)
+    tien = (m > n) if chieu == "ngắn" else (m < n and (not tmin or m >= 0.8 * tmin))
+    if tien and hd_moi >= hd_cu and bang_moi >= bang_cu:
+        print("📏 %s: %d → %d từ, nhận bản mới." % (nhan, n, m))
+        return moi
+    print("📏 %s: bản viết lại %d từ (hoạt động %d/%d, dòng bảng %d/%d) không tốt hơn – giữ bản lần 1." % (nhan, m, hd_moi, hd_cu, bang_moi, bang_cu))
+    return text
 
 
 def tao_khung_giao_an_cv5512(ten_bai_hoc, lop, yeu_cau_can_dat, cac_model=None, hinh=False, anh_sgk=False):
@@ -1271,8 +1323,10 @@ def chay_goi(drive, goi_id, kq_id, cac_model, config):
             nguoi = re.sub(r"\{\{BUOC_(\w+)\}\}", lambda m: ra.get(m.group(1), "")[:60000], b["nguoi"])
             he = b.get("he", "") + ("\n\n" + QUY_DINH_BO_SUNG if bo_sung else "")
             text, model_dung = DC.goi_gemini(he, nguoi, b.get("coCode"), cac_model)
+            if b.get("toiThieuTu") or b.get("toiDaTu"):          # [15/12/2026] bước có yêu cầu độ dài (vd mỗi tiết HĐTN ~2 trang)
+                text = dieu_chinh_do_dai(he, nguoi, text, b.get("toiThieuTu"), b.get("toiDaTu"), cac_model, nhan="Bước " + so)
             ra[so] = chuan_cong_thuc(text)
-            print("✅ Bước %s xong (%d kí tự)" % (so, len(text)))
+            print("✅ Bước %s xong (%d kí tự, %d từ)" % (so, len(text), dem_tu(text)))
         if goi.get("kiemTraCheo"):
             cuoi = str(buoc[-1]["so"])
             ra[cuoi], da_cheo = kiem_tra_cheo_groq(ra[cuoi])
