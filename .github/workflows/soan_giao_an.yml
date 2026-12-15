@@ -26,6 +26,10 @@ on:
       yccd:
         description: "Yêu cầu cần đạt (tuỳ chọn, soạn tay)"
         required: false
+      soan_sau:
+        description: "Soạn sâu khi soạn tay: true = mỗi hoạt động một lượt gọi, chi tiết hơn (tốn nhiều lượt Gemini hơn)"
+        required: false
+        default: "true"
 permissions:
   actions: read
   contents: read
@@ -58,6 +62,7 @@ jobs:
           KQ_ID: ${{ inputs.ket_qua }}
           TEN_BAI: ${{ inputs.ten_bai }}
           LOP: ${{ inputs.lop }}
+          SOAN_SAU: ${{ inputs.soan_sau }}
           YCCD: ${{ inputs.yccd }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
