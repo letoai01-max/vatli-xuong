@@ -32,6 +32,10 @@ YÊU CẦU BỔ SUNG (soạn tay, bản 04/11/2026): (1) Word xuất ra không c
   (2) đồ thị vẽ bằng code có mũi tên ở đầu hai trục; (3) hoạt động dùng hình SGK → dòng [[ANH_SGK]]: so sánh nội dung hoạt động với ảnh trong
   kho ảnh SGK trên Google Drive (thư mục đặt ở KHO_ANH_SGK_ID), chèn ảnh khớp + câu "Kết nối nội dung"; không có ảnh khớp thì để chỗ cho GV chèn.
 
+SOẠN SÂU (15/12/2026): gói trọn gói có "soanSau": true (hoặc SOAN_SAU=true khi soạn tay) -> tao_giao_an_sau: soạn mục I–II + danh sách
+  hoạt động, rồi MỖI HOẠT ĐỘNG MỘT LƯỢT GỌI GEMINI với yêu cầu chi tiết MUC_CHI_TIET (câu hỏi nguyên văn, dự kiến câu trả lời, nội dung chốt…).
+  Bỏ qua bước viết lại toàn bài (sửa cấu trúc, Groq) vì bản sâu quá dài để chép lại trong một lượt.
+
 Công tắc ở tab CauHinh của Kho chung: BAT_TAT_SOAN_GIAO_AN, SOAN_GIAO_AN_LOP_10 / _11 / _12 (mặc định bật).
 Vòng rà soát chéo Groq dùng công tắc VONG_KIEM_TRA_THU_HAI_GROQ (xem groq_xuong.cong_tac_bat).
 Biến môi trường: GOOGLE_CREDENTIALS, GEMINI_API_KEY; tuỳ chọn GROQ_API_KEY, GROQ_MODELS.
@@ -151,6 +155,104 @@ QUY_DINH_ANH_SGK = """H. HÌNH TRONG SÁCH GIÁO KHOA (SGK Vật lí, bộ Kết
    Ở mục b) và trong bảng d), nêu rõ học sinh quan sát hình SGK nào và rút ra điều gì từ hình; không viết tên tệp ảnh."""
 
 
+# ---------------- [15/12/2026] SOẠN SÂU: KHUNG -> TỪNG HOẠT ĐỘNG MỘT LƯỢT GỌI ----------------
+# Một lần gọi Gemini chỉ viết được ~16.000 token cho CẢ giáo án nên mỗi hoạt động bị viết rất gọn. Soạn sâu tách:
+#   (1) mục I, II + danh sách hoạt động (một dòng [[DS_HD: [...]]]) -> (2) mỗi hoạt động một lượt gọi, viết thật chi tiết -> ghép.
+# Bật bằng "soanSau": true trong gói trọn gói (Apps Script: DL_CONFIG.SOAN_SAU) hoặc biến môi trường SOAN_SAU=true khi soạn tay.
+# Không đọc được danh sách hoạt động -> trả None để nơi gọi dùng cách soạn một lượt như cũ.
+MUC_CHI_TIET = """MỨC ĐỘ CHI TIẾT BẮT BUỘC (giáo án để giáo viên khác cầm lên lớp dạy được ngay, không phải tự nghĩ thêm):
+- b) Nội dung: liệt kê ĐẦY ĐỦ, NGUYÊN VĂN từng câu hỏi / nhiệm vụ giao cho học sinh (đánh số), kèm số liệu cụ thể; không viết chung chung kiểu "GV đặt câu hỏi gợi mở".
+- c) Sản phẩm: DỰ KIẾN câu trả lời / sản phẩm của học sinh cho TỪNG câu hỏi ở b); với hoạt động hình thành kiến thức, viết đầy đủ nội dung kiến thức chuẩn
+  (định nghĩa, phát biểu định luật, công thức kèm tên và đơn vị từng đại lượng, điều kiện áp dụng, ví dụ minh hoạ có số liệu và lời giải).
+- d) Bảng 2 cột, mỗi ô viết dài, cụ thể:
+  Bước 1: lời dẫn NGUYÊN VĂN của giáo viên (trong ngoặc kép), cách chia nhóm, phát phiếu nào, thời gian từng việc;
+  Bước 2: học sinh làm gì theo từng câu; 2–3 chỗ học sinh dễ lúng túng / hiểu sai và câu hỏi gợi ý phụ của giáo viên cho từng chỗ;
+  Bước 3: cách tổ chức báo cáo, dự kiến câu trả lời đúng và câu trả lời sai thường gặp, cách giáo viên xử lí;
+  Bước 4: nhận xét, và NỘI DUNG CHỐT GHI VỞ đầy đủ (gạch đầu dòng, công thức) – không viết "GV chốt kiến thức".
+- Ghi thời lượng (phút) ở tiêu đề mỗi hoạt động. Mỗi hoạt động chính viết tối thiểu khoảng 700–1000 từ."""
+
+
+def _doc_ds_hoat_dong(khung):
+    m = re.search(r"\[\[\s*DS_HD\s*:\s*(\[.*?\])\s*\]\]", khung, re.S)
+    if not m:
+        return None, khung
+    try:
+        ds = json.loads(m.group(1))
+    except Exception:
+        return None, khung
+    ds = [d for d in ds if isinstance(d, dict) and str(d.get("so", "")).strip()]
+    so = [str(d["so"]).strip() for d in ds]
+    if not ds or not any(x == "1" for x in so) or not any(x.startswith("3") for x in so) or not any(x.startswith("4") for x in so):
+        return None, khung
+    return ds, (khung[:m.start()] + khung[m.end():]).strip()
+
+
+def tao_giao_an_sau(ten_bai_hoc, lop, yeu_cau_can_dat, cac_model=None, hinh=False, anh_sgk=False):
+    """Soạn sâu (xem chú thích ở trên). Trả về Markdown phần I–III, hoặc None nếu không lập được danh sách hoạt động."""
+    cac_model = cac_model or [DC.MODEL_MAC_DINH]
+    quy_dinh = QUY_DINH_BO_SUNG + (("\n\n" + QUY_DINH_HINH) if hinh else "") + (("\n\n" + QUY_DINH_ANH_SGK) if (hinh and anh_sgk) else "")
+    he = ("Bạn là một giáo viên môn Vật lí THPT giỏi chuyên môn tại trường THPT Thủy Sơn, thành thạo Công văn 5512, "
+          "Chương trình GDPT 2018 (sách Kết nối tri thức) và Khung năng lực số cho người học (Thông tư 02/2025/TT-BGDĐT). "
+          "Chỉ viết đúng phần được giao, Markdown, không lời dẫn.")
+    bai = f"- Tên bài học: {ten_bai_hoc}\n- Lớp: {lop}\n- Yêu cầu cần đạt (YCCĐ): {yeu_cau_can_dat}"
+    nguoi_khung = f"""Soạn PHẦN ĐẦU của Kế hoạch bài dạy theo Công văn 5512 cho bài sau:
+{bai}
+
+CHỈ viết:
+I. MỤC TIÊU (1. Về kiến thức – liệt kê cụ thể từng ý; 2. Về năng lực: Năng lực chung, Năng lực đặc thù môn Vật lí, **Năng lực số và năng lực AI:**; 3. Về phẩm chất)
+II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU (1. Đối với giáo viên – liệt kê cụ thể dụng cụ thí nghiệm, số lượng, phần mềm, đường dẫn mô phỏng nếu có; 2. Đối với học sinh)
+III. TIẾN TRÌNH DẠY HỌC – chỉ viết dòng tiêu đề này, rồi ngay dưới là MỘT dòng JSON (viết trên một dòng) liệt kê các hoạt động:
+[[DS_HD: [{{"so": "1", "ten": "Khởi động: ...", "phut": 7, "tich_hop": false, "noi_dung": "tóm tắt 1-2 câu việc chính"}}, {{"so": "2.1", "ten": "...", "phut": 15, "tich_hop": true, "noi_dung": "..."}}, ..., {{"so": "3", "ten": "Luyện tập", ...}}, {{"so": "4", "ten": "Vận dụng", "tich_hop": true, ...}}]]]
+- Hoạt động 2 chia thành 2–4 hoạt động nhỏ 2.1, 2.2, … theo các đơn vị kiến thức trong YCCĐ; tổng số phút khớp thời lượng bài (mỗi tiết 45 phút).
+- Ít nhất 50% số hoạt động có "tich_hop": true (bắt buộc Hoạt động 4 và ít nhất một hoạt động 2.x).
+KHÔNG viết chi tiết hoạt động, KHÔNG viết Phụ lục.
+
+{QUY_DINH_BO_SUNG}"""
+    khung, model = DC.goi_gemini(he, nguoi_khung, False, cac_model)
+    _NHAT_KY["model"] = model
+    ds, phan_dau = _doc_ds_hoat_dong(khung)
+    if not ds:
+        print("⚠️ Soạn sâu: không đọc được danh sách hoạt động [[DS_HD]] – quay về soạn một lượt.")
+        return None
+    print("🧱 Soạn sâu: %d hoạt động (%s)" % (len(ds), ", ".join(str(d.get("so")) for d in ds)))
+    tom_tat = "\n".join("- Hoạt động %s: %s (%s phút%s) – %s" % (d.get("so"), d.get("ten", ""), d.get("phut", "?"),
+                        ", TÍCH HỢP NLS – AI" if d.get("tich_hop") else "", d.get("noi_dung", "")) for d in ds)
+    phan = [re.sub(r"\n*III\.\s*TIẾN TRÌNH DẠY HỌC\s*$", "", phan_dau.rstrip(), flags=re.I).rstrip(), "III. TIẾN TRÌNH DẠY HỌC"]
+    da_viet_nhom2 = False
+    for d in ds:
+        so = str(d.get("so")).strip()
+        nhom = ""
+        if so.startswith("2.") and not da_viet_nhom2:
+            nhom = "Trước tiêu đề hoạt động, viết thêm MỘT dòng riêng: **Hoạt động 2: Hình thành kiến thức mới** (dòng nhóm, không có a–d).\n"
+            da_viet_nhom2 = True
+        nguoi = f"""Bài: {ten_bai_hoc} – lớp {lop}. YCCĐ: {yeu_cau_can_dat}
+
+PHẦN ĐẦU GIÁO ÁN ĐÃ CHỐT (mục tiêu, thiết bị):
+{phan_dau[:12000]}
+
+DANH SÁCH HOẠT ĐỘNG CỦA BÀI (để biết mạch bài, KHÔNG viết hoạt động khác):
+{tom_tat}
+
+NHIỆM VỤ: CHỈ viết chi tiết **Hoạt động {so}: {d.get('ten', '')}** ({d.get('phut', '?')} phút).
+{nhom}Tiêu đề viết trên một dòng riêng dạng **Hoạt động {so}: <tên> (<số> phút)**; ngay dưới là dòng **Tích hợp NLS – AI:** {"Có – <miền năng lực, công cụ cụ thể>" if d.get("tich_hop") else "Không"}.
+Sau đó đủ 4 mục a) Mục tiêu; b) Nội dung; c) Sản phẩm; d) Tổ chức thực hiện (BẢNG 2 cột như quy định).
+Trong lượt này dùng tối đa MỘT dòng [[HINH]] và MỘT dòng [[ANH_SGK]] (ưu tiên bảng số liệu / [[DO_THI]]).
+
+{MUC_CHI_TIET}
+
+{quy_dinh}"""
+        try:
+            text, _ = DC.goi_gemini(he, nguoi, False, cac_model)
+        except DC.HetHanMuc:
+            raise
+        except Exception as e:
+            print("⚠️ Soạn sâu: Hoạt động %s lỗi (%s: %s) – thử lại một lần." % (so, type(e).__name__, str(e)[:120]))
+            text, _ = DC.goi_gemini(he, nguoi, False, cac_model)
+        phan.append(text.strip())
+        print("✅ Hoạt động %s: %d kí tự" % (so, len(text)))
+    return "\n\n".join(phan)
+
+
 def tao_khung_giao_an_cv5512(ten_bai_hoc, lop, yeu_cau_can_dat, cac_model=None, hinh=False, anh_sgk=False):
     """
     Bước 1: Gọi Gemini tạo phần CHÍNH của Kế hoạch bài dạy (I, II, III) theo Phụ lục 1 Công văn 5512
@@ -228,7 +330,7 @@ def tao_phu_luc(giao_an, ten_bai_hoc, lop, cac_model=None):
     he = ("Bạn là giáo viên Vật lí THPT giỏi, chuyên soạn học liệu và công cụ đánh giá năng lực "
           "(Công văn 5512; Khung năng lực số cho người học, Thông tư 02/2025/TT-BGDĐT).")
     nguoi = (PHU_LUC_YEU_CAU.replace("@TEN@", str(ten_bai_hoc)).replace("@LOP@", str(lop))
-             .replace("@GIAO_AN@", giao_an[:40000]))
+             .replace("@GIAO_AN@", giao_an[:90000]))   # [15/12/2026] 40000 -> 90000 cho giáo án soạn sâu
     text, model = DC.goi_gemini(he, nguoi, False, cac_model or [DC.MODEL_MAC_DINH])
     return text
 
@@ -294,6 +396,9 @@ def sua_loi_cau_truc(noi_dung, loi, cac_model=None, hinh=False, anh_sgk=False):
         print("⚠️ Không sửa được lỗi cấu trúc (%s) – giữ bản cũ." % type(e).__name__)
         return noi_dung
     loi_moi = kiem_cau_truc(moi, kiem_hinh=hinh)
+    if len(moi) < 0.8 * len(noi_dung):            # [15/12/2026] bản sửa bị rút gọn (mất nội dung) thì không nhận
+        print("⚠️ Bản sửa ngắn hơn nhiều (%d/%d kí tự) – giữ bản cũ." % (len(moi), len(noi_dung)))
+        return noi_dung
     if len(loi_moi) < len(loi):
         print("🛠️ Đã sửa cấu trúc: còn %d lỗi (trước đó %d)." % (len(loi_moi), len(loi)))
         return moi
@@ -1222,13 +1327,16 @@ def chay_tron_goi(drive, goi, kq_id, cac_model):
     try:
         kho_ds = nap_kho_anh(drive)
         kho = {"drive": drive, "ds": kho_ds, "da_dung": set(), "lop": lop} if kho_ds else None
-        noi_dung = tao_khung_giao_an_cv5512(ten_bai, lop, yccd, cac_model, hinh=True, anh_sgk=bool(kho))
+        sau = goi.get("soanSau") is True               # [15/12/2026] soạn sâu: từng hoạt động một lượt gọi
+        noi_dung = (tao_giao_an_sau(ten_bai, lop, yccd, cac_model, hinh=True, anh_sgk=bool(kho)) if sau else None) \
+            or tao_khung_giao_an_cv5512(ten_bai, lop, yccd, cac_model, hinh=True, anh_sgk=bool(kho))
         loi = kiem_cau_truc(noi_dung, kiem_hinh=True)
         if loi:
             print("⚠️ Cấu trúc chưa đạt: " + " | ".join(loi))
-            noi_dung = sua_loi_cau_truc(noi_dung, loi, cac_model, hinh=True, anh_sgk=bool(kho))
+            if not sau:                                 # bản soạn sâu quá dài để viết lại một lượt: chỉ ghi cảnh báo
+                noi_dung = sua_loi_cau_truc(noi_dung, loi, cac_model, hinh=True, anh_sgk=bool(kho))
         da_cheo = False
-        if goi.get("kiemTraCheo", True):
+        if goi.get("kiemTraCheo", True) and not sau:    # Groq chỉ trả tối đa 16.000 token, không chép lại được bản soạn sâu
             noi_dung, da_cheo = kiem_tra_cheo_groq(noi_dung)
         try:
             phu_luc = tao_phu_luc(noi_dung, ten_bai, lop, cac_model)
@@ -1265,13 +1373,16 @@ def soan_tay(lop, ten_bai, yccd, cac_model, drive=None):
     kho = {"drive": drive, "ds": kho_ds, "da_dung": set(), "lop": lop} if kho_ds else None
     yccd = yccd or "(theo Chương trình GDPT 2018, sách Kết nối tri thức)"
     # 1. Phần chính (I–III, có hình/bảng/đồ thị cho từng hoạt động) + tự kiểm cấu trúc, sửa tối đa một lần
-    noi_dung = tao_khung_giao_an_cv5512(ten_bai, lop, yccd, cac_model, hinh=True, anh_sgk=bool(kho))
+    sau = os.environ.get("SOAN_SAU", "").strip().lower() == "true"     # [15/12/2026]
+    noi_dung = (tao_giao_an_sau(ten_bai, lop, yccd, cac_model, hinh=True, anh_sgk=bool(kho)) if sau else None) \
+        or tao_khung_giao_an_cv5512(ten_bai, lop, yccd, cac_model, hinh=True, anh_sgk=bool(kho))
     loi = kiem_cau_truc(noi_dung, kiem_hinh=True)
     if loi:
         print("⚠️ Cấu trúc chưa đạt: " + " | ".join(loi))
-        noi_dung = sua_loi_cau_truc(noi_dung, loi, cac_model, hinh=True, anh_sgk=bool(kho))
-    # 2. Groq rà soát chéo (chỉ nhận nếu giữ đủ cấu trúc và đủ hình/đồ thị)
-    noi_dung, da_cheo = kiem_tra_cheo_groq(noi_dung)
+        if not sau:
+            noi_dung = sua_loi_cau_truc(noi_dung, loi, cac_model, hinh=True, anh_sgk=bool(kho))
+    # 2. Groq rà soát chéo (chỉ nhận nếu giữ đủ cấu trúc và đủ hình/đồ thị); bỏ qua với bản soạn sâu (quá dài để Groq chép lại)
+    noi_dung, da_cheo = (noi_dung, False) if sau else kiem_tra_cheo_groq(noi_dung)
     # 3. Phụ lục: 2 Phiếu học tập + Rubric NLS–AI rút gọn (soạn từ giáo án đã chốt)
     print("📎 Đang soạn Phụ lục (Phiếu học tập + Rubric NLS–AI)...")
     try:
