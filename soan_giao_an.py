@@ -32,6 +32,9 @@ YÊU CẦU BỔ SUNG (soạn tay, bản 04/11/2026): (1) Word xuất ra không c
   (2) đồ thị vẽ bằng code có mũi tên ở đầu hai trục; (3) hoạt động dùng hình SGK → dòng [[ANH_SGK]]: so sánh nội dung hoạt động với ảnh trong
   kho ảnh SGK trên Google Drive (thư mục đặt ở KHO_ANH_SGK_ID), chèn ảnh khớp + câu "Kết nối nội dung"; không có ảnh khớp thì để chỗ cho GV chèn.
 
+SỐ HOẠT ĐỘNG (16/12/2026): bước có "kiemPhanBo": n (Bảng phân bổ n tiết) / "toiThieuHd": k -> bo_sung_hoat_dong nhờ viết lại một lần
+  khi có tiết dưới k hoạt động (HĐTN-HN: mỗi tiết 3 hoạt động, tối thiểu 2).
+
 ĐỘ DÀI (15/12/2026): mỗi bước của gói việc có thể kèm "toiThieuTu" / "toiDaTu"; xưởng đếm số từ thật (dem_tu) và nhờ Gemini viết lại
   một lần nếu ngắn / dài quá (dieu_chinh_do_dai) – dùng cho HĐTN-HN mỗi tiết khoảng 3 trang A4 (số từ đặt ở Apps Script: DL_CONFIG.HN_TU_MOI_TIET).
 
@@ -303,6 +306,67 @@ def dieu_chinh_do_dai(he, nguoi, text, toi_thieu, toi_da, cac_model, nhan=""):
         print("📏 %s: %d → %d từ, nhận bản mới." % (nhan, n, m))
         return moi
     print("📏 %s: bản viết lại %d từ (hoạt động %d/%d, dòng bảng %d/%d) không tốt hơn – giữ bản lần 1." % (nhan, m, hd_moi, hd_cu, bang_moi, bang_cu))
+    return text
+
+
+# ---------------- [16/12/2026] ĐỦ SỐ HOẠT ĐỘNG (gói việc có "kiemPhanBo": n tiết và/hoặc "toiThieuHd": k) ----------------
+def dem_hoat_dong(md):
+    """Số hoạt động CÓ NỘI DUNG (đếm mục "a. Mục tiêu"), không tính dòng tiêu đề nhóm."""
+    return len(re.findall(r"^[\s*#\-]*a[.)]\s*\**\s*Mục tiêu", str(md or ""), re.M | re.I))
+
+
+def phan_bo_theo_tiet(md):
+    """Đọc Bảng phân bổ: {số tiết: số dòng hoạt động}. Dòng có ô đầu trống (ô gộp) tính cho tiết ngay trên."""
+    dem, hien = {}, None
+    for d in str(md or "").splitlines():
+        d = d.strip()
+        if not d.startswith("|") or re.match(r"^\|[\s:\-|]+\|?$", d):
+            continue
+        o = [x.strip(" *") for x in d.strip("|").split("|")]
+        if len(o) < 2 or re.search(r"^tiết$|hoạt động$", o[0], re.I) and not re.search(r"\d", o[0]):
+            continue                                            # dòng tiêu đề bảng
+        m = re.search(r"(?:tiết\s*)?(\d+)", o[0], re.I)
+        if m and o[0]:
+            hien = int(m.group(1))
+        if hien is not None and re.search(r"\w", o[1]):
+            dem[hien] = dem.get(hien, 0) + 1
+    return dem
+
+
+def bo_sung_hoat_dong(he, nguoi, text, b, cac_model, nhan=""):
+    """Bảng phân bổ có tiết nào dưới toiThieuHd hoạt động, hoặc phần một tiết có ít hơn toiThieuHd hoạt động -> nhờ viết lại MỘT lần
+    kèm nhận xét cụ thể; chỉ nhận bản mới khi số hoạt động tăng."""
+    k = int(b.get("toiThieuHd") or 2)
+    n_tiet = int(b.get("kiemPhanBo") or 0)
+    if n_tiet:
+        pb = phan_bo_theo_tiet(text)
+        thieu = [t for t in range(1, n_tiet + 1) if pb.get(t, 0) < k]
+        if not thieu:
+            return text
+        yeu_cau = ("BẢN LẦN 1 dưới đây phân bổ chưa đạt: %s. MỖI TIẾT PHẢI CÓ 3 HOẠT ĐỘNG (ít nhất %d), mỗi hoạt động một dòng riêng trong Bảng phân bổ, "
+                   "số phút cộng lại đúng 45. Viết lại TOÀN BỘ phần được giao với Bảng phân bổ đủ Tiết 1 → Tiết %d.") % (
+            ", ".join("Tiết %d có %d hoạt động" % (t, pb.get(t, 0)) for t in thieu), k, n_tiet)
+        do = lambda x: sum(1 for t in range(1, n_tiet + 1) if phan_bo_theo_tiet(x).get(t, 0) < k)
+    else:
+        c = dem_hoat_dong(text)
+        if c >= k:
+            return text
+        yeu_cau = ("BẢN LẦN 1 dưới đây chỉ có %d hoạt động đủ mục a–d. Tiết này PHẢI có đủ các hoạt động mà Bảng phân bổ xếp vào (ít nhất %d), "
+                   "MỖI hoạt động có tiêu đề riêng và đủ **a. Mục tiêu:**, **b. Nội dung:**, **c. Sản phẩm:**, **d. Tổ chức hoạt động:** (bảng 4 hàng). "
+                   "Viết lại TOÀN BỘ phần được giao.") % (c, k)
+        do = lambda x: -dem_hoat_dong(x)
+    print("🧩 %s: thiếu hoạt động – viết lại một lần." % nhan)
+    try:
+        moi, _ = DC.goi_gemini(he, nguoi + "\n\n" + yeu_cau + "\n\nBẢN LẦN 1:\n" + text, False, cac_model)
+    except DC.HetHanMuc:
+        raise
+    except Exception as e:
+        print("⚠️ %s: không viết lại được (%s) – giữ bản lần 1." % (nhan, type(e).__name__))
+        return text
+    if do(moi) < do(text):
+        print("🧩 %s: đã đủ hơn, nhận bản mới." % nhan)
+        return moi
+    print("🧩 %s: bản viết lại không đủ hơn – giữ bản lần 1." % nhan)
     return text
 
 
@@ -1324,6 +1388,8 @@ def chay_goi(drive, goi_id, kq_id, cac_model, config):
             nguoi = re.sub(r"\{\{BUOC_(\w+)\}\}", lambda m: ra.get(m.group(1), "")[:60000], b["nguoi"])
             he = b.get("he", "") + ("\n\n" + QUY_DINH_BO_SUNG if bo_sung else "")
             text, model_dung = DC.goi_gemini(he, nguoi, b.get("coCode"), cac_model)
+            if b.get("kiemPhanBo") or b.get("toiThieuHd"):     # [16/12/2026] đủ số hoạt động (mỗi tiết HĐTN ≥ 2–3 hoạt động)
+                text = bo_sung_hoat_dong(he, nguoi, text, b, cac_model, nhan="Bước " + so)
             if b.get("toiThieuTu") or b.get("toiDaTu"):          # [15/12/2026] bước có yêu cầu độ dài (vd mỗi tiết HĐTN ~3 trang)
                 for lan in (1, 2):                               # tối đa 2 lần viết lại (lần 2 chỉ chạy nếu vẫn ngoài khoảng)
                     text = dieu_chinh_do_dai(he, nguoi, text, b.get("toiThieuTu"), b.get("toiDaTu"), cac_model, nhan="Bước %s (lần %d)" % (so, lan))
