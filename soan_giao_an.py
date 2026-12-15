@@ -33,7 +33,7 @@ YÊU CẦU BỔ SUNG (soạn tay, bản 04/11/2026): (1) Word xuất ra không c
   kho ảnh SGK trên Google Drive (thư mục đặt ở KHO_ANH_SGK_ID), chèn ảnh khớp + câu "Kết nối nội dung"; không có ảnh khớp thì để chỗ cho GV chèn.
 
 ĐỘ DÀI (15/12/2026): mỗi bước của gói việc có thể kèm "toiThieuTu" / "toiDaTu"; xưởng đếm số từ thật (dem_tu) và nhờ Gemini viết lại
-  một lần nếu ngắn / dài quá (dieu_chinh_do_dai) – dùng cho HĐTN-HN mỗi tiết khoảng 2 trang A4.
+  một lần nếu ngắn / dài quá (dieu_chinh_do_dai) – dùng cho HĐTN-HN mỗi tiết khoảng 3 trang A4 (số từ đặt ở Apps Script: DL_CONFIG.HN_TU_MOI_TIET).
 
 SOẠN SÂU (15/12/2026): gói trọn gói có "soanSau": true (hoặc SOAN_SAU=true khi soạn tay) -> tao_giao_an_sau: soạn mục I–II + danh sách
   hoạt động, rồi MỖI HOẠT ĐỘNG MỘT LƯỢT GỌI GEMINI với yêu cầu chi tiết MUC_CHI_TIET (câu hỏi nguyên văn, dự kiến câu trả lời, nội dung chốt…).
@@ -274,15 +274,16 @@ def dieu_chinh_do_dai(he, nguoi, text, toi_thieu, toi_da, cac_model, nhan=""):
     n = dem_tu(text)
     tmin, tmax = int(toi_thieu or 0), int(toi_da or 0)
     muc_tieu = (tmin + tmax) // 2 if tmin and tmax else (tmin or tmax)
+    trang = "khoảng %d trang A4" % max(1, round(muc_tieu / 550))       # ~550 từ mỗi trang (TNR 13, có bảng)
     if tmin and n < tmin:
-        yeu_cau = ("BẢN VIẾT LẦN 1 dưới đây mới có khoảng %d từ, QUÁ NGẮN so với yêu cầu %d–%d từ (khoảng 2 trang A4). Viết lại TOÀN BỘ phần được giao, "
+        yeu_cau = ("BẢN VIẾT LẦN 1 dưới đây mới có khoảng %d từ, QUÁ NGẮN so với yêu cầu %d–%d từ (%s). Viết lại TOÀN BỘ phần được giao, "
                    "giữ đúng cấu trúc, số hiệu và tên hoạt động, nhưng CỤ THỂ hơn nhiều để đạt khoảng %d từ: thêm nguyên văn lời dẫn và câu hỏi của giáo viên, "
                    "dự kiến câu trả lời của học sinh cho từng câu, tình huống / ví dụ cụ thể (bối cảnh địa phương), cách chia nhóm và thời gian từng việc, "
-                   "nội dung chốt đầy đủ. Không thêm hoạt động mới, không lời dẫn ngoài lề.") % (n, tmin, tmax or tmin * 2, muc_tieu)
+                   "nội dung chốt đầy đủ. Không thêm hoạt động mới, không lời dẫn ngoài lề.") % (n, tmin, tmax or tmin * 2, trang, muc_tieu)
         chieu = "ngắn"
     elif tmax and n > tmax:
-        yeu_cau = ("BẢN VIẾT LẦN 1 dưới đây có khoảng %d từ, DÀI HƠN yêu cầu %d–%d từ (khoảng 2 trang A4). Viết lại TOÀN BỘ phần được giao cho gọn còn khoảng %d từ: "
-                   "giữ đủ mọi hoạt động, mục a–d và 4 hàng bảng, giữ câu hỏi nguyên văn và nội dung chốt; bỏ lời lặp, ý trùng, diễn giải dài dòng.") % (n, tmin, tmax, muc_tieu)
+        yeu_cau = ("BẢN VIẾT LẦN 1 dưới đây có khoảng %d từ, DÀI HƠN yêu cầu %d–%d từ (%s). Viết lại TOÀN BỘ phần được giao cho gọn còn khoảng %d từ: "
+                   "giữ đủ mọi hoạt động, mục a–d và 4 hàng bảng, giữ câu hỏi nguyên văn và nội dung chốt; bỏ lời lặp, ý trùng, diễn giải dài dòng.") % (n, tmin, tmax, trang, muc_tieu)
         chieu = "dài"
     else:
         return text
@@ -1323,8 +1324,9 @@ def chay_goi(drive, goi_id, kq_id, cac_model, config):
             nguoi = re.sub(r"\{\{BUOC_(\w+)\}\}", lambda m: ra.get(m.group(1), "")[:60000], b["nguoi"])
             he = b.get("he", "") + ("\n\n" + QUY_DINH_BO_SUNG if bo_sung else "")
             text, model_dung = DC.goi_gemini(he, nguoi, b.get("coCode"), cac_model)
-            if b.get("toiThieuTu") or b.get("toiDaTu"):          # [15/12/2026] bước có yêu cầu độ dài (vd mỗi tiết HĐTN ~2 trang)
-                text = dieu_chinh_do_dai(he, nguoi, text, b.get("toiThieuTu"), b.get("toiDaTu"), cac_model, nhan="Bước " + so)
+            if b.get("toiThieuTu") or b.get("toiDaTu"):          # [15/12/2026] bước có yêu cầu độ dài (vd mỗi tiết HĐTN ~3 trang)
+                for lan in (1, 2):                               # tối đa 2 lần viết lại (lần 2 chỉ chạy nếu vẫn ngoài khoảng)
+                    text = dieu_chinh_do_dai(he, nguoi, text, b.get("toiThieuTu"), b.get("toiDaTu"), cac_model, nhan="Bước %s (lần %d)" % (so, lan))
             ra[so] = chuan_cong_thuc(text)
             print("✅ Bước %s xong (%d kí tự, %d từ)" % (so, len(text), dem_tu(text)))
         if goi.get("kiemTraCheo"):
