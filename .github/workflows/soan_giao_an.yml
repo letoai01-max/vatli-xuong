@@ -39,7 +39,7 @@ concurrency:
 jobs:
   chay:
     runs-on: ubuntu-latest
-    timeout-minutes: 60     # [15/12/2026] 30 -> 60: giáo án HĐTN-HN nhiều tiết soạn qua 5–10 bước Gemini liên tiếp
+    timeout-minutes: 120    # [15/12/2026] 30 -> 120: HĐTN-HN soạn từng tiết, mỗi tiết tới 3 lượt gọi Gemini (soạn + viết lại cho đủ độ dài)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
