@@ -240,6 +240,48 @@
                 </details>
             </div>
 
+            <!-- [15/12/2026] LỊCH CHẠY TÁC VỤ XƯỞNG: NÚT THÊM/BỚT LƯỢT MỖI NGÀY (sửa dòng cron trong .github/workflows/*.yml qua GitHub API, gộp 1 commit). Tắt: BAT_MUC_LICH_LUOT = false -->
+            <div id="lich-luot-section" class="glass-panel rounded-xl p-5 space-y-4 border-amber-500/20">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-amber-400"></i> Cài đặt số lượt chạy của tác vụ (Xưởng Python)
+                        </h2>
+                        <p class="text-xs text-slate-400">Bấm <b class="text-slate-300">+</b> / <b class="text-slate-300">−</b> để thêm hoặc bớt lượt chạy tự động mỗi ngày, bấm <b class="text-slate-300">×</b> trên một giờ để bỏ đúng giờ đó, rồi bấm <b class="text-slate-300">Lưu lên GitHub</b>. Giờ hiển thị là giờ Việt Nam.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="ll-nguon" class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 text-[10px] font-semibold">Chưa đọc lịch</span>
+                        <button type="button" onclick="llTai()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-sky-600/20 cursor-pointer">
+                            <i class="fa-solid fa-rotate"></i> Đọc lịch từ GitHub
+                        </button>
+                    </div>
+                </div>
+
+                <div id="ll-thong-bao" class="hidden"></div>
+                <div id="ll-bang"></div>
+
+                <div id="ll-thanh-luu" class="hidden flex flex-col md:flex-row md:items-center justify-between gap-2 rounded-lg px-3 py-2 border border-amber-500/40 bg-amber-500/10">
+                    <div id="ll-tom-tat" class="text-[11px] text-amber-200 leading-relaxed"></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="llHuy()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 cursor-pointer"><i class="fa-solid fa-xmark mr-1"></i> Huỷ thay đổi</button>
+                        <button id="ll-nut-luu" type="button" onclick="llLuu()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold cursor-pointer"><i class="fa-brands fa-github mr-1"></i> Lưu lên GitHub</button>
+                    </div>
+                </div>
+
+                <details class="text-xs">
+                    <summary class="cursor-pointer text-slate-400 hover:text-white">Mã GitHub có quyền ghi (cần khi bấm Lưu)</summary>
+                    <div class="mt-2 space-y-2">
+                        <p class="text-[11px] text-slate-500 leading-relaxed">Sửa tệp trong <code>.github/workflows</code> cần mã riêng có quyền ghi: fine-grained token, chỉ chọn kho xưởng, quyền <b class="text-slate-400">Contents: Read and write</b> và <b class="text-slate-400">Workflows: Read and write</b> (mã classic thì cần scope <b class="text-slate-400">repo</b> + <b class="text-slate-400">workflow</b>). Mã chỉ giữ trong <b class="text-slate-400">phiên trình duyệt này</b>, đóng tab là mất, không ghi vào tệp. Kho đọc theo mục <b class="text-slate-400">Thiết lập nguồn số liệu</b> ở trên.</p>
+                        <div class="flex flex-col md:flex-row gap-2">
+                            <input id="ll-o-ma" type="password" placeholder="Mã GitHub có quyền ghi" spellcheck="false" autocomplete="off" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-amber-500 placeholder-slate-500">
+                            <button type="button" onclick="llLuuMa()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-key mr-1"></i> Dùng mã này</button>
+                            <button type="button" onclick="llXoaMa()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 cursor-pointer">Xoá mã</button>
+                        </div>
+                        <div id="ll-tt-ma" class="text-[11px] text-slate-500"></div>
+                    </div>
+                </details>
+            </div>
+
             <!-- [22/11/2026] HẠN MỨC KHOÁ API (Gemini/Groq): chỉ hiện số lượt đã dùng / còn lại / khoá nào hết. KHÔNG hiện tên hay giá trị khoá. Tắt: BAT_MUC_HAN_MUC_KHOA = false -->
             <div id="han-muc-khoa-section" class="glass-panel rounded-xl p-5 space-y-4 border-violet-500/20">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
@@ -2195,7 +2237,8 @@
             tron_de: 'Trộn đề', kiem_dinh_de: 'Kiểm định đề', de_cuong: 'Đề cương', chuyen_de: 'Chuyên đề', soan_giao_an: 'Soạn giáo án',
             ve_hinh: 'Vẽ hình', xuat_word: 'Xuất Word', video: 'Video', tu_giai: 'Tự giải', doc_de: 'Đọc đề', chi_muc_trung: 'Chỉ mục trùng',
             quet_anh_cron: 'Quét bù hình ảnh', tim_kiem: 'Tìm kiếm tài liệu', tai_tai_lieu: 'Tải tài liệu', van_ban: 'Chuẩn hoá văn bản',
-            gan_mo_ta_anh: 'Gán mô tả ảnh', thu_drive: 'Thử Drive', kiem_thu: 'Kiểm thử'
+            gan_mo_ta_anh: 'Gán mô tả ảnh', thu_drive: 'Thử Drive', kiem_thu: 'Kiểm thử',
+            cuu_loai: 'Cứu câu loại', cau_mau: 'Câu mẫu'      // [15/12/2026]
         };
         const QP_KHOA_KHO = 'quotaPhut_kho', QP_KHOA_MA = 'quotaPhut_maGitHub', QP_KHOA_CACHE = 'quotaPhut_cache', QP_CACHE_GIAY = 180;
         let qpDangTai = false;
@@ -2435,7 +2478,9 @@
                     return;
                 }
                 const tt = kq.tt;
+                qpTtCuoi = tt;                                      // [15/12/2026] cho mục cài đặt lượt ước tính phút/lượt
                 qpVeTatCa(tt);
+                if (typeof llVe === 'function' && llDs.length) llVe();
                 qpDatNguon('Ước tính từ lượt chạy · ' + s.kho + ' · ' + gio + (kq.tuCache ? ' (từ bộ nhớ tạm)' : ''), 'emerald');
                 qpThongBao('', 'sky');
                 qpGhiNhatKy('⏱️ Phút Actions tháng ' + tt.thang + ': tổng ' + qpSo(tt.uocRepoThang) + ' phút, hôm qua ' + qpSo(tt.daDungHomQua) + ' phút, hôm nay ' + qpSo(tt.daDungHomNay) + ' phút.');
@@ -2543,7 +2588,361 @@
                 hkNguon('Lỗi hiển thị', 'amber');
             } finally { hkDangTai = false; }
         }
-        window.addEventListener('DOMContentLoaded', () => { qpTai(false); hkTai(); });
+        // =====================================================================================================
+        // [15/12/2026] MỤC CÀI ĐẶT SỐ LƯỢT CHẠY CỦA TÁC VỤ (thêm/bớt lượt cron mỗi ngày).
+        //   Đọc: liệt kê .github/workflows qua GitHub API (1 lượt gọi), nội dung tệp lấy từ raw.githubusercontent (không tốn hạn mức API)
+        //        hoặc qua API nếu có mã. Chỉ hiện các workflow ĐANG có dòng "- cron:" (không tính dòng đã comment).
+        //   Sửa: +  = chèn 1 giờ vào khoảng trống dài nhất trong ngày (giữ nguyên các giờ đã đặt có chủ đích);
+        //        −  = bỏ giờ đứng sát hai giờ bên cạnh nhất (không bao giờ bỏ giờ đầu tiên của lịch gốc);
+        //        ×  = bỏ đúng giờ được bấm. Tối thiểu 1 lượt/ngày (muốn dừng hẳn: Disable workflow trên GitHub), tối đa 24.
+        //   Lưu: đọc lại nội dung MỚI NHẤT của từng tệp ngay trước khi ghi, thay khối dòng cron, gộp tất cả vào 1 commit (Git Data API).
+        //   Dòng cron mới có dạng  - cron: "M h1,h2 * * *"  # [dd/mm] trang xưởng: HH:MM · HH:MM giờ VN  (quota_phut.py đọc được dạng a,b,c).
+        //   Cron có ngày/tháng/thứ khác "*" hoặc phút dạng lạ: chỉ hiển thị, không cho sửa.
+        // =====================================================================================================
+        const BAT_MUC_LICH_LUOT = true;
+        const LL_THU_MUC = '.github/workflows', LL_KHOA_MA = 'lichLuot_maGhi', LL_TOI_DA = 24;
+        let llDs = [], llDangTai = false, llDangLuu = false, qpTtCuoi = null;
+
+        // ---------- HÀM THUẦN: cron ↔ danh sách [phút, giờ UTC] ----------
+        function llTruong(t, thap, cao) {
+            t = String(t).trim();
+            if (t === '*') { const a = []; for (let i = thap; i <= cao; i++) a.push(i); return a; }
+            const kq = [];
+            for (const phan of t.split(',')) {
+                const m = phan.match(/^(\*|\d+)(?:-(\d+))?(?:\/(\d+))?$/);
+                if (!m) return null;
+                let a = m[1] === '*' ? thap : parseInt(m[1], 10), b = m[2] !== undefined ? parseInt(m[2], 10) : (m[1] === '*' || m[3] ? cao : a);
+                const buoc = m[3] ? parseInt(m[3], 10) : 1;
+                if (a < thap || b > cao || a > b || buoc < 1) return null;
+                for (let i = a; i <= b; i += buoc) kq.push(i);
+            }
+            return kq;
+        }
+        function llDocCron(cron) {
+            // → { cap: [[phút, giờ]], suaDuoc } ; cap null nếu không hiểu
+            const f = String(cron).trim().split(/\s+/);
+            if (f.length !== 5) return { cap: null, suaDuoc: false };
+            const ph = llTruong(f[0], 0, 59), gi = llTruong(f[1], 0, 23);
+            if (!ph || !gi) return { cap: null, suaDuoc: false };
+            const cap = [];
+            ph.forEach(p => gi.forEach(h => cap.push([p, h])));
+            return { cap: cap, suaDuoc: f[2] === '*' && f[3] === '*' && f[4] === '*' && ph.length === 1 };
+        }
+        function llDongCron(vanBan) {
+            // các dòng "- cron:" đang bật (dòng comment bị bỏ qua)
+            const ds = [];
+            vanBan.split(/\r?\n/).forEach((d, i) => {
+                const m = d.match(/^(\s*)-\s*cron:\s*(["'])([^"']+)\2/);
+                if (m) ds.push({ i: i, thut: m[1], nhay: m[2], cron: m[3] });
+            });
+            return ds;
+        }
+        function llSapXep(cap) {
+            const thay = {};
+            cap.forEach(c => { thay[c[1]] = c; });            // mỗi giờ UTC giữ 1 lượt
+            return Object.keys(thay).map(k => thay[k]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+        }
+        function llKhoa(cap) { return llSapXep(cap).map(c => c[0] + ':' + c[1]).join(','); }
+        function llGioVN(c) { return qpHai((c[1] + 7) % 24) + ':' + qpHai(c[0]); }
+        function llDsGioVN(cap) { return llSapXep(cap).map(llGioVN).sort(); }
+        function llThem(cap) {
+            const s = llSapXep(cap);
+            if (!s.length || s.length >= LL_TOI_DA) return s;
+            let tot = -1, chen = null;
+            s.forEach((c, i) => {
+                const sau = s[(i + 1) % s.length], kc = ((sau[1] - c[1]) + 24) % 24 || 24;
+                if (kc > tot && kc >= 2) { tot = kc; chen = [c[0], (c[1] + Math.floor(kc / 2)) % 24]; }
+            });
+            if (!chen) {                                       // còn trống đúng các giờ lẻ: lấy giờ đầu tiên chưa dùng
+                const co = new Set(s.map(c => c[1]));
+                for (let h = 0; h < 24; h++) if (!co.has(h)) { chen = [s[0][0], h]; break; }
+            }
+            return chen ? llSapXep(s.concat([chen])) : s;
+        }
+        function llBot(cap, gioGiu) {
+            const s = llSapXep(cap);
+            if (s.length <= 1) return s;
+            let bo = -1, nho = 99;
+            s.forEach((c, i) => {
+                if (c[1] === gioGiu) return;
+                const truoc = s[(i - 1 + s.length) % s.length], sau = s[(i + 1) % s.length];
+                const diem = (((c[1] - truoc[1]) + 24) % 24) + (((sau[1] - c[1]) + 24) % 24);
+                if (diem <= nho) { nho = diem; bo = i; }
+            });
+            if (bo < 0) bo = s.length - 1;
+            return s.filter((_, i) => i !== bo);
+        }
+        function llThanhCron(cap) {
+            // gom theo phút → ["17 1,9,17 * * *", ...]
+            const theoPhut = {};
+            llSapXep(cap).forEach(c => { (theoPhut[c[0]] = theoPhut[c[0]] || []).push(c[1]); });
+            return Object.keys(theoPhut).map(Number).sort((a, b) => a - b)
+                .map(p => p + ' ' + theoPhut[p].sort((a, b) => a - b).join(',') + ' * * *');
+        }
+        function llThayLich(vanBan, cap) {
+            // Thay khối dòng cron đang bật bằng lịch mới. Bỏ cả các dòng chú thích nằm giữa "schedule:" và dòng cron cuối (thường ghi giờ cũ).
+            const xuong = vanBan.indexOf('\r\n') >= 0 ? '\r\n' : '\n';
+            const dong = vanBan.split(/\r?\n/), ds = llDongCron(vanBan);
+            if (!ds.length) throw new Error('tệp không còn dòng cron nào đang bật');
+            const dau = ds[0], cuoi = ds[ds.length - 1].i;
+            let tuDong = dau.i;
+            for (let i = dau.i - 1; i >= 0; i--) {
+                if (/^\s*#/.test(dong[i])) { tuDong = i; continue; }
+                break;                                         // gặp "schedule:" hoặc dòng khác thì dừng
+            }
+            const bo = new Set();
+            for (let i = tuDong; i <= cuoi; i++) if (i < dau.i ? /^\s*#/.test(dong[i]) : (/^\s*#/.test(dong[i]) || ds.some(d => d.i === i))) bo.add(i);
+            const ngay = new Date(), dau_ = qpHai(ngay.getDate()) + '/' + qpHai(ngay.getMonth() + 1);
+            const moi = llThanhCron(cap).map(c => {
+                const gio = llDsGioVN(llDocCron(c).cap).join(' · ');
+                return dau.thut + '- cron: ' + dau.nhay + c + dau.nhay + '   # [' + dau_ + '] trang xưởng: ' + gio + ' giờ VN';
+            });
+            const kq = [];
+            dong.forEach((d, i) => {
+                if (i === tuDong) moi.forEach(m => kq.push(m));
+                if (!bo.has(i)) kq.push(d);
+            });
+            return kq.join(xuong);
+        }
+        function llMaHoa(chu) {
+            const b = new TextEncoder().encode(chu); let s = '';
+            for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+            return btoa(s);
+        }
+        function llGiaiMa(b64) {
+            const s = atob(String(b64).replace(/\s/g, '')), b = new Uint8Array(s.length);
+            for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+            return new TextDecoder('utf-8').decode(b);
+        }
+
+        // ---------- GỌI GITHUB ----------
+        function llMaGhi() { try { return (sessionStorage.getItem(LL_KHOA_MA) || '').trim(); } catch (e) { return ''; } }
+        async function llGoi(url, ma, cachGoi, than) {
+            const h = { 'Accept': 'application/vnd.github+json' };
+            if (ma) h['Authorization'] = 'Bearer ' + ma;
+            if (than) h['Content-Type'] = 'application/json';
+            const r = await fetch(url, { method: cachGoi || 'GET', headers: h, body: than ? JSON.stringify(than) : undefined, cache: 'no-store' });
+            if (!r.ok) {
+                let tin = ''; try { tin = (await r.json()).message || ''; } catch (e) { }
+                const e = new Error('HTTP ' + r.status + (tin ? ' – ' + tin : '')); e.status = r.status; throw e;
+            }
+            return r.status === 204 ? null : r.json();
+        }
+
+        // ---------- HIỂN THỊ ----------
+        function llNguon(chu, mau) {
+            const m = { emerald: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10', amber: 'text-amber-300 border-amber-500/30 bg-amber-500/10', slate: 'text-slate-300 border-slate-700 bg-slate-800/80' };
+            hkDat('ll-nguon', qpEsc(chu), 'px-2.5 py-1 rounded-lg border text-[10px] font-semibold ' + (m[mau] || m.slate));
+        }
+        function llThongBao(chu, mau) {
+            const m = { amber: 'bg-amber-500/10 border-amber-500/40 text-amber-300', rose: 'bg-rose-500/10 border-rose-500/40 text-rose-300', emerald: 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300', sky: 'bg-sky-500/10 border-sky-500/40 text-sky-300' };
+            hkDat('ll-thong-bao', chu || '', chu ? 'text-[11px] leading-relaxed rounded-lg px-3 py-2 border ' + (m[mau] || m.sky) : 'hidden');
+        }
+        function llPhutMoiLuot(viec) {
+            const tt = qpTtCuoi;
+            if (!tt || !tt.luotThang || !tt.luotThang[viec]) return null;
+            return (tt.thangTheoViec[viec] || 0) / tt.luotThang[viec];
+        }
+        function llVe() {
+            const bang = document.getElementById('ll-bang');
+            if (!bang) return;
+            if (!llDs.length) { bang.innerHTML = ''; llVeThanhLuu(); return; }
+            const nut = (ham, bieuTuong, tat, goiY) => '<button type="button" ' + (tat ? 'disabled' : 'onclick="' + ham + '"') + ' title="' + goiY + '" class="w-7 h-7 rounded-md text-sm font-bold flex items-center justify-center border ' +
+                (tat ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-600 text-white bg-slate-800 hover:bg-amber-500 hover:text-slate-900 hover:border-amber-400 cursor-pointer') + '">' + bieuTuong + '</button>';
+            const hang = llDs.map((t, k) => {
+                const n = t.nhap.length, doi = llKhoa(t.nhap) !== llKhoa(t.goc), goc = t.goc.length;
+                const gocSet = new Set(t.goc.map(c => c[0] + ':' + c[1]));
+                const chip = llSapXep(t.nhap).slice().sort((a, b) => llGioVN(a) < llGioVN(b) ? -1 : 1).map(c => {
+                    const moi = !gocSet.has(c[0] + ':' + c[1]);
+                    return '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ' + (moi ? 'border-amber-400/60 text-amber-200 bg-amber-500/15' : 'border-slate-700 text-slate-300 bg-slate-800/70') + '">' + llGioVN(c) +
+                        (t.suaDuoc && n > 1 ? '<button type="button" onclick="llBoGio(' + k + ',' + c[0] + ',' + c[1] + ')" title="Bỏ lượt ' + llGioVN(c) + '" class="text-slate-500 hover:text-rose-400 cursor-pointer leading-none">×</button>' : '') + '</span>';
+                }).join(' ');
+                const boDi = t.goc.filter(c => !t.nhap.some(x => x[0] === c[0] && x[1] === c[1])).map(llGioVN).sort();
+                const pml = llPhutMoiLuot(t.viec);
+                let uoc = '<span class="text-slate-600">—</span>';
+                if (pml !== null) {
+                    const thang = Math.round(pml * n * 30), chenh = Math.round(pml * (n - goc) * 30);
+                    uoc = '<span class="text-slate-300">≈ ' + qpSo(thang) + '</span>' + (chenh ? ' <span class="' + (chenh > 0 ? 'text-amber-300' : 'text-emerald-300') + '">(' + (chenh > 0 ? '+' : '') + qpSo(chenh) + ')</span>' : '') +
+                        '<div class="text-[9px] text-slate-500">' + qpSo1(pml) + ' phút/lượt</div>';
+                }
+                return '<tr class="border-t border-slate-800/80' + (doi ? ' bg-amber-500/5' : '') + '">' +
+                    '<td class="py-2 pr-3 align-top"><div class="text-xs font-semibold text-white">' + qpEsc(qpTenHienThi(t.viec)) + '</div><div class="text-[10px] text-slate-500">' + qpEsc(t.tep.split('/').pop()) + '</div></td>' +
+                    '<td class="py-2 pr-3 align-top"><div class="flex items-center gap-1.5">' +
+                        nut('llDoi(' + k + ',-1)', '−', !t.suaDuoc || n <= 1, n <= 1 ? 'Tối thiểu 1 lượt/ngày' : 'Bớt 1 lượt') +
+                        '<span class="w-8 text-center text-sm font-bold ' + (doi ? 'text-amber-300' : 'text-white') + '">' + n + '</span>' +
+                        nut('llDoi(' + k + ',1)', '+', !t.suaDuoc || n >= LL_TOI_DA, n >= LL_TOI_DA ? 'Tối đa ' + LL_TOI_DA + ' lượt/ngày' : 'Thêm 1 lượt') +
+                    '</div><div class="text-[9px] text-slate-500 mt-0.5">' + (doi ? 'trước: ' + goc + ' lượt' : 'lượt/ngày') + '</div></td>' +
+                    '<td class="py-2 pr-3 align-top"><div class="flex flex-wrap gap-1">' + chip + '</div>' +
+                        (boDi.length ? '<div class="text-[10px] text-rose-300/80 mt-1">Bỏ: ' + boDi.join(' · ') + '</div>' : '') +
+                        (!t.suaDuoc ? '<div class="text-[10px] text-slate-500 mt-1">' + qpEsc(t.lyDo || 'Lịch dạng đặc biệt, sửa trực tiếp trong tệp .yml') + '</div>' : '') + '</td>' +
+                    '<td class="py-2 align-top text-right text-[11px] whitespace-nowrap">' + uoc + '</td></tr>';
+            }).join('');
+            bang.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="text-[10px] text-slate-500 uppercase tracking-wide">' +
+                '<th class="pb-1 pr-3 font-semibold">Tác vụ</th><th class="pb-1 pr-3 font-semibold">Số lượt</th><th class="pb-1 pr-3 font-semibold">Giờ chạy (giờ VN)</th><th class="pb-1 font-semibold text-right">Phút/tháng ước tính</th>' +
+                '</tr></thead><tbody>' + hang + '</tbody></table></div>' +
+                '<p class="text-[10px] text-slate-500 leading-relaxed mt-2">Giờ mới được chèn vào khoảng trống dài nhất trong ngày, giữ nguyên các giờ cũ. Các việc cùng nhóm <b>ngan_hang</b> (đọc đề, duyệt câu, tự giải, quét ảnh…) tự xếp hàng nên không chạy chồng nhau, nhưng lượt nhiều quá có thể phải chờ. GitHub có thể chạy trễ lịch cron vài phút đến vài chục phút. Cột phút ước tính lấy trung bình phút/lượt trong tháng ở mục trên.</p>';
+            llVeThanhLuu();
+        }
+        function llVeThanhLuu() {
+            const doi = llDs.filter(t => llKhoa(t.nhap) !== llKhoa(t.goc));
+            const thanh = document.getElementById('ll-thanh-luu');
+            if (!thanh) return;
+            thanh.classList.toggle('hidden', !doi.length);
+            const tt = document.getElementById('ll-tom-tat');
+            if (tt) tt.innerHTML = '<b>' + doi.length + ' tác vụ chưa lưu:</b> ' + doi.map(t => qpEsc(qpTenHienThi(t.viec)) + ' ' + t.goc.length + ' → ' + t.nhap.length + ' lượt').join(' · ') +
+                '<br><span class="text-amber-300/70">Lưu = 1 commit vào kho xưởng (kéo theo kiểm thử và dựng lại trang, vài phút).</span>';
+            const nutLuu = document.getElementById('ll-nut-luu');
+            if (nutLuu) nutLuu.disabled = llDangLuu;
+        }
+        function llVeTrangThaiMa() {
+            const el = document.getElementById('ll-tt-ma');
+            if (el) el.innerHTML = llMaGhi() ? '<span class="text-emerald-300"><i class="fa-solid fa-circle-check mr-1"></i>Đã có mã ghi trong phiên này.</span>' : 'Chưa có mã ghi.';
+        }
+
+        // ---------- THAO TÁC ----------
+        function llDoi(k, buoc) {
+            const t = llDs[k];
+            if (!t || !t.suaDuoc || llDangLuu) return;
+            const gioGiu = t.goc.length ? llSapXep(t.goc)[0][1] : -1;
+            t.nhap = buoc > 0 ? llThem(t.nhap) : llBot(t.nhap, gioGiu);
+            llVe();
+        }
+        function llBoGio(k, phut, gio) {
+            const t = llDs[k];
+            if (!t || !t.suaDuoc || llDangLuu || t.nhap.length <= 1) return;
+            t.nhap = t.nhap.filter(c => !(c[0] === phut && c[1] === gio));
+            llVe();
+        }
+        function llHuy() {
+            llDs.forEach(t => { t.nhap = t.goc.slice(); });
+            llThongBao('', '');
+            llVe();
+        }
+        function llLuuMa() {
+            const o = document.getElementById('ll-o-ma'), ma = (o && o.value || '').trim();
+            if (!ma) { alert('Thầy dán mã GitHub có quyền ghi vào ô trước đã.'); return; }
+            try { sessionStorage.setItem(LL_KHOA_MA, ma); } catch (e) { }
+            o.value = '';
+            llVeTrangThaiMa();
+        }
+        function llXoaMa() {
+            try { sessionStorage.removeItem(LL_KHOA_MA); } catch (e) { }
+            llVeTrangThaiMa();
+        }
+        function llCapNhatBanDo(t) {
+            // cột "Giờ chạy hằng ngày" của bản đồ nhiệt dùng QP_LICH_CRON
+            QP_LICH_CRON[t.viec] = llThanhCron(t.goc);
+            if (qpTtCuoi) { try { qpVeTatCa(qpTtCuoi); } catch (e) { } }
+        }
+
+        async function llTai() {
+            const goc = document.getElementById('lich-luot-section');
+            if (!BAT_MUC_LICH_LUOT) { if (goc) goc.classList.add('hidden'); return; }
+            if (llDangTai || llDangLuu) return;
+            if (llDs.some(t => llKhoa(t.nhap) !== llKhoa(t.goc)) && !confirm('Đang có thay đổi chưa lưu. Đọc lại lịch sẽ bỏ các thay đổi đó, tiếp tục?')) return;
+            llDangTai = true;
+            llVeTrangThaiMa();
+            try {
+                const s = qpLayThietLap(), ma = llMaGhi() || s.ma;
+                if (!s.kho) {
+                    llNguon('Chưa biết kho GitHub', 'amber');
+                    llThongBao('Chưa xác định được kho xưởng. Nhập <b>chủ-tài-khoản/tên-kho</b> ở mục <b>Thiết lập nguồn số liệu</b> (khung Phút chạy Xưởng Python) rồi bấm lại.', 'amber');
+                    return;
+                }
+                llNguon('Đang đọc lịch ' + s.kho + '…', 'slate');
+                let dsTep;
+                try { dsTep = await llGoi('https://api.github.com/repos/' + s.kho + '/contents/' + LL_THU_MUC, ma); }
+                catch (e) {
+                    llNguon('Chưa đọc được lịch', 'amber');
+                    llThongBao('Không đọc được thư mục workflow của <b>' + qpEsc(s.kho) + '</b> (' + qpEsc(e.message) + '). Kho riêng tư cần mã GitHub; hết 60 lượt gọi/giờ khi không có mã thì chờ một lúc.', 'amber');
+                    return;
+                }
+                const tep = (Array.isArray(dsTep) ? dsTep : []).filter(f => f.type === 'file' && /\.ya?ml$/i.test(f.name));
+                const docTep = async f => {
+                    if (ma) { const j = await llGoi('https://api.github.com/repos/' + s.kho + '/contents/' + f.path.split('/').map(encodeURIComponent).join('/'), ma); return llGiaiMa(j.content); }
+                    const r = await fetch('https://raw.githubusercontent.com/' + s.kho + '/HEAD/' + f.path.split('/').map(encodeURIComponent).join('/'), { cache: 'no-store' });
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.text();
+                };
+                const kq = await Promise.all(tep.map(async f => { try { return { f: f, vb: await docTep(f) }; } catch (e) { return { f: f, loi: e.message }; } }));
+                const ds = [], loi = [];
+                kq.forEach(x => {
+                    if (x.loi) { loi.push(x.f.name); return; }
+                    const dong = llDongCron(x.vb);
+                    if (!dong.length) return;
+                    let cap = [], suaDuoc = true, lyDo = '';
+                    dong.forEach(d => {
+                        const p = llDocCron(d.cron);
+                        if (!p.cap) { suaDuoc = false; lyDo = 'Không hiểu dòng cron "' + d.cron + '", sửa trực tiếp trong tệp .yml'; return; }
+                        if (!p.suaDuoc) { suaDuoc = false; lyDo = 'Lịch "' + d.cron + '" có ngày/tháng/thứ hoặc phút đặc biệt, sửa trực tiếp trong tệp .yml'; }
+                        cap = cap.concat(p.cap);
+                    });
+                    cap = llSapXep(cap);
+                    const viec = qpChuanHoa(x.f.name.replace(/\.ya?ml$/i, ''));
+                    ds.push({ viec: viec, tep: x.f.path, goc: cap.slice(), nhap: cap.slice(), suaDuoc: suaDuoc && cap.length > 0, lyDo: lyDo });
+                });
+                ds.sort((a, b) => qpTenHienThi(a.viec).localeCompare(qpTenHienThi(b.viec), 'vi'));
+                llDs = ds;
+                ds.forEach(t => { QP_LICH_CRON[t.viec] = llThanhCron(t.goc); });
+                if (qpTtCuoi) { try { qpVeTatCa(qpTtCuoi); } catch (e) { } }
+                llVe();
+                llNguon(ds.length + ' tác vụ có lịch · ' + s.kho + ' · ' + new Date().toLocaleTimeString(), 'emerald');
+                llThongBao(loi.length ? 'Không đọc được ' + loi.length + ' tệp: ' + qpEsc(loi.join(', ')) + '.' : (ds.length ? '' : 'Kho không có workflow nào đang chạy theo lịch cron.'), loi.length ? 'amber' : 'sky');
+                qpGhiNhatKy('🗓️ Lịch tác vụ: ' + ds.length + ' tác vụ có lịch, tổng ' + ds.reduce((a, t) => a + t.goc.length, 0) + ' lượt/ngày.');
+            } catch (e) {
+                console.warn('Mục lịch lượt:', e);
+                llNguon('Lỗi', 'amber');
+                llThongBao('Mục cài đặt lượt gặp lỗi: ' + qpEsc(e && e.message), 'rose');
+            } finally { llDangTai = false; }
+        }
+
+        async function llLuu() {
+            if (llDangLuu) return;
+            const doi = llDs.filter(t => llKhoa(t.nhap) !== llKhoa(t.goc));
+            if (!doi.length) return;
+            const s = qpLayThietLap(), ma = llMaGhi();
+            if (!s.kho) { llThongBao('Chưa biết kho xưởng, nhập ở mục Thiết lập nguồn số liệu.', 'amber'); return; }
+            if (!ma) {
+                llThongBao('Cần <b>mã GitHub có quyền ghi</b> để lưu. Mở mục bên dưới, dán mã (quyền Contents + Workflows: Read and write) rồi bấm Lưu lại.', 'amber');
+                const d = document.querySelector('#lich-luot-section details'); if (d) d.open = true;
+                return;
+            }
+            const moTa = doi.map(t => '• ' + qpTenHienThi(t.viec) + ': ' + t.goc.length + ' → ' + t.nhap.length + ' lượt/ngày (' + llDsGioVN(t.nhap).join(', ') + ')').join('\n');
+            if (!confirm('Ghi lịch mới lên kho ' + s.kho + '?\n\n' + moTa)) return;
+            llDangLuu = true; llVeThanhLuu();
+            llNguon('Đang lưu…', 'slate');
+            const api = 'https://api.github.com/repos/' + s.kho;
+            try {
+                const kho = await llGoi(api, ma), nhanh = kho.default_branch || 'main';
+                const ref = await llGoi(api + '/git/ref/heads/' + encodeURIComponent(nhanh), ma);
+                const commitCha = await llGoi(api + '/git/commits/' + ref.object.sha, ma);
+                const cay = [];
+                for (const t of doi) {
+                    const j = await llGoi(api + '/contents/' + t.tep.split('/').map(encodeURIComponent).join('/') + '?ref=' + ref.object.sha, ma);   // nội dung MỚI NHẤT
+                    cay.push({ path: t.tep, mode: '100644', type: 'blob', content: llThayLich(llGiaiMa(j.content), t.nhap) });
+                }
+                const treeMoi = await llGoi(api + '/git/trees', ma, 'POST', { base_tree: commitCha.tree.sha, tree: cay });
+                const ngay = new Date(), nhan = qpHai(ngay.getDate()) + '/' + qpHai(ngay.getMonth() + 1);
+                const thongDiep = '[' + nhan + '] Trang xưởng: đổi số lượt chạy ' + doi.map(t => t.viec + ' ' + t.goc.length + '→' + t.nhap.length).join(', ') + '\n\n' + moTa;
+                const commitMoi = await llGoi(api + '/git/commits', ma, 'POST', { message: thongDiep, tree: treeMoi.sha, parents: [ref.object.sha] });
+                await llGoi(api + '/git/refs/heads/' + encodeURIComponent(nhanh), ma, 'PATCH', { sha: commitMoi.sha, force: false });
+                doi.forEach(t => { t.goc = t.nhap.slice(); llCapNhatBanDo(t); });
+                llVe();
+                llNguon('Đã lưu ' + new Date().toLocaleTimeString(), 'emerald');
+                llThongBao('✅ Đã ghi lịch mới cho ' + doi.length + ' tác vụ vào nhánh <b>' + qpEsc(nhanh) + '</b> (commit <a class="underline" target="_blank" rel="noopener" href="https://github.com/' + qpEsc(s.kho) + '/commit/' + qpEsc(commitMoi.sha) + '">' + qpEsc(commitMoi.sha.slice(0, 7)) + '</a>). GitHub áp dụng lịch mới từ lượt kế tiếp.', 'emerald');
+                qpGhiNhatKy('🗓️ Đã lưu lịch: ' + doi.map(t => t.viec + ' ' + t.nhap.length + ' lượt/ngày').join(', ') + '.');
+            } catch (e) {
+                const st = e && e.status;
+                const lyDo = st === 401 ? 'Mã sai hoặc đã hết hạn.'
+                    : st === 403 || st === 404 ? 'Mã chưa đủ quyền: cần <b>Contents: Read and write</b> và <b>Workflows: Read and write</b> cho đúng kho xưởng (classic: scope repo + workflow).'
+                    : st === 409 || st === 422 ? 'Kho vừa có commit khác chen vào. Bấm <b>Đọc lịch từ GitHub</b> rồi chỉnh và lưu lại.'
+                    : 'Không ghi được.';
+                llNguon('Chưa lưu được', 'amber');
+                llThongBao('⚠️ ' + lyDo + ' <span class="text-slate-400">(' + qpEsc(e && e.message) + ')</span> Kho chưa bị thay đổi gì.', 'rose');
+                qpGhiNhatKy('⚠️ Lưu lịch tác vụ thất bại (' + (st ? 'HTTP ' + st : 'lỗi mạng') + ').');
+            } finally { llDangLuu = false; llVeThanhLuu(); }
+        }
+        window.addEventListener('DOMContentLoaded', () => { qpTai(false); hkTai(); llTai(); });
     </script>
 </body>
 </html>
