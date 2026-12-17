@@ -1,21 +1,21 @@
 {
-  "cap_nhat": "2026-12-17T17:51:49+07:00",
+  "cap_nhat": "2026-12-17T23:04:56+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 23,
+      "da_dung": 235,
       "gioi_han": 450,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 344,
+      "da_dung": 621,
       "gioi_han": 450,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 4,
+      "da_dung": 8,
       "gioi_han": 900,
       "trang_thai": "con"
     }
