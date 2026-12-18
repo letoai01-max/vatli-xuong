@@ -1,0 +1,267 @@
+"""elearning.py – ĐIỂM VÀO các việc E-learning của xưởng (chạy: python trung_tam.py elearning.py)
+
+Luồng:
+  1. Đọc gói (GOI_ID) và kết quả (KQ_ID) theo giao thức v2; kiem_goi_el() báo mọi lỗi cùng lúc.
+  2. Idempotency: kết quả cũ XONG cùng khoaLap -> không làm lại (ngắt rồi chạy lại không tạo
+     bản phát hành trùng).
+  3. Rẽ nhánh theo loai: el_phan_tich | el_nang_cap | el_ap_dung | el_storyboard | el_kiem_dinh | el_xuat_ban.
+  4. Hết hạn mức -> HOAN (kèm tienDo để lượt sau làm tiếp). Lỗi khác -> LOI và đánh dấu "(LỖI) "
+     lên các tệp đích để giáo viên thấy.
+
+Biến môi trường: GOOGLE_CREDENTIALS, GOI_ID, KQ_ID, GEMINI_API_KEY(_<số>, _TRA_PHI), OPENROUTER* (dự phòng của doc_de),
+  GROQ_API_KEY(_<số>), META_WEBAPP_URL/META_XUONG_TOKEN (quota_xuong đẩy số liệu sang Meta), THOI_GIAN_TOI_DA_PHUT (trung_tam đặt),
+  CFG_EL_MODELS (tuỳ chọn), CFG_EL_BAT (công tắc từ tab CauHinhDong, mặc định bật), EL_CUC_BO (thư mục cục bộ cho kiểm thử).
+Việc "elearning" khai báo trong quota_phut.CAU_HINH_VIEC + trung_tam_dieu_phoi.json (yeu_cau, mức 3, trần 40 phút):
+hết ngân sách phút thì trung_tam ghi ket_qua = LOI, Apps Script báo "Thất bại/cần xử lí" để giáo viên bấm Thử lại.
+Cuối lượt: quota_xuong.ghi_sheet(kho) + ghi nhịp dòng "Xưởng E-learning (Python)" ở tab Agent (như doc_de.ghi_nhip).
+[18/12/2026] Tạo mới. [18/12/2026] Đối chiếu repo thật: model từ tab CauHinh, HOAN 60 phút / lỗi tạm 10 phút × 3 lần
+  (như phan_tich_de.py), ghi Quota_SuDung và nhịp Agent.
+"""
+import copy
+import os
+import sys
+import traceback
+
+from el_chung import (TZ, DongHo, HetHanMuc, KhoaHong, KhoTep, PhienEL, kiem_goi_el, la_loi_tam, MIME_DOCX, MIME_ZIP)
+
+TEN_AGENT = "Xưởng E-learning (Python)"
+LAN_THU_LAI_TOI_DA, PHUT_CHO_LOI_TAM = 3, 10          # cùng phan_tich_de.py
+VIEC_CAN_AI = ("el_nang_cap", "el_storyboard")
+
+
+def _json(kho, goi, khoa):
+    """Đọc tệp JSON đầu vào bắt buộc; rỗng thì báo rõ bước nào chưa chạy."""
+    obj = kho.doc_json(goi["vao"][khoa])
+    if not obj:
+        raise ValueError(f"Tệp đầu vào '{khoa}' rỗng – bước tạo ra nó chưa chạy xong.")
+    return obj
+
+
+def viec_phan_tich(goi, kho, phien, dong_ho):
+    import el_doc_docx
+    phien.buoc("Tải giáo án gốc", 5)
+    b = kho.doc(goi["vao"]["docxGoc"])
+    md5 = goi["vao"].get("md5Goc")
+    if len(b) > 20 * 1024 * 1024:
+        raise ValueError("Tệp vượt 20 MB.")
+    phien.buoc("Phân tích cấu trúc", 30)
+    pt = el_doc_docx.phan_tich_docx(b, goi["maDuAn"], goi.get("cauHinh", {}).get("tenTep", ""))
+    if md5 and md5 != pt["md5Goc"]:
+        phien.canh_bao(f"MD5 xưởng tính ({pt['md5Goc']}) khác Apps Script ({md5}) – dùng giá trị của xưởng.")
+    for c in pt["canhBao"][:10]:
+        phien.nhat_ky("cảnh báo phân tích", c["noiDung"])
+    kho.ghi_json(goi["dich"]["phanTich"], pt)
+    tk = pt["thongKe"]
+    return (f"{tk['soDoan']} đoạn, {tk['soBang']} bảng, {tk['soHinh']} hình, {tk['soCongThuc']} công thức; "
+            f"{len(pt['canhBao'])} cảnh báo."), {"phanTich": goi["dich"]["phanTich"]}
+
+
+def viec_nang_cap(goi, kho, phien, dong_ho):
+    import el_nang_cap
+    pt = _json(kho, goi, "phanTich")
+    che_do = (goi.get("thamSo") or {}).get("cheDo", "co_kiem_soat")
+    try:
+        dx = el_nang_cap.nang_cap(pt, che_do, phien, dong_ho, phien.kq.get("tienDo"))
+    except HetHanMuc:
+        raise
+    dx["tenTep"] = pt.get("tenTep", "")
+    kho.ghi_json(goi["dich"]["deXuat"], dx)
+    phien.kq["tienDo"] = {}
+    phien.kq["model"] = dx.get("model", "")
+    tk = dx["thongKe"]
+    return (f"{tk['tong']} đề xuất ({', '.join(f'{k}: {v}' for k, v in tk['theoLoai'].items())}); "
+            f"{tk['canXacMinh']} cần xác minh."), {"deXuat": goi["dich"]["deXuat"]}
+
+
+def viec_ap_dung(goi, kho, phien, dong_ho):
+    import el_ap_dung
+    pt = _json(kho, goi, "phanTich")
+    dx = _json(kho, goi, "deXuat")
+    b = kho.doc(goi["vao"]["docxGoc"])
+    loi = el_ap_dung.kiem_md5(b, pt)
+    if loi:
+        raise ValueError(loi)
+    cho = [t["id"] for t in dx.get("thayDoi", []) if t.get("trangThai") == "cho"]
+    if cho:
+        phien.canh_bao(f"{len(cho)} thay đổi chưa duyệt sẽ KHÔNG được áp dụng: {', '.join(cho[:15])}")
+    ts = goi.get("thamSo") or {}
+    phien.buoc("Dựng DOCX nâng cấp", 30)
+    sach, bo_qua = el_ap_dung.dung_docx(b, dx, danh_dau=False, phu_luc=ts.get("phuLuc", True))
+    for x in bo_qua:
+        phien.canh_bao(x)
+    kho.ghi(goi["dich"]["docxNangCap"], sach, MIME_DOCX)
+    tep = {"docxNangCap": goi["dich"]["docxNangCap"]}
+    if goi["dich"].get("docxDanhDau"):
+        phien.buoc("Dựng bản đánh dấu thay đổi", 55)
+        dd, _ = el_ap_dung.dung_docx(b, dx, danh_dau=True, phu_luc=False)
+        kho.ghi(goi["dich"]["docxDanhDau"], dd, MIME_DOCX)
+        tep["docxDanhDau"] = goi["dich"]["docxDanhDau"]
+    phien.buoc("Dữ liệu giáo án đã duyệt", 80)
+    ga = el_ap_dung.giao_an_da_duyet(pt, dx, ts.get("nguoiDuyet"), ts.get("phienBanGiaoAn", "v1"))
+    kho.ghi_json(goi["dich"]["giaoAnDuyet"], ga)
+    tep["giaoAnDuyet"] = goi["dich"]["giaoAnDuyet"]
+    n = len(ga["thayDoiDaAp"])
+    return f"Đã áp dụng {n} thay đổi; {len(ga['conCanXacMinh'])} thay đổi còn cờ cần xác minh.", tep
+
+
+def viec_storyboard(goi, kho, phien, dong_ho):
+    import el_storyboard
+    ga = _json(kho, goi, "giaoAnDuyet")
+    sb = el_storyboard.tao_storyboard(ga, goi.get("thamSo") or {}, phien)
+    sb["phienBan"] = 1
+    kho.ghi_json(goi["dich"]["storyboard"], sb)
+    phien.kq["model"] = sb.get("model", "")
+    for x in sb.get("loiConLai", [])[:10]:
+        phien.canh_bao(f"[{x['manHinh']}] {x['noiDung']}")
+    co_tt = sum(1 for m in sb["manHinh"] if m.get("tuongTac"))
+    return (f"{len(sb['manHinh'])} màn hình, {co_tt} tương tác, {len(sb['mucTieu'])} mục tiêu; "
+            f"{len(sb.get('loiConLai', []))} lỗi còn lại cần sửa trong Studio."), {"storyboard": goi["dich"]["storyboard"]}
+
+
+def viec_kiem_dinh(goi, kho, phien, dong_ho):
+    import el_ai
+    import el_kiem_dinh
+    import el_storyboard
+    from el_xuat_ban import bam_storyboard
+    goc = _json(kho, goi, "storyboard")
+    sb = el_storyboard.chuan_hoa(copy.deepcopy(goc))
+    ga = kho.doc_json(goi["vao"]["giaoAnDuyet"]) if goi["vao"].get("giaoAnDuyet") else None
+    ts = goi.get("thamSo") or {}
+    phien.buoc("Kiểm tra tự động + đối chiếu độc lập", 20)
+    kd = el_kiem_dinh.kiem_dinh(sb, ga, el_ai.giai_doc_lap_groq, ts.get("nguongDiem", 85), phien)
+    dc = kd.get("doiChieuDocLap") or {}
+    if dc.get("model"):
+        phien.kq["model"] = dc["model"]
+    kd["maBam"] = bam_storyboard(goc)
+    kd["phienBanStoryboard"] = goc.get("phienBan")
+    kho.ghi_json(goi["dich"]["kiemDinh"], kd)
+    return (f"Điểm {kd['diem']['tong']}/100, {kd['soChan']} lỗi chặn – "
+            f"{'ĐẠT' if kd['datKiemDinh'] else 'CHƯA ĐẠT'}."), {"kiemDinh": goi["dich"]["kiemDinh"]}
+
+
+def viec_xuat_ban(goi, kho, phien, dong_ho):
+    import el_xuat_ban
+    sb = _json(kho, goi, "storyboard")
+    kd = _json(kho, goi, "kiemDinh")
+    ts = goi.get("thamSo") or {}
+    phien.buoc("Kiểm cổng xuất bản + thu học liệu", 20)
+    goi_zip, tt, loi = el_xuat_ban.xuat_ban(sb, kd, ts, kho.doc)
+    if loi:
+        raise ValueError("Không xuất bản: " + " | ".join(loi[:12]))
+    tep = {}
+    for d, z in goi_zip.items():
+        khoa = "html5Zip" if d == "html5" else "scormZip"
+        phien.buoc(f"Ghi gói {d}", 70)
+        kho.ghi(goi["dich"][khoa], z, MIME_ZIP)
+        tep[khoa] = goi["dich"][khoa]
+    phien.kq["phatHanh"] = tt
+    return (f"Bản phát hành {tt['maPhatHanh']}: {', '.join(f'{d} {n // 1024} KB' for d, n in tt['kichThuoc'].items())}."), tep
+
+
+VIEC = {"el_phan_tich": viec_phan_tich, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
+        "el_storyboard": viec_storyboard, "el_kiem_dinh": viec_kiem_dinh, "el_xuat_ban": viec_xuat_ban}
+
+
+def _mo_kho_chung(kho_tep):
+    """Mở Kho chung (gspread) để đọc model, ghi hạn mức, ghi nhịp. Chế độ cục bộ / lỗi -> None (việc chính vẫn chạy)."""
+    if kho_tep.cuc_bo or not os.environ.get("GOOGLE_CREDENTIALS"):
+        return None
+    try:
+        import json
+        import gspread
+        from google.oauth2 import service_account
+        cred = service_account.Credentials.from_service_account_info(
+            json.loads(os.environ["GOOGLE_CREDENTIALS"]), scopes=["https://www.googleapis.com/auth/spreadsheets"])
+        import doc_de as X
+        return gspread.authorize(cred).open_by_key(os.environ.get("SHEET_ID") or X.ID_KHO_CHUNG)
+    except Exception as e:  # noqa: BLE001 – Kho chung là phần phụ của việc E-learning
+        print(f"[cảnh báo] không mở được Kho chung ({type(e).__name__}: {str(e)[:100]}).", flush=True)
+        return None
+
+
+def ghi_nhip(kho, ok, ghi_chu):
+    """Như doc_de.ghi_nhip nhưng cho dòng TEN_AGENT của E-learning. Lỗi thì bỏ qua."""
+    if kho is None:
+        return
+    try:
+        from datetime import datetime
+        tab = kho.worksheet("Agent")
+        ten = tab.col_values(1)
+        luc = datetime.now(TZ).strftime("%d/%m/%Y %H:%M")
+        if TEN_AGENT in ten:
+            dong = ten.index(TEN_AGENT) + 1
+        else:
+            dong = len(ten) + 1
+            tab.update(range_name="A%d:D%d" % (dong, dong), values=[[TEN_AGENT, "Miễn phí", "", 26]], value_input_option="USER_ENTERED")
+        tab.update(range_name=("E%d" if ok else "F%d") % dong, values=[[luc]], value_input_option="USER_ENTERED")
+        tab.update(range_name="G%d" % dong, values=[[str(ghi_chu)[:300]]], value_input_option="RAW")
+    except Exception as e:  # noqa: BLE001
+        print(f"[cảnh báo] không ghi được nhịp chạy: {e}", flush=True)
+
+
+def chay(goi_id, kq_id, kho=None):
+    kho = kho or KhoTep()
+    goi = kho.doc_json(goi_id) or {}
+    phien = PhienEL(kho, kq_id, goi)
+    loi = kiem_goi_el(goi)
+    if loi:
+        phien.loi("Gói không hợp lệ: " + " | ".join(loi))
+        return 2
+    if os.environ.get("CFG_EL_BAT", "1").strip().lower() in ("0", "false", "tat", "tắt", "off"):
+        phien.loi("Agent E-learning đang TẮT (khoá EL_BAT ở tab CauHinhDong).")
+        return 0
+    if phien.da_xong_cung_khoa():
+        print("[bỏ qua] Việc này đã XONG với cùng khoaLap – không làm lại.", flush=True)
+        return 0
+    phien.buoc(f"Bắt đầu {goi['loai']}", 1, f"dự án {goi['maDuAn']}, lượt {phien.kq['luot']}")
+    kho_chung = _mo_kho_chung(kho)
+    ma_thoat, ok, ghi_chu = 1, False, ""
+    try:
+        if goi["loai"] in VIEC_CAN_AI:
+            import el_ai
+            el_ai.dat_ds_model(el_ai.ds_model(kho_chung))
+        tom_tat, tep = VIEC[goi["loai"]](goi, kho, phien, DongHo())
+        phien.xong(tom_tat, tep)
+        ma_thoat, ok, ghi_chu = 0, True, f"{goi['loai']} {goi['maDuAn']}: {tom_tat}"
+    except HetHanMuc as e:
+        phien.hoan(str(e), getattr(e, "hoan_den", None), getattr(e, "phut_cho", 60))
+        ma_thoat, ok, ghi_chu = 0, True, f"{goi['loai']} hoãn: {str(e)[:120]}"
+    except KhoaHong as e:
+        phien.loi(f"Khoá API hỏng: {e}")
+        ghi_chu = f"{goi['loai']} lỗi khoá"
+    except Exception as e:  # noqa: BLE001 – báo lỗi cuối cùng cho Apps Script, không để kẹt
+        td = phien.kq.get("tienDo") if isinstance(phien.kq.get("tienDo"), dict) else {}
+        if la_loi_tam(e) and td.get("loi_tam", 0) < LAN_THU_LAI_TOI_DA:
+            td["loi_tam"] = td.get("loi_tam", 0) + 1
+            phien.kq["tienDo"] = td
+            phien.hoan(f"Gemini quá tải tạm thời ({str(e)[:120]}) – thử lại lần {td['loi_tam']}/{LAN_THU_LAI_TOI_DA}",
+                       phut_cho=PHUT_CHO_LOI_TAM)
+            ma_thoat, ok, ghi_chu = 0, True, f"{goi['loai']} hoãn (lỗi tạm)"
+        else:
+            traceback.print_exc()
+            phien.loi(f"{type(e).__name__}: {e}")
+            for ma in (goi.get("dich") or {}).values():
+                if ma:
+                    kho.danh_dau_loi(ma, f"{goi['loai']} lỗi: {e}")
+            ghi_chu = f"{goi['loai']} lỗi: {str(e)[:150]}"
+    finally:
+        if kho_chung is not None:
+            try:
+                import quota_xuong as Q
+                Q.ghi_sheet(kho_chung)
+            except Exception as e:  # noqa: BLE001 – ghi hạn mức không làm hỏng việc chính
+                print(f"[cảnh báo] không ghi hạn mức: {e}", flush=True)
+        ghi_nhip(kho_chung, ok, ghi_chu)
+    return ma_thoat
+
+
+def main():
+    goi_id, kq_id = os.environ.get("GOI_ID", ""), os.environ.get("KQ_ID", "")
+    if not goi_id or not kq_id:
+        print("Thiếu GOI_ID/KQ_ID.", flush=True)
+        sys.exit(2)
+    sys.exit(chay(goi_id, kq_id))
+
+
+if __name__ == "__main__":
+    main()

@@ -77,6 +77,7 @@ CAU_HINH_VIEC = {
     "gan_mo_ta_anh": {"muc": 1, "loai": "yeu_cau", "phut": 60,  "toi_thieu": 5},
     "thu_drive":     {"muc": 1, "loai": "yeu_cau", "phut": 5,   "toi_thieu": 1},
     "bo_nao":        {"muc": 3, "loai": "yeu_cau", "phut": 15,  "toi_thieu": 3},    # [28/11] Bộ não AI (bo_nao.py)
+    "elearning":     {"muc": 3, "loai": "yeu_cau", "phut": 40,  "toi_thieu": 3},    # [18/12] Agent E-learning (elearning.py): nâng cấp giáo án, storyboard, kiểm định, xuất bản
     "kiem_thu":      {"muc": 3, "loai": "yeu_cau", "phut": 15,  "toi_thieu": 1, "ngoai": True},
 }
 CAU_HINH_MAC_DINH_LA = {"muc": 2, "loai": "dinh_ky", "phut": 30, "toi_thieu": 5, "lich": False}     # việc chưa khai báo
@@ -533,7 +534,7 @@ NHAN_HIEN_THI = {"doc_de": "Đọc đề", "duyet_cau": "Duyệt câu", "cuu_loa
                  "tao_de": "Tạo đề", "tao_kiem_tra_ma_tran_va_dac_ta": "Ma trận & đặc tả", "quet_anh_cron": "Quét bù hình ảnh", "gan_mo_ta_anh": "Gán mô tả ảnh",
                  "tai_tai_lieu": "Tải tài liệu", "chuyen_de": "Chuyên đề", "soan_giao_an": "Soạn giáo án", "kiem_thu": "Kiểm thử",
                  "xuat_de": "Xuất đề & dữ liệu", "chi_muc_trung": "Chỉ mục trùng", "canh_gac": "Canh gác", "de_cuong": "Đề cương",
-                 "thu_drive": "Thử Drive", "xuat_word": "Xuất Word", "pages_build_deployment": "pages_build_deployment"}
+                 "thu_drive": "Thử Drive", "xuat_word": "Xuất Word", "elearning": "E-learning", "pages_build_deployment": "pages_build_deployment"}
 
 
 def _gia_tri_cron(truong, thap, cao):
