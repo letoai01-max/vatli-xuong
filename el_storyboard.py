@@ -22,8 +22,8 @@ SO_VONG_SUA = 2
 LOAI_MAN_HINH = ("mo_dau", "muc_tieu", "tinh_huong", "khai_niem", "cong_thuc", "quy_trinh",
                  "thi_nghiem", "so_sanh", "vi_du", "cau_hoi", "mo_phong", "tong_ket", "danh_gia")
 LOAI_TUONG_TAC = ("mcq_mot", "mcq_nhieu", "dung_sai", "dien_so", "dien_khuyet", "noi_cap",
-                  "sap_xep", "phan_loai", "phan_nhanh", "mo_phong")
-KHONG_TINH_DIEM = ("phan_nhanh", "mo_phong")
+                  "sap_xep", "phan_loai", "phan_nhanh", "mo_phong", "phong_thi_nghiem")
+KHONG_TINH_DIEM = ("phan_nhanh", "mo_phong", "phong_thi_nghiem")
 LOAI_HOC_LIEU = ("anh", "so_do", "video", "am_thanh", "tep")
 SO_TU_TOI_DA = 120
 
@@ -85,7 +85,7 @@ def chuan_hoa(sb):
                            "phuDe": _chu(h.get("phuDe")),
                            "aiTao": bool(h.get("aiTao")), "cachTao": _chu(h.get("cachTao")),
                            "thoiLuong": int(h.get("thoiLuong") or 0) if str(h.get("thoiLuong") or "0").isdigit() else 0,
-                           "diemDung": _chuan_diem_dung(h.get("diemDung"))})
+                           "diemDung": _chuan_diem_dung(h.get("diemDung")), "maTN": _chu(h.get("maTN"))})
         tt = mh.get("tuongTac")
         ds.append({
             "id": ma, "stt": len(ds) + 1, "ten": _chu(mh.get("ten")) or _chu(mh.get("tieuDe")) or f"Màn {len(ds) + 1}",
@@ -101,8 +101,15 @@ def chuan_hoa(sb):
             "thoiLuongGiay": int(mh.get("thoiLuongGiay") or 60) if str(mh.get("thoiLuongGiay") or "60").isdigit() else 60,
             "nguon": [_chu(x) for x in _mang(mh.get("nguon"))], "ghiChu": _chu(mh.get("ghiChu")),
             "canXacMinh": bool(mh.get("canXacMinh")),
+            "lop": mh.get("lop") if mh.get("lop") in ("ai", "gv_sua", "gv_duyet") else "ai",   # [18/12/2026] lớp nội dung
+            "nguoiDuyet": _chu(mh.get("nguoiDuyet")), "lucDuyet": _chu(mh.get("lucDuyet")),
+            "nhom": "kiem_tra" if mh.get("nhom") == "kiem_tra" else "",          # [18/12/2026] v2.0 phần kiểm tra
+            "maCau": _chu(mh.get("maCau")), "mucDo": _chu(mh.get("mucDo")),
         })
     sb["manHinh"] = ds
+    kt = sb.get("kiemTra") if isinstance(sb.get("kiemTra"), dict) else {}
+    sb["kiemTra"] = {"bat": bool(kt.get("bat")) and any(m["nhom"] == "kiem_tra" for m in ds), "soMaDe": max(1, min(24, int(kt.get("soMaDe") or 4))),
+                     "xaoPhuongAn": kt.get("xaoPhuongAn") is not False, "thoiGianPhut": int(kt.get("thoiGianPhut") or 0)}
     return sb
 
 
@@ -162,7 +169,7 @@ def dap_an_dung(tt):
 def cham(tt, tra_loi):
     """Trả (dung: bool, ti_le: 0..1). Luật GIỐNG HỆT ELPlayer.cham trong player.js."""
     l = tt.get("loai")
-    if l in ("phan_nhanh", "mo_phong"):
+    if l in ("phan_nhanh", "mo_phong", "phong_thi_nghiem"):
         return True, 1.0
     if tra_loi is None:
         return False, 0.0
@@ -237,7 +244,7 @@ def kiem_tuong_tac(tt):
     l = tt.get("loai")
     if l not in LOAI_TUONG_TAC:
         return [f"Loại tương tác lạ '{l}'."]
-    if l not in ("mo_phong", "phan_nhanh", "dien_khuyet") and not _chu(tt.get("cauHoi")):
+    if l not in ("mo_phong", "phan_nhanh", "dien_khuyet", "phong_thi_nghiem") and not _chu(tt.get("cauHoi")):
         loi.append("Thiếu câu hỏi.")
     if l in ("mcq_mot", "mcq_nhieu"):
         pa = tt.get("phuongAn", [])
@@ -298,6 +305,9 @@ def kiem_tuong_tac(tt):
             loi.append("Mỗi lựa chọn cần phản hồi.")
     elif l == "mo_phong":
         loi += kiem_mo_phong(tt)
+    elif l == "phong_thi_nghiem":                 # [18/12/2026] v2.0 Virtual Lab
+        import el_lab
+        loi += el_lab.kiem_lab(tt)
     return loi
 
 
@@ -355,7 +365,7 @@ def kiem_storyboard(sb, giao_an=None):
             if x not in ma_mt:
                 cb.append({"manHinh": ma, "noiDung": f"Mục tiêu '{x}' không tồn tại."})
         if ma_kh is not None:
-            if not mh.get("nguon"):
+            if not mh.get("nguon") and mh.get("nhom") != "kiem_tra":    # câu kiểm tra lấy từ ngân hàng (có mã câu)
                 cb.append({"manHinh": ma, "noiDung": "Chưa truy vết về khối giáo án nguồn."})
             for x in mh.get("nguon", []):
                 if x not in ma_kh:

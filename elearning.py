@@ -22,14 +22,15 @@ Cuối lượt: quota_xuong.ghi_sheet(kho) + ghi nhịp dòng "Xưởng E-learni
 """
 import copy
 import os
+import time
 import sys
 import traceback
 
-from el_chung import (TZ, DongHo, HetHanMuc, KhoaHong, KhoTep, PhienEL, kiem_goi_el, la_loi_tam, MIME_DOCX, MIME_ZIP)
+from el_chung import (TZ, DaHuy, DongHo, HetHanMuc, KhoaHong, KhoTep, PhienEL, kiem_goi_el, la_loi_tam, MIME_DOCX, MIME_ZIP)
 
 TEN_AGENT = "Xưởng E-learning (Python)"
 LAN_THU_LAI_TOI_DA, PHUT_CHO_LOI_TAM = 3, 10          # cùng phan_tich_de.py
-VIEC_CAN_AI = ("el_nang_cap", "el_storyboard", "el_hoc_lieu", "el_giong_doc", "el_video")
+VIEC_CAN_AI = ("el_nang_cap", "el_storyboard", "el_hoc_lieu", "el_giong_doc", "el_video", "el_cau_hoi", "el_lab")
 
 
 def _json(kho, goi, khoa):
@@ -222,7 +223,33 @@ def viec_video(goi, kho, phien, dong_ho):
     return f"Dựng {n}/{len(kq)} video mô phỏng, {dd} điểm dừng câu hỏi" + (f"; {len(kq) - n} video lỗi." if n < len(kq) else "."), tep
 
 
-VIEC = {"el_phan_tich": viec_phan_tich, "el_hoc_lieu": viec_hoc_lieu, "el_giong_doc": viec_giong_doc, "el_video": viec_video, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
+def viec_cau_hoi(goi, kho, phien, dong_ho):
+    """[18/12/2026] v2.0 Assessment: AI soạn câu hỏi theo ma trận + giải độc lập -> tệp cauHoi (Apps Script nạp vào ngân hàng)."""
+    import el_cau_hoi
+    nguon = _json(kho, goi, "nguon")
+    kq = el_cau_hoi.tao_cau_hoi(nguon, goi.get("thamSo") or {}, phien)
+    if not kq["cauHoi"]:
+        raise ValueError("Không soạn được câu hợp lệ nào: " + "; ".join(phien.kq.get("canhBao", [])[:3]))
+    kho.ghi_json(goi["dich"]["cauHoi"], kq)
+    tk = kq["thongKe"]
+    return (f"{tk['hopLe']}/{tk['yeuCau']} câu hợp lệ ({tk['loai']} câu bị loại); giải độc lập khớp {tk['khop']}, lệch {tk['lech']}."), \
+        {"cauHoi": goi["dich"]["cauHoi"]}
+
+
+def viec_lab(goi, kho, phien, dong_ho):
+    """[18/12/2026] v2.0 Virtual Lab: AI thiết kế (hoặc mẫu) phòng thí nghiệm ảo, kiểm nghiêm mọi công thức."""
+    import el_lab
+    ts = goi.get("thamSo") or {}
+    kq = el_lab.tao_lab(ts.get("dsMan") or [], ts, phien)
+    kho.ghi_json(goi["dich"]["lab"], kq)
+    if not kq["ok"]:
+        return "Không tạo phòng thí nghiệm: " + kq.get("loi", ""), {"lab": goi["dich"]["lab"]}
+    tt = kq["man"]["tuongTac"]
+    return (f"Phòng thí nghiệm ảo sau màn {kq['sauMan'] or '(cuối)'}: {len(tt.get('thamSo', []))} tham số, "
+            f"{len(tt.get('doDac', []))} đại lượng đo."), {"lab": goi["dich"]["lab"]}
+
+
+VIEC = {"el_phan_tich": viec_phan_tich, "el_hoc_lieu": viec_hoc_lieu, "el_giong_doc": viec_giong_doc, "el_video": viec_video, "el_cau_hoi": viec_cau_hoi, "el_lab": viec_lab, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
         "el_storyboard": viec_storyboard, "el_kiem_dinh": viec_kiem_dinh, "el_xuat_ban": viec_xuat_ban}
 
 
@@ -263,6 +290,18 @@ def ghi_nhip(kho, ok, ghi_chu):
         print(f"[cảnh báo] không ghi được nhịp chạy: {e}", flush=True)
 
 
+def _su_dung(bat_dau):
+    """[18/12/2026] Lượng dùng của lượt: số lượt gọi AI, token, ảnh AI, kí tự đọc, giây video, thời gian chạy."""
+    try:
+        import el_ai
+        d = {k: v for k, v in el_ai.DO_LUONG.items() if k != "model"}
+        d["model"] = dict(el_ai.DO_LUONG.get("model") or {})
+    except ImportError:
+        d = {}
+    d["giayChay"] = round(time.time() - bat_dau)
+    return d
+
+
 def chay(goi_id, kq_id, kho=None):
     kho = kho or KhoTep()
     goi = kho.doc_json(goi_id) or {}
@@ -274,6 +313,9 @@ def chay(goi_id, kq_id, kho=None):
     if os.environ.get("CFG_EL_BAT", "1").strip().lower() in ("0", "false", "tat", "tắt", "off"):
         phien.loi("Agent E-learning đang TẮT (khoá EL_BAT ở tab CauHinhDong).")
         return 0
+    if phien.ket_qua_cu.get("trangThai") == "HUY":
+        print("[bỏ qua] Việc đã bị huỷ trước khi xưởng nhận.", flush=True)
+        return 0
     if phien.da_xong_cung_khoa():
         print("[bỏ qua] Việc này đã XONG với cùng khoaLap – không làm lại.", flush=True)
         return 0
@@ -284,9 +326,15 @@ def chay(goi_id, kq_id, kho=None):
         if goi["loai"] in VIEC_CAN_AI:
             import el_ai
             el_ai.dat_ds_model(el_ai.ds_model(kho_chung))
+        bat_dau = time.time()
         tom_tat, tep = VIEC[goi["loai"]](goi, kho, phien, DongHo())
+        phien.kiem_huy()
+        phien.kq["suDung"] = _su_dung(bat_dau)
         phien.xong(tom_tat, tep)
         ma_thoat, ok, ghi_chu = 0, True, f"{goi['loai']} {goi['maDuAn']}: {tom_tat}"
+    except DaHuy:
+        print("[huỷ] Giáo viên đã huỷ việc – dừng, không ghi kết quả.", flush=True)
+        ma_thoat, ok, ghi_chu = 0, True, f"{goi['loai']} đã huỷ"
     except HetHanMuc as e:
         phien.hoan(str(e), getattr(e, "hoan_den", None), getattr(e, "phut_cho", 60))
         ma_thoat, ok, ghi_chu = 0, True, f"{goi['loai']} hoãn: {str(e)[:120]}"

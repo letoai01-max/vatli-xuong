@@ -4,7 +4,7 @@ Chạy: python kiem_thu_elearning.py   (sai -> thoát mã 1 để Actions báo �
 Bao phủ bộ bài kiểm thử mục 13.1 của đề xuất:
   - DOCX có bảng, ảnh, công thức; giáo án thiếu đánh giá; thuật ngữ không nhất quán, đoạn trùng;
   - nâng cấp: chế độ, khối khoá, số liệu mới bị cờ xác minh; bản gốc không đổi; DOCX mở được;
-  - storyboard đủ 10 loại tương tác; bộ chấm Python == bộ chấm player.js (chạy bằng node nếu có);
+  - storyboard đủ loại tương tác; bộ chấm Python == bộ chấm player.js (chạy bằng node nếu có);
   - kiểm định chặn lỗi nghiêm trọng, lệch đáp án độc lập;
   - xuất HTML5 + SCORM 1.2 hợp lệ, không lộ khoá; storyboard sửa sau kiểm định bị chặn;
   - ngắt tác vụ rồi chạy lại: HOAN -> làm tiếp; XONG cùng khoaLap -> không tạo bản phát hành trùng.
@@ -29,6 +29,8 @@ import el_chung  # noqa: E402
 import el_doc_docx  # noqa: E402
 import el_giong_doc  # noqa: E402
 import el_video  # noqa: E402
+import el_cau_hoi  # noqa: E402
+import el_lab  # noqa: E402
 import el_hoc_lieu  # noqa: E402
 import el_xuat_ban as XB  # noqa: E402
 import el_kiem_dinh  # noqa: E402
@@ -148,7 +150,7 @@ def t_storyboard():
     loi, cb = el_storyboard.kiem_storyboard(sb)
     kiem(not loi, f"storyboard mẫu hợp lệ {loi}")
     loai = {m["tuongTac"]["loai"] for m in sb["manHinh"] if m.get("tuongTac")}
-    kiem(loai == set(el_storyboard.LOAI_TUONG_TAC), f"đủ 10 loại tương tác: {sorted(loai)}")
+    kiem(loai == set(el_storyboard.LOAI_TUONG_TAC) - {"phong_thi_nghiem"}, f"đủ loại tương tác (thí nghiệm ảo kiểm ở mục 13): {sorted(loai)}")
     for m in sb["manHinh"]:
         tt = m.get("tuongTac")
         if not tt or not tt["tinhDiem"]:
@@ -374,6 +376,16 @@ def t_dau_cuoi():
     ma, kq2 = viec("el_xuat_ban", {"storyboard": "sb.json", "kiemDinh": "kd.json"}, {"html5Zip": "h5.zip", "scormZip": "sc.zip"}, ts, khoa="ph1")
     kiem(kq2["luot"] == kq["luot"] and os.path.getmtime(os.path.join(d, "sc.zip")) == luc_truoc,
          "chạy lại cùng khoaLap không tạo bản phát hành trùng")
+    kiem(isinstance(kq.get("suDung"), dict) and "giayChay" in kq["suDung"] and "goiAI" in kq["suDung"], f"kết quả ghi lượng dùng AI: {kq.get('suDung')}")
+    tao("kq_huy.json", {"trangThai": "HUY"})
+    tao("goi_huy.json", {"phienBan": 2, "loai": "el_phan_tich", "ma": "H", "maDuAn": "DA1", "khoaLap": "h", "vao": {"docxGoc": "goc.docx"},
+                         "dich": {"phanTich": "pt.json"}})
+    kiem(elearning.chay("goi_huy.json", "kq_huy.json", kho) == 0 and kho.doc_json("kq_huy.json")["trangThai"] == "HUY", "việc đã huỷ: xưởng không làm, không ghi đè")
+    ph = el_chung.PhienEL(kho, "kq_huy.json", {"loai": "el_phan_tich"})
+    try:
+        ph.kiem_huy(); kiem(False, "đang chạy mà bị huỷ -> DaHuy")
+    except el_chung.DaHuy:
+        kiem(True, "đang chạy mà bị huỷ -> DaHuy")
     ma, kq = viec("el_ap_dung", {"docxGoc": "goc.docx"}, {"docxNangCap": "sach.docx"}, khoa="x")
     kiem(kq["trangThai"] == "LOI" and "phanTich" in kq["loi"] and "giaoAnDuyet" in kq["loi"], "gói thiếu trường -> báo mọi lỗi cùng lúc")
     el_ai.giai_doc_lap_groq = el_ai_groq
@@ -601,6 +613,72 @@ def t_video():
     kiem(any("@mh3.v#1" in c["ma"] for c in nhan["ds"]) and tk["lech"] >= 1, "câu hỏi điểm dừng được giải độc lập; sai khoá -> lệch")
 
 
+def t_cau_hoi():
+    print("12. Ngân hàng câu hỏi (el_cau_hoi)")
+    tho = [{"mucDo": "NB", "mucTieuId": "mt1", "loai": "mcq_mot", "cauHoi": "Quỹ đạo vật ném ngang là", "giaiThich": "y ~ x^2",
+            "phuongAn": [{"noiDung": "đường thẳng", "dung": False}, {"noiDung": "parabol", "dung": True}, {"noiDung": "tròn", "dung": False}, {"noiDung": "elip", "dung": False}]},
+           {"mucDo": "VD", "mucTieuId": "mt2", "loai": "dien_so", "cauHoi": "h = 20 m, g = 10. Thời gian rơi (s)?", "dapAn": 2, "donVi": "s", "saiSo": 0.05,
+            "giaiThich": "t = sqrt(2h/g)"},
+           {"mucDo": "TH", "loai": "mcq_mot", "cauHoi": "Câu hỏng: hai đáp án đúng", "phuongAn": [{"noiDung": "a", "dung": True}, {"noiDung": "b", "dung": True}]},
+           {"mucDo": "TH", "loai": "dung_sai", "cauHoi": "Xét các nhận định", "menhDe": [{"noiDung": "vx không đổi", "dung": True}, {"noiDung": "ay = g", "dung": True},
+                                                                                     {"noiDung": "vy không đổi", "dung": False}, {"noiDung": "quỹ đạo thẳng", "dung": False}]},
+           {"mucDo": "NB", "loai": "keo_tha", "cauHoi": "dạng lạ"}]
+    goi = {}
+
+    def giai(ds):
+        goi["ds"] = ds
+        return {"q1": "B", "q2": "2.0", "q4": "a) Đ, b) Đ, c) Đ, d) S"}, "groq-gia"
+    phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
+    kq = el_cau_hoi.tao_cau_hoi({"khoi": [{"vb": "Ném ngang..."}], "mucTieu": [{"id": "mt1", "noiDung": "x"}]},
+                                {"maTran": {"NB": 2, "TH": 2, "VD": 1}, "tenBai": "Ném ngang"}, phien, cong_cu={"soan": lambda *a: tho, "giai": giai})
+    dc = {c["maTam"]: c["doiChieu"] for c in kq["cauHoi"]}
+    kiem(len(kq["cauHoi"]) == 3 and kq["thongKe"]["loai"] == 2, f"loại câu hỏng/dạng lạ, giữ 3 câu hợp lệ: {kq['thongKe']}")
+    kiem(dc == {"q1": "khop", "q2": "khop", "q4": "lech"} and "tuongTac" in kq["cauHoi"][0] and "dung" in json.dumps(kq["cauHoi"][0]),
+         "giải độc lập: khớp → khop, sai một ý → lech (giáo viên xem)")
+    kiem(all('"dung"' not in json.dumps(c) and '"dapAn"' not in json.dumps(c) for c in goi["ds"]) and kq["cauHoi"][1]["mucDo"] == "VD", "lời giải độc lập không thấy đáp án; giữ mức độ")
+    # player: xáo mã đề tất định
+    js = r"""
+var vm=require('vm'),fs=require('fs');var ctx={Math:Math,JSON:JSON,localStorage:{getItem:function(){return null},setItem:function(){}}};ctx.window=ctx;
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);var P=ctx.ELPlayer;
+var mh=[{id:'a'},{id:'k1',nhom:'kiem_tra',tuongTac:{loai:'mcq_mot',phuongAn:[{id:'p1'},{id:'p2'},{id:'p3'},{id:'p4'}]}},{id:'k2',nhom:'kiem_tra'},{id:'k3',nhom:'kiem_tra'},{id:'k4',nhom:'kiem_tra'}];
+var x=P.xaoTronKiemTra(mh,{soMaDe:4},'hs-1','B1'),y=P.xaoTronKiemTra(mh,{soMaDe:4},'hs-1','B1');var de={};
+for(var i=0;i<40;i++){de[P.xaoTronKiemTra(mh,{soMaDe:4},'hs-'+i,'B1').maDe]=1}
+console.log(JSON.stringify({ma:x.maDe,cung:JSON.stringify(x)===JSON.stringify(y),dau:x.mh[0].id,so:Object.keys(de).length,
+ ids:x.mh.slice(1).map(function(m){return m.id}).sort().join(','),goc:mh[1].tuongTac.phuongAn[0].id}));"""
+    import subprocess
+    out = json.loads(subprocess.run(["node", "-e", js, os.path.join(os.path.dirname(os.path.abspath(__file__)), "elearning_runtime", "player.js")], capture_output=True, text=True, check=True).stdout)
+    kiem(out["cung"] and out["dau"] == "a" and out["so"] == 4 and out["ids"] == "k1,k2,k3,k4" and out["goc"] == "p1",
+         f"mã đề tất định theo người học, 4 mã đề, chỉ xáo phần kiểm tra, không sửa bài gốc ({out['ma']})")
+
+
+def t_lab():
+    print("13. Phòng thí nghiệm ảo (el_lab)")
+    kiem(el_lab.kiem_lab(el_lab.MAU_NEM_NGANG) == [], "mẫu Ném ngang hợp lệ trên toàn miền tham số")
+    sai = json.loads(json.dumps(el_lab.MAU_NEM_NGANG))
+    sai["vat"][0]["tKetThuc"] = "sqrt((h-30)/g)"          # âm khi h < 30
+    kiem(any("thời gian kết thúc" in x for x in el_lab.kiem_lab(sai)), "bắt biểu thức chỉ đúng ở một phần miền tham số")
+    sai2 = json.loads(json.dumps(el_lab.MAU_NEM_NGANG)); sai2["doDac"][1]["bieuThuc"] = "v0*k"
+    kiem(any("chưa khai báo" in x for x in el_lab.kiem_lab(sai2)), "bắt kí hiệu chưa khai báo")
+    sai3 = json.loads(json.dumps(el_lab.MAU_NEM_NGANG)); sai3["nhiemVu"]["duDoan"]["luaChon"][0]["dung"] = True
+    kiem(any("đúng 1" in x for x in el_lab.kiem_lab(sai3)), "dự đoán phải đúng 1 lựa chọn đúng")
+    tt = el_storyboard._chuan_tuong_tac(el_lab.MAU_NEM_NGANG, "mh9")
+    kiem(el_storyboard.kiem_tuong_tac(tt) == [] and not tt["tinhDiem"] and el_storyboard.cham(tt, None) == (True, 1.0),
+         "storyboard nhận tương tác phong_thi_nghiem (không tính điểm)")
+    lan = {"n": 0}
+
+    def viet(ds, ten, gop_y=""):
+        lan["n"] += 1
+        tt2 = json.loads(json.dumps(el_lab.MAU_NEM_NGANG))
+        if lan["n"] == 1:
+            tt2["vat"][0]["x"] = "v0*t+("
+        return {"sauMan": "mh3", "ten": "TN", "tuongTac": tt2}
+    phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
+    kq = el_lab.tao_lab([{"manHinh": "mh3", "tieuDe": "x"}], {"tenBai": "Ném ngang"}, phien, cong_cu={"viet": viet})
+    kiem(kq["ok"] and lan["n"] == 2 and kq["sauMan"] == "mh3", "AI viết sai biểu thức → nhận lỗi, sửa lần 2")
+    kq = el_lab.tao_lab([], {"mau": "nem_ngang", "sauMan": "mh2"}, phien)
+    kiem(kq["ok"] and kq["man"]["tuongTac"]["loai"] == "phong_thi_nghiem", "dùng mẫu Ném ngang không cần AI")
+
+
 def main():
     b, pt = t_phan_tich()
     _, _, ga = t_nang_cap(b, pt)
@@ -613,6 +691,8 @@ def main():
     t_hoc_lieu()
     t_giong_doc()
     t_video()
+    t_cau_hoi()
+    t_lab()
     print()
     if LOI:
         print(f"✘ {len(LOI)} ca SAI:")

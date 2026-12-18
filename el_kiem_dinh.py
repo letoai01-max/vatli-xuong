@@ -125,6 +125,11 @@ def kiem_tra_tu_dong(sb, giao_an=None, hoan_toan=False):
                         m["id"])
             if h.get("url", "").startswith("https://") and h.get("loai") == "video":
                 bc.them("goi_y", "ky_thuat", "VIDEO_NGOAI", "Video nhúng từ ngoài cần Internet khi học.", m["id"])
+    chua_duyet = [m["id"] for m in mh_ds if m.get("lop", "ai") != "gv_duyet"]
+    if chua_duyet:                                   # [18/12/2026] lớp nội dung: còn màn AI Draft / chưa duyệt
+        bc.them("goi_y", "chinh_xac", "MAN_CHUA_DUYET",
+                f"{len(chua_duyet)}/{len(mh_ds)} màn chưa được giáo viên duyệt (AI Draft/đã sửa): {', '.join(chua_duyet[:8])}"
+                + ("…" if len(chua_duyet) > 8 else ""))
     bc.them("goi_y", "ky_thuat", "THU_LMS", "Cần thử import, tiến độ, điểm và học tiếp (resume) trên LMS đích.")
     return bc
 

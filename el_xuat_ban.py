@@ -262,6 +262,10 @@ def xuat_ban(sb, kd, tham_so, doc_tep):
         return {}, {}, loi_hl
     _thay_url(bai, anh_xa)
     bai["phatHanh"] = {"ma": ma_ph, "luc": bay_gio_iso(), "diemKiemDinh": kd.get("diem", {}).get("tong")}
+    ht = tham_so.get("hocTap") or {}                 # [18/12/2026] v2.0: cổng học tập (AI Tutor + thu sự kiện)
+    if ht.get("url") and re.match(r"^https://script\.google(usercontent)?\.com/", str(ht["url"])) and len(str(ht.get("khoa") or "")) >= 16:
+        bai["hocTap"] = {"url": ht["url"], "khoa": str(ht["khoa"]), "tutor": bool(ht.get("tutor")), "thuThap": bool(ht.get("thuThap")),
+                         "hoiTen": bool(ht.get("hoiTen"))}
     goi, loi_goi = {}, []
     for d in tham_so.get("dinhDang", []):
         che_do = "scorm12" if d == "scorm12" else "local"

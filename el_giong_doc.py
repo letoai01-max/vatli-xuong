@@ -116,7 +116,13 @@ def tao_giong_doc(ds, ts, phien, dong_ho=None, cong_cu=None):
             continue
         phien.buoc(f"Đọc lời giảng {j + 1}/{len(ds)} ({m['manHinh']})", 40 + 58 * j // max(1, len(ds)))
         try:
-            b = cc["doc"](lam_sach(r["loiGiang"]), giong, toc_do)
+            chu = lam_sach(r["loiGiang"])
+            b = cc["doc"](chu, giong, toc_do)
+            try:
+                import el_ai
+                el_ai.ghi_luong(kyTuTTS=len(chu))
+            except ImportError:
+                pass
             r.update(ok=True, du_lieu=b, thoiLuong=round(len(b) / BYTE_MOI_GIAY))
         except Exception as e:  # noqa: BLE001 – một màn lỗi không dừng cả bài
             r["loi"] = str(e)[:200]

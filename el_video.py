@@ -245,6 +245,11 @@ def _mot_video(muc, cc, phien, thu):
         khop, gop_y = cc["kiem"](muc, ghep_khung(khung))
         phien.nhat_ky("video " + muc["manHinh"], f"lần {lan + 1}: {kb['thoiLuong']:.0f} s, {len(kb['diemDung'])} điểm dừng"
                       + (" → KHỚP" if khop else " → chưa khớp: " + gop_y))
+        try:
+            import el_ai
+            el_ai.ghi_luong(giayVideo=round(kb["thoiLuong"] + 1))
+        except ImportError:
+            pass
         if khop:
             with open(duong, "rb") as f:
                 return {"du_lieu": f.read(), "thoiLuong": round(kb["thoiLuong"] + 1), "diemDung": kb["diemDung"],

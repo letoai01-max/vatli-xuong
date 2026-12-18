@@ -40,6 +40,8 @@ LOAI_VIEC = (
     "el_nang_cap",    # cấu trúc -> danh sách thay đổi đề xuất + báo cáo
     "el_ap_dung",     # quyết định duyệt -> DOCX nâng cấp + dữ liệu giáo án đã duyệt
     "el_storyboard",  # giáo án đã duyệt -> storyboard theo màn hình
+    "el_lab",         # [18/12/2026] v2.0: phòng thí nghiệm ảo (AI thiết kế hoặc mẫu)
+    "el_cau_hoi",     # [18/12/2026] v2.0: AI soạn câu hỏi cho ngân hàng (có giải độc lập)
     "el_video",       # [18/12/2026] video mô phỏng (dựng bằng code) có điểm dừng câu hỏi
     "el_giong_doc",   # [18/12/2026] lời giảng: AI viết kịch bản nói + đọc thành MP3 cho từng màn
     "el_hoc_lieu",    # [18/12/2026] học liệu ảnh/sơ đồ còn thiếu tệp -> PNG (vẽ bằng code / ảnh tự do / ảnh AI)
@@ -56,6 +58,8 @@ YEU_CAU_VAO = {
     "el_hoc_lieu": ("storyboard",),
     "el_giong_doc": ("storyboard",),
     "el_video": ("storyboard",),
+    "el_cau_hoi": ("nguon",),
+    "el_lab": ("storyboard",),
     "el_kiem_dinh": ("storyboard",),
     "el_xuat_ban": ("storyboard", "kiemDinh"),
 }
@@ -65,6 +69,8 @@ YEU_CAU_DICH = {
     "el_ap_dung": ("docxNangCap", "giaoAnDuyet"),
     "el_storyboard": ("storyboard",),
     "el_video": (),      # tuỳ danh sách
+    "el_cau_hoi": ("cauHoi",),
+    "el_lab": ("lab",),
     "el_giong_doc": (),  # tuỳ danh sách: thamSo.ds[i].khoa -> dich[khoa]
     "el_hoc_lieu": (),   # tuỳ danh sách: thamSo.ds[i].khoa -> dich[khoa]
     "el_kiem_dinh": ("kiemDinh",),
@@ -108,6 +114,10 @@ def la_loi_tam(e):
     """Cùng luật phan_tich_de.la_loi_tam: lỗi quá tải/mạng tạm thời của Gemini, không phải lỗi dữ liệu."""
     t = (type(e).__name__ + " " + str(e)).lower()
     return any(k in t for k in _DAU_LOI_TAM)
+
+
+class DaHuy(RuntimeError):
+    """[18/12/2026] Giáo viên đã huỷ việc (Apps Script ghi trangThai HUY vào tệp kết quả) – dừng, không ghi đè."""
 
 
 class KhoaHong(RuntimeError):
@@ -333,12 +343,25 @@ class PhienEL:
             self.kq["canhBao"].append(noi_dung)
         self.nhat_ky("cảnh báo", noi_dung)
 
+    def kiem_huy(self):
+        """Đọc tệp kết quả: Apps Script đã ghi HUY -> ném DaHuy (dừng sạch, không ghi đè)."""
+        if not self.kq_id:
+            return
+        try:
+            hien = self.kho.doc_json(self.kq_id, {}) or {}
+        except (OSError, ValueError):
+            return
+        if hien.get("trangThai") == "HUY":
+            raise DaHuy("Giáo viên đã huỷ việc.")
+
     def ghi(self, ep=False):
         if not self.kq_id:
             return
         now = time.time()
         if not ep and now - self._lan_ghi < self.GIAN_CACH:
             return
+        if not ep:
+            self.kiem_huy()
         self.kq["luc"] = bay_gio_iso()
         try:
             self.kho.ghi_json(self.kq_id, self.kq)

@@ -48,6 +48,20 @@ def ds_model(kho=None):
 
 _DS_MODEL = []
 
+# [18/12/2026] Đồng hồ đo lượng dùng AI của lượt chạy (nền tảng: mỗi AI Job ghi chi phí). elearning.py đọc DO_LUONG cuối lượt.
+DO_LUONG = {"goiAI": 0, "tokenVao": 0, "tokenRa": 0, "anhAI": 0, "kyTuTTS": 0, "giayVideo": 0, "model": {}}
+
+
+def ghi_luong(**kw):
+    for k, v in kw.items():
+        DO_LUONG[k] = DO_LUONG.get(k, 0) + (v or 0)
+
+
+def _ghi_usage(data, model):
+    u = (data or {}).get("usageMetadata") or {}
+    ghi_luong(goiAI=1, tokenVao=int(u.get("promptTokenCount") or 0), tokenRa=int(u.get("candidatesTokenCount") or 0))
+    DO_LUONG["model"][model] = DO_LUONG["model"].get(model, 0) + 1
+
 
 def dat_ds_model(ds):
     _DS_MODEL[:] = list(ds or [])
@@ -86,6 +100,7 @@ def goi_ai_parts_json(parts, he_thong="", nhiet_do=0.3, phien=None, max_tokens=6
         raise HetHanMuc(f"Hết hạn mức Gemini: {str(e)[:200]}", phut_cho=PHUT_HOAN_HET_HAN_MUC) from e
     except X.KhoaHong as e:
         raise KhoaHong(str(e)[:300]) from e
+    _ghi_usage(data, model)
     cand = (data.get("candidates") or [None])[0]
     if not cand:
         raise RuntimeError("Gemini không trả kết quả: " + json.dumps(data, ensure_ascii=False)[:200])
@@ -122,9 +137,11 @@ def tao_anh_ai(mo_ta):
     payload = {"contents": [{"role": "user", "parts": [{"text": loi_nhac}]}],
                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
     try:
-        data, _ = X.goi_gemini(payload, MODEL_TAO_ANH)
+        data, m = X.goi_gemini(payload, MODEL_TAO_ANH)
     except X.HetHanMuc as e:
         raise HetHanMuc(f"Hết hạn mức model tạo ảnh: {str(e)[:160]}") from e
+    _ghi_usage(data, m)
+    ghi_luong(anhAI=1)
     for pt in (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or []:
         d = pt.get("inlineData") or pt.get("inline_data")
         if d and d.get("data"):
