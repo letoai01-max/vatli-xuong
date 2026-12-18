@@ -1,9 +1,10 @@
 # .github/workflows/elearning.yml – XƯỞNG E-LEARNING (Agent 10_Elearning trên Apps Script gửi workflow_dispatch)
-# Mỗi lượt làm MỘT gói việc: el_phan_tich | el_nang_cap | el_ap_dung | el_storyboard | el_kiem_dinh | el_xuat_ban.
+# Mỗi lượt làm MỘT gói việc: el_phan_tich | el_nang_cap | el_ap_dung | el_storyboard | el_hoc_lieu | el_video | el_giong_doc
+#   | el_kiem_dinh | el_xuat_ban.
 # Chạy qua trung_tam.py (nạp CauHinhDong, điều phối phút quota_phut: việc "elearning", yeu_cau, mức 3, trần 40 phút).
 # Khối env chép từ soan_giao_an.yml để dùng đủ khoá Gemini/OpenRouter/Groq và đẩy số liệu sang Meta.
 # Có cấp khoá trả phí (GEMINI_API_KEY_TRA_PHI, trần TOI_DA_LUOT_TRA_PHI của doc_de) vì giáo viên đang chờ kết quả; bỏ dòng đó nếu chỉ muốn khoá miễn phí.
-# [18/12/2026] Tạo mới.
+# [18/12/2026] Tạo mới. [18/12/2026] Cài ffmpeg cho el_video.
 name: elearning
 on:
   workflow_dispatch:
@@ -35,6 +36,9 @@ jobs:
           cache: pip
       - name: Cài thư viện
         run: pip install -q -r requirements.txt
+      # [18/12/2026] ffmpeg cho việc el_video (dựng video mô phỏng) – như video.yml
+      - name: Cài ffmpeg
+        run: sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: Chạy việc E-learning
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
