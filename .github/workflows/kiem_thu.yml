@@ -77,3 +77,6 @@ jobs:
 
       - name: Kiểm thử câu mẫu hoá (hộp cát, biến thể đổi số liệu)
         run: python kiem_thu_cau_mau.py
+
+      - name: Kiểm thử Agent E-learning (đọc DOCX, nâng cấp, storyboard, kiểm định, xuất HTML5/SCORM)
+        run: python kiem_thu_elearning.py

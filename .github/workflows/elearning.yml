@@ -1,0 +1,96 @@
+# .github/workflows/elearning.yml – XƯỞNG E-LEARNING (Agent 10_Elearning trên Apps Script gửi workflow_dispatch)
+# Mỗi lượt làm MỘT gói việc: el_phan_tich | el_nang_cap | el_ap_dung | el_storyboard | el_kiem_dinh | el_xuat_ban.
+# Chạy qua trung_tam.py (nạp CauHinhDong, điều phối phút quota_phut: việc "elearning", yeu_cau, mức 3, trần 40 phút).
+# Khối env chép từ soan_giao_an.yml để dùng đủ khoá Gemini/OpenRouter/Groq và đẩy số liệu sang Meta.
+# Có cấp khoá trả phí (GEMINI_API_KEY_TRA_PHI, trần TOI_DA_LUOT_TRA_PHI của doc_de) vì giáo viên đang chờ kết quả; bỏ dòng đó nếu chỉ muốn khoá miễn phí.
+# [18/12/2026] Tạo mới.
+name: elearning
+on:
+  workflow_dispatch:
+    inputs:
+      ma:
+        description: "Mã việc (dự án + loại + lượt) – Apps Script truyền"
+        required: true
+      goi:
+        description: "File ID gói việc goi_<mã>.json"
+        required: true
+      ket_qua:
+        description: "File ID kết quả ket_qua_<mã>.json"
+        required: true
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: elearning-${{ inputs.ma }}
+  cancel-in-progress: false
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cài thư viện
+        run: pip install -q -r requirements.txt
+      - name: Chạy việc E-learning
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+          GOI_ID: ${{ inputs.goi }}
+          KQ_ID: ${{ inputs.ket_qua }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_TRA_PHI: ${{ secrets.GEMINI_API_KEY_TRA_PHI }}
+          # [01/12/2026] Đẩy số liệu gọi Gemini/Groq sang Meta (không đặt thì xưởng chạy như cũ)
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          # [30/11/2026] Nạp thêm khoá Gemini còn lại và khoá OpenRouter (tên biến trùng tên secret trên GitHub)
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # [30/11/2026] Nạp thêm các khoá Groq còn lại (tên biến trùng tên secret trên GitHub)
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
+          GROQ_API_KEY_HAPHUONG8888888: ${{ secrets.GROQ_API_KEY_HAPHUONG8888888 }}
+          GROQ_API_KEY_HAPHUONG888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG888888888 }}
+          GROQ_API_KEY_HAPHUONG88888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG88888888888 }}
+        run: python trung_tam.py elearning.py
+      - name: Báo Telegram khi lỗi
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MA_VIEC: ${{ inputs.ma }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "text=⚠ Xưởng E-learning lỗi – việc ${MA_VIEC}. ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" > /dev/null || true
+          fi
