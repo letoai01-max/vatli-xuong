@@ -642,6 +642,15 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa=""):
     m = 0
     while m < len(ds_model) and m < 6:
         model = ds_model[m]
+        # [19/12/2026] (khoá, model) đã báo 429 THEO NGÀY trong lượt chạy này: bỏ qua luôn, không gửi lại
+        # (trước đây mỗi lần gọi đều thử lại model đã hết lượt ngày → hàng chục lượt 429 vô ích trong tab Xuong_TrucTiep).
+        with _KHOA:
+            da_het = (ten_khoa, model) in TRANG_THAI_KHOA.setdefault("model_het", set())
+        if da_het:
+            ds_loi.append("%s: đã hết lượt ngày (bỏ qua trong lượt chạy này)" % model)
+            thay_ngay = True
+            m += 1
+            continue
         payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0} if model.startswith("gemini-2.") else {"thinkingLevel": "low"}
         lan = 0
         while lan < 3:
@@ -669,6 +678,9 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa=""):
             else:
                 het_ngay, giay = phan_tich_429(r)
                 thay_ngay = thay_ngay or het_ngay
+                if het_ngay:
+                    with _KHOA:
+                        TRANG_THAI_KHOA.setdefault("model_het", set()).add((ten_khoa, model))
                 if not het_ngay and 0 < giay <= 90 and lan < 2:
                     print("⏳ %s chạm giới hạn theo phút, chờ %.0fs rồi thử lại." % (ten_khoa or model, giay), flush=True)
                     time.sleep(giay + 2); lan += 1

@@ -32,7 +32,7 @@ def chay(ten, kich_ban, khoa, models=("m1", "m2")):
     for k in list(os.environ):
         if k.startswith("GEMINI_API_KEY"): del os.environ[k]
     os.environ.update(khoa)
-    X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False})
+    X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False, "model_het": set()})   # [19/12] mỗi kịch bản là một lượt chạy mới
     goi = []
     def post(url, headers=None, data=None, timeout=0):
         goi.append((url.split("/models/")[1].split(":")[0], headers["x-goog-api-key"]))
@@ -127,7 +127,7 @@ kq, loi, goi = chay("14. 429 theo PHÚT mãi không hết → HetHanMuc.theo_nga
 assert isinstance(loi, X.HetHanMuc) and loi.theo_ngay is False, (repr(loi), getattr(loi, "theo_ngay", None))
 
 print("\n== 15. chạm trần chi phí khoá trả phí → HetHanMuc.theo_ngay=True (chạy lại ngay chỉ tốn thêm tiền)")
-X.TRANG_THAI_KHOA.update({"tra_phi": True, "da_dung_tra_phi": X.TOI_DA_LUOT_TRA_PHI, "het": {"GEMINI_API_KEY"}, "hong": set(), "ngay": True})
+X.TRANG_THAI_KHOA.update({"tra_phi": True, "da_dung_tra_phi": X.TOI_DA_LUOT_TRA_PHI, "het": {"GEMINI_API_KEY"}, "hong": set(), "ngay": True, "model_het": set()})
 os.environ["GEMINI_API_KEY"] = "K1"; os.environ["GEMINI_API_KEY_TRA_PHI"] = "KP"
 try:
     DC.goi_gemini("he", "nguoi", False, ["m1"]); raise SystemExit("phải ném HetHanMuc khi chạm trần trả phí")
@@ -144,7 +144,7 @@ def chay_or(ten, payload, tep="tao_de", loai_tru=None, tra_loi=None):
         if k.startswith(("GEMINI_API_KEY", "OPENROUTER")): del os.environ[k]
     os.environ.update({"GEMINI_API_KEY": "K1", "OPENROUTER1": "sk-or-v1-thu"})
     if loai_tru is not None: os.environ["OPENROUTER_LOAI_TRU"] = loai_tru
-    X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False})
+    X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False, "model_het": set()})   # [19/12] mỗi kịch bản là một lượt chạy mới
     gui = []
     def post(url, headers=None, data=None, timeout=0):
         if "openrouter.ai" in url:
