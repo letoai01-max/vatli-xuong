@@ -66,7 +66,8 @@ def chuan_hoa(sb):
                            "loai": h.get("loai") if h.get("loai") in LOAI_HOC_LIEU else "anh",
                            "moTa": _chu(h.get("moTa")), "url": _chu(h.get("url")), "alt": _chu(h.get("alt")),
                            "nguon": _chu(h.get("nguon")), "banQuyen": _chu(h.get("banQuyen")),
-                           "phuDe": _chu(h.get("phuDe"))})
+                           "phuDe": _chu(h.get("phuDe")),
+                           "aiTao": bool(h.get("aiTao")), "cachTao": _chu(h.get("cachTao"))})
         tt = mh.get("tuongTac")
         ds.append({
             "id": ma, "stt": len(ds) + 1, "ten": _chu(mh.get("ten")) or _chu(mh.get("tieuDe")) or f"Màn {len(ds) + 1}",

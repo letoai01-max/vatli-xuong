@@ -4,7 +4,7 @@ Luồng:
   1. Đọc gói (GOI_ID) và kết quả (KQ_ID) theo giao thức v2; kiem_goi_el() báo mọi lỗi cùng lúc.
   2. Idempotency: kết quả cũ XONG cùng khoaLap -> không làm lại (ngắt rồi chạy lại không tạo
      bản phát hành trùng).
-  3. Rẽ nhánh theo loai: el_phan_tich | el_nang_cap | el_ap_dung | el_storyboard | el_kiem_dinh | el_xuat_ban.
+  3. Rẽ nhánh theo loai: el_phan_tich | el_nang_cap | el_ap_dung | el_storyboard | el_hoc_lieu | el_kiem_dinh | el_xuat_ban.
   4. Hết hạn mức -> HOAN (kèm tienDo để lượt sau làm tiếp). Lỗi khác -> LOI và đánh dấu "(LỖI) "
      lên các tệp đích để giáo viên thấy.
 
@@ -16,6 +16,7 @@ hết ngân sách phút thì trung_tam ghi ket_qua = LOI, Apps Script báo "Th�
 Cuối lượt: quota_xuong.ghi_sheet(kho) + ghi nhịp dòng "Xưởng E-learning (Python)" ở tab Agent (như doc_de.ghi_nhip).
 [18/12/2026] Tạo mới. [18/12/2026] Đối chiếu repo thật: model từ tab CauHinh, HOAN 60 phút / lỗi tạm 10 phút × 3 lần
   (như phan_tich_de.py), ghi Quota_SuDung và nhịp Agent.
+[18/12/2026] Thêm el_hoc_lieu: máy tạo sơ đồ / ảnh minh hoạ còn thiếu (el_hoc_lieu.py).
 """
 import copy
 import os
@@ -26,7 +27,7 @@ from el_chung import (TZ, DongHo, HetHanMuc, KhoaHong, KhoTep, PhienEL, kiem_goi
 
 TEN_AGENT = "Xưởng E-learning (Python)"
 LAN_THU_LAI_TOI_DA, PHUT_CHO_LOI_TAM = 3, 10          # cùng phan_tich_de.py
-VIEC_CAN_AI = ("el_nang_cap", "el_storyboard")
+VIEC_CAN_AI = ("el_nang_cap", "el_storyboard", "el_hoc_lieu")
 
 
 def _json(kho, goi, khoa):
@@ -128,7 +129,8 @@ def viec_kiem_dinh(goi, kho, phien, dong_ho):
     ga = kho.doc_json(goi["vao"]["giaoAnDuyet"]) if goi["vao"].get("giaoAnDuyet") else None
     ts = goi.get("thamSo") or {}
     phien.buoc("Kiểm tra tự động + đối chiếu độc lập", 20)
-    kd = el_kiem_dinh.kiem_dinh(sb, ga, el_ai.giai_doc_lap_groq, ts.get("nguongDiem", 85), phien)
+    kd = el_kiem_dinh.kiem_dinh(sb, ga, el_ai.giai_doc_lap_groq, ts.get("nguongDiem", 85), phien, bool(ts.get("hoanToan")))
+    kd["hoanToan"] = bool(ts.get("hoanToan"))
     dc = kd.get("doiChieuDocLap") or {}
     if dc.get("model"):
         phien.kq["model"] = dc["model"]
@@ -158,7 +160,30 @@ def viec_xuat_ban(goi, kho, phien, dong_ho):
     return (f"Bản phát hành {tt['maPhatHanh']}: {', '.join(f'{d} {n // 1024} KB' for d, n in tt['kichThuoc'].items())}."), tep
 
 
-VIEC = {"el_phan_tich": viec_phan_tich, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
+def viec_hoc_lieu(goi, kho, phien, dong_ho):
+    """[18/12/2026] Máy vẽ sơ đồ / tìm–tạo ảnh cho học liệu còn thiếu tệp; ghi vào tệp PNG Apps Script dựng sẵn."""
+    import el_hoc_lieu
+    ts = goi.get("thamSo") or {}
+    ds = [dict(m, tenBai=ts.get("tenBai", "")) for m in ts.get("ds") or []]
+    kq = el_hoc_lieu.tao_hoc_lieu(ds, phien, dong_ho)
+    tep = {}
+    for r in kq:
+        du_lieu = r.pop("du_lieu", None)
+        if r["ok"] and du_lieu:
+            kho.ghi(goi["dich"][r["khoa"]], du_lieu, "image/png")
+            tep[r["khoa"]] = goi["dich"][r["khoa"]]
+    phien.kq["hocLieu"] = kq
+    n = sum(1 for r in kq if r["ok"])
+    cach = {}
+    for r in kq:
+        if r["ok"]:
+            cach[r["cach"]] = cach.get(r["cach"], 0) + 1
+    ten = {"ve_code": "vẽ bằng code", "web": "ảnh giấy phép tự do", "ai_anh": "ảnh AI tạo"}
+    return (f"Tạo được {n}/{len(kq)} học liệu" + (" (" + ", ".join(f"{v} {ten.get(k, k)}" for k, v in cach.items()) + ")" if cach else "")
+            + (f"; {len(kq) - n} học liệu để thầy/cô tự đưa vào." if n < len(kq) else ".")), tep
+
+
+VIEC = {"el_phan_tich": viec_phan_tich, "el_hoc_lieu": viec_hoc_lieu, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
         "el_storyboard": viec_storyboard, "el_kiem_dinh": viec_kiem_dinh, "el_xuat_ban": viec_xuat_ban}
 
 

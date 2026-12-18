@@ -27,6 +27,7 @@ import el_ap_dung  # noqa: E402
 import el_bieu_thuc as BT  # noqa: E402
 import el_chung  # noqa: E402
 import el_doc_docx  # noqa: E402
+import el_hoc_lieu  # noqa: E402
 import el_kiem_dinh  # noqa: E402
 import el_mau  # noqa: E402
 import el_nang_cap  # noqa: E402
@@ -392,6 +393,111 @@ def t_ai_thuan():
         "kiểm gói xuất bản: thiếu đích + chưa xác nhận")
 
 
+def t_hoc_lieu():
+    print("9. Máy tạo học liệu (el_hoc_lieu)")
+    SPEC = {"khung": [0, 16, 0, 9], "alt": "Sơ đồ ném ngang", "doiTuong": [
+        {"kieu": "truc", "x": 2, "y": 7, "huong_y": "xuong"},
+        {"kieu": "duong_cong", "ham": "7 - 0.06*(x-2)^2", "tu_x": 2, "den_x": 15, "dung_tai_y": 1, "mau": "xanh", "chieu": True},
+        {"kieu": "mui_ten", "tu": [2, 7], "den": [4, 7], "nhan": "$\\vec{v}_0$"}, {"kieu": "mat_phang", "tu": [0.5, 1], "den": [15, 1]},
+        {"kieu": "kieu_la"}]}
+    nhat = {"lap": 0, "kiem": 0}
+
+    def lap(muc, gop_y=""):
+        nhat["lap"] += 1
+        if "3D" in muc["moTa"]:
+            return {"ve_duoc": False, "ly_do": "hình 3D"}
+        return SPEC
+
+    def kiem_anh(muc, png, la_so_do):
+        nhat["kiem"] += 1
+        if la_so_do and "xiên" in muc["moTa"] and nhat["kiem"] == 2:
+            return False, "thiếu vectơ g"
+        return True, ""
+
+    from PIL import Image
+    buf = io.BytesIO(); Image.new("RGB", (2400, 1200), (200, 120, 40)).save(buf, "JPEG")
+    cc = {"lap_so_do": lap, "kiem_anh": kiem_anh,
+          "goi_y_anh": lambda m: {"tuKhoa": "basketball shot", "moTaAnh": "cầu thủ ném bóng", "alt": "Cầu thủ ném bóng rổ"},
+          "web_tim_anh": lambda k: (buf.getvalue(), "Wikimedia Commons, CC BY-SA 4.0"),
+          "tao_anh": lambda m: None}
+    ds = [{"khoa": "hl1", "manHinh": "mh3", "hlId": "mh3.hl1", "loai": "so_do", "moTa": "Sơ đồ phân tích chuyển động ném ngang"},
+          {"khoa": "hl2", "manHinh": "mh7", "hlId": "mh7.hl1", "loai": "anh", "moTa": "Sơ đồ phân tích ném xiên"},
+          {"khoa": "hl3", "manHinh": "mh2", "hlId": "mh2.hl1", "loai": "anh", "moTa": "Hình ảnh cầu thủ ném bóng rổ"},
+          {"khoa": "hl4", "manHinh": "mh5", "hlId": "mh5.hl1", "loai": "video", "moTa": "Video thí nghiệm"},
+          {"khoa": "hl5", "manHinh": "mh6", "hlId": "mh6.hl1", "loai": "so_do", "moTa": "Mô hình 3D súng phun nước"}]
+    phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
+    kq = el_hoc_lieu.tao_hoc_lieu(ds, phien, cong_cu=cc)
+    r = {x["khoa"]: x for x in kq}
+    kiem(r["hl1"]["ok"] and r["hl1"]["cach"] == "ve_code" and r["hl1"]["du_lieu"][:8] == b"\x89PNG\r\n\x1a\n" and r["hl1"]["alt"],
+         "sơ đồ ném ngang: vẽ bằng code, PNG + alt (bỏ qua đối tượng lạ)")
+    kiem(r["hl2"]["ok"] and r["hl2"]["cach"] == "ve_code" and nhat["lap"] >= 3, "'ảnh' có mô tả sơ đồ -> vẽ code; chưa khớp thì vẽ lại theo góp ý")
+    w = Image.open(io.BytesIO(r["hl3"]["du_lieu"])).size
+    kiem(r["hl3"]["ok"] and r["hl3"]["cach"] == "web" and "CC BY-SA" in r["hl3"]["nguon"] and max(w) <= 1600,
+         f"ảnh thực tế: ảnh giấy phép tự do, ghi nguồn, thu nhỏ {w}")
+    kiem(not r["hl4"]["ok"] and "giáo viên" in r["hl4"]["loi"], "video: không tạo, để giáo viên")
+    kiem(not r["hl5"]["ok"] and "3D" in r["hl5"]["loi"], "hình không vẽ được bằng code -> báo lí do, không đưa hình sai")
+    # ảnh web không khớp -> ảnh AI; model ảnh hết hạn mức -> bỏ qua ảnh AI còn lại
+    cc2 = dict(cc, web_tim_anh=lambda k: None, tao_anh=lambda m: buf.getvalue())
+    kq = el_hoc_lieu.tao_hoc_lieu(ds[2:3], phien, cong_cu=cc2)
+    kiem(kq[0]["ok"] and kq[0]["cach"] == "ai_anh" and "AI tạo" in kq[0]["nguon"], "không có ảnh web -> ảnh AI tạo, ghi rõ 'AI tạo'")
+
+    def het_anh(m):
+        raise el_chung.HetHanMuc("429")
+    kq = el_hoc_lieu.tao_hoc_lieu(ds[2:3] * 2, phien, cong_cu=dict(cc2, tao_anh=het_anh))
+    kiem(not kq[0]["ok"] and not kq[1]["ok"], "model tạo ảnh hết hạn mức -> bỏ qua, không treo")
+
+    def het(m, g=""):
+        raise el_chung.HetHanMuc("429 ngày")
+    try:
+        el_hoc_lieu.tao_hoc_lieu(ds[:1], phien, cong_cu=dict(cc, lap_so_do=het))
+        kiem(False, "hết hạn mức khi chưa làm được gì -> HetHanMuc (HOAN)")
+    except el_chung.HetHanMuc:
+        kiem(True, "hết hạn mức khi chưa làm được gì -> HetHanMuc (HOAN)")
+    dem = {"n": 0}
+
+    def lap_roi_het(m, g=""):
+        dem["n"] += 1
+        if dem["n"] > 1:
+            raise el_chung.HetHanMuc("429")
+        return SPEC
+    kq = el_hoc_lieu.tao_hoc_lieu(ds[:2], phien, cong_cu=dict(cc, lap_so_do=lap_roi_het, kiem_anh=lambda *a: (True, "")))
+    kiem(kq[0]["ok"] and not kq[1]["ok"] and "hạn mức" in kq[1]["loi"], "hết hạn mức giữa chừng -> giữ học liệu đã tạo")
+
+    # đầu-cuối qua elearning.chay
+    d = tempfile.mkdtemp()
+    kho = el_chung.KhoTep(d)
+    for t in ("sb.json", "a.png", "b.png", "kq.json", "goi.json"):
+        open(os.path.join(d, t), "wb").close()
+    kho.ghi_json("sb.json", {"manHinh": []})
+    goc = dict(el_hoc_lieu.CONG_CU)
+    el_hoc_lieu.CONG_CU.update(cc)
+    kho.ghi_json("goi.json", {"phienBan": 2, "loai": "el_hoc_lieu", "ma": "DA1_hl", "maDuAn": "DA1", "khoaLap": "h1",
+                              "vao": {"storyboard": "sb.json"}, "dich": {"hl1": "a.png", "hl4": "b.png"},
+                              "thamSo": {"tenBai": "Ném ngang", "ds": [ds[0], ds[3]]}})
+    el_ai_ds = el_ai.ds_model
+    el_ai.ds_model = lambda k=None: []
+    ma = elearning.chay("goi.json", "kq.json", kho)
+    el_ai.ds_model = el_ai_ds
+    el_hoc_lieu.CONG_CU.clear(); el_hoc_lieu.CONG_CU.update(goc)
+    kqj = kho.doc_json("kq.json")
+    kiem(ma == 0 and kqj["trangThai"] == "XONG" and kqj["tep"] == {"hl1": "a.png"} and kho.doc("a.png")[:4] == b"\x89PNG"
+         and len(kqj["hocLieu"]) == 2 and "du_lieu" not in json.dumps(kqj), f"elearning.chay el_hoc_lieu: {kqj.get('tomTat') or kqj.get('loi')}")
+    kiem(el_chung.kiem_goi_el({"phienBan": 2, "loai": "el_hoc_lieu", "ma": "m", "maDuAn": "d", "vao": {"storyboard": "s"},
+                               "dich": {}, "thamSo": {"ds": [{"khoa": "x", "hlId": "h"}]}}) == ["thamSo.ds[0] thiếu khoa hoặc dich tương ứng."],
+         "kiểm gói el_hoc_lieu: khoá không có tệp đích")
+    # kiểm định: học liệu máy tạo -> gợi ý, không chặn
+    sb = el_mau.storyboard_mau()
+    sb["manHinh"][0]["hocLieu"] = [{"loai": "so_do", "moTa": "Sơ đồ", "url": "drive:x", "alt": "a", "nguon": "máy", "aiTao": True, "cachTao": "ve_code"}]
+    bc = el_kiem_dinh.kiem_tra_tu_dong(el_storyboard.chuan_hoa(sb))
+    x = [y for y in bc.ds if y["ma"] == "HOC_LIEU_MAY_TAO"]
+    kiem(x and x[0]["mucDo"] == "goi_y", "kiểm định: học liệu máy tạo chỉ là gợi ý xem lại")
+    sb["manHinh"][1]["canXacMinh"] = True
+    m1 = [y["mucDo"] for y in el_kiem_dinh.kiem_tra_tu_dong(el_storyboard.chuan_hoa(sb)).ds if y["ma"] == "CAN_XAC_MINH"]
+    m2 = [y["mucDo"] for y in el_kiem_dinh.kiem_tra_tu_dong(el_storyboard.chuan_hoa(sb), None, True).ds if y["ma"] == "CAN_XAC_MINH"]
+    kiem(m1 == ["nghiem_trong"] and m2 == ["canh_bao"], "tự động hoàn toàn: 'cần xác minh' thành cảnh báo; bình thường vẫn chặn")
+    shutil.rmtree(d)
+
+
 def main():
     b, pt = t_phan_tich()
     _, _, ga = t_nang_cap(b, pt)
@@ -401,6 +507,7 @@ def main():
     t_xuat_ban(sb, kd)
     t_dau_cuoi()
     t_ai_thuan()
+    t_hoc_lieu()
     print()
     if LOI:
         print(f"✘ {len(LOI)} ca SAI:")

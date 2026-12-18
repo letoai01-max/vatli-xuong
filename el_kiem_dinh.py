@@ -38,7 +38,7 @@ class _BaoCao:
                         "noiDung": noi_dung, "cachSua": cach_sua})
 
 
-def kiem_tra_tu_dong(sb, giao_an=None):
+def kiem_tra_tu_dong(sb, giao_an=None, hoan_toan=False):
     bc = _BaoCao()
     loi, cb = kiem_storyboard(sb, giao_an)
     for x in loi:
@@ -72,7 +72,10 @@ def kiem_tra_tu_dong(sb, giao_an=None):
     # --- cần xác minh
     for m in mh_ds:
         if m.get("canXacMinh"):
-            bc.them("nghiem_trong", "chinh_xac", "CAN_XAC_MINH", "Màn có nội dung AI bổ sung cần giáo viên xác minh.",
+            # [18/12/2026] chế độ tự động hoàn toàn (giáo viên chọn không duyệt): cảnh báo, không chặn
+            bc.them("canh_bao" if hoan_toan else "nghiem_trong", "chinh_xac", "CAN_XAC_MINH",
+                    "Màn có nội dung AI bổ sung " + ("CHƯA được giáo viên xác minh (chế độ tự động hoàn toàn)." if hoan_toan
+                                                     else "cần giáo viên xác minh."),
                     m["id"], "Xác minh rồi bỏ đánh dấu 'Cần xác minh' trong Studio.")
     # --- sư phạm
     mt = sb.get("mucTieu", [])
@@ -107,6 +110,10 @@ def kiem_tra_tu_dong(sb, giao_an=None):
                 bc.them("canh_bao", "truy_cap", "THIEU_PHU_DE", "Video/âm thanh thiếu phụ đề hoặc bản chữ.", m["id"])
             if not (h.get("nguon") or h.get("banQuyen")):
                 bc.them("canh_bao", "chinh_xac", "THIEU_NGUON_HL", "Học liệu chưa ghi nguồn/quyền sử dụng.", m["id"])
+            if h.get("aiTao") and h.get("url"):          # [18/12/2026] học liệu máy tạo: nhắc xem lại, không chặn
+                bc.them("goi_y", "chinh_xac", "HOC_LIEU_MAY_TAO",
+                        f"Học liệu '{h.get('moTa', '')[:50]}' do máy tạo ({h.get('cachTao') or 'AI'}) – xem lại trước khi xuất bản.",
+                        m["id"])
             if h.get("url", "").startswith("https://") and h.get("loai") == "video":
                 bc.them("goi_y", "ky_thuat", "VIDEO_NGOAI", "Video nhúng từ ngoài cần Internet khi học.", m["id"])
     bc.them("goi_y", "ky_thuat", "THU_LMS", "Cần thử import, tiến độ, điểm và học tiếp (resume) trên LMS đích.")
@@ -216,8 +223,8 @@ def cham_diem(ds_loi):
     return theo, round(sum(v["diem"] for v in theo.values()), 1)
 
 
-def kiem_dinh(sb, giao_an=None, giai_fn=None, nguong=NGUONG_MAC_DINH, phien=None):
-    bc = kiem_tra_tu_dong(sb, giao_an)
+def kiem_dinh(sb, giao_an=None, giai_fn=None, nguong=NGUONG_MAC_DINH, phien=None, hoan_toan=False):
+    bc = kiem_tra_tu_dong(sb, giao_an, hoan_toan)
     doi_chieu = doi_chieu_doc_lap(sb, bc, giai_fn, phien) if giai_fn else {}
     if not giai_fn:
         bc.them("canh_bao", "chinh_xac", "CHUA_DOI_CHIEU", "Chưa bật vòng giải độc lập.")

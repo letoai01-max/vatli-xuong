@@ -9,8 +9,11 @@ Luồng:
   3. giai_doc_lap_groq(ds) -> ({ma: đáp án chữ}, model): groq_xuong.giai_lo – model KHÁC HÃNG giải đề, không thấy đáp án.
      Công tắc VONG_KIEM_TRA_THU_HAI_GROQ (CauHinhDong / trung_tam_dieu_phoi.json) do groq_xuong.san_sang() kiểm.
 Nạp muộn doc_de / groq_xuong (nặng, cần gspread) để test chạy được không cần khoá; test thay goi_ai_json bằng bản giả.
+  4. tao_anh_ai(mo_ta) -> bytes | None: model sinh ảnh (MODEL_TAO_ANH, mặc định như tao_de.py) cho ảnh minh hoạ.
 [18/12/2026] Tạo mới. [18/12/2026] Đối chiếu repo thật: bỏ bộ gọi Gemini riêng, dùng doc_de.goi_gemini + groq_xuong.
+[18/12/2026] Thêm goi_ai_parts_json (ảnh + chữ) và tao_anh_ai cho việc el_hoc_lieu.
 """
+import base64
 import json
 import os
 import re
@@ -66,8 +69,13 @@ def boc_json(van_ban):
 
 def goi_ai_json(loi_nhac, he_thong="", nhiet_do=0.3, phien=None, max_tokens=60000):
     """Trả (dict, model). Ném HetHanMuc (đã đổi sang el_chung) / KhoaHong / RuntimeError (lỗi tạm)."""
+    return goi_ai_parts_json([{"text": loi_nhac}], he_thong, nhiet_do, phien, max_tokens)
+
+
+def goi_ai_parts_json(parts, he_thong="", nhiet_do=0.3, phien=None, max_tokens=60000):
+    """Như goi_ai_json nhưng nhận nhiều phần (chữ + ảnh inline_data) – dùng để AI xem lại hình vừa vẽ. [18/12/2026]"""
     X = _doc_de()
-    payload = {"contents": [{"role": "user", "parts": [{"text": loi_nhac}]}],
+    payload = {"contents": [{"role": "user", "parts": parts}],
                "generationConfig": {"temperature": nhiet_do, "responseMimeType": "application/json",
                                     "maxOutputTokens": max_tokens}}
     if he_thong:
@@ -99,3 +107,26 @@ def giai_doc_lap_groq(ds):
     if not G.san_sang():
         return {}, ""
     return G.giai_lo(ds)
+
+
+MODEL_TAO_ANH = [m.strip() for m in os.environ.get("MODEL_TAO_ANH", "gemini-2.5-flash-image").split(",") if m.strip()]
+
+
+def tao_anh_ai(mo_ta):
+    """Ảnh minh hoạ do model sinh ảnh tạo -> bytes hoặc None. Hết hạn mức -> HetHanMuc (nơi gọi bỏ qua ảnh AI còn lại)."""
+    if not mo_ta or not MODEL_TAO_ANH:
+        return None
+    X = _doc_de()
+    loi_nhac = ("Tạo một bức ảnh chân thực, rõ nét, bố cục gọn, dùng minh hoạ cho bài giảng Vật lí THPT: %s. "
+                "Không chèn chữ, logo hay hình mờ; không có người nổi tiếng." % mo_ta)
+    payload = {"contents": [{"role": "user", "parts": [{"text": loi_nhac}]}],
+               "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
+    try:
+        data, _ = X.goi_gemini(payload, MODEL_TAO_ANH)
+    except X.HetHanMuc as e:
+        raise HetHanMuc(f"Hết hạn mức model tạo ảnh: {str(e)[:160]}") from e
+    for pt in (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or []:
+        d = pt.get("inlineData") or pt.get("inline_data")
+        if d and d.get("data"):
+            return base64.b64decode(d["data"])
+    return None

@@ -40,6 +40,7 @@ LOAI_VIEC = (
     "el_nang_cap",    # cấu trúc -> danh sách thay đổi đề xuất + báo cáo
     "el_ap_dung",     # quyết định duyệt -> DOCX nâng cấp + dữ liệu giáo án đã duyệt
     "el_storyboard",  # giáo án đã duyệt -> storyboard theo màn hình
+    "el_hoc_lieu",    # [18/12/2026] học liệu ảnh/sơ đồ còn thiếu tệp -> PNG (vẽ bằng code / ảnh tự do / ảnh AI)
     "el_kiem_dinh",   # storyboard -> báo cáo kiểm định + điểm
     "el_xuat_ban",    # storyboard đạt -> gói HTML5 / SCORM 1.2
 )
@@ -50,6 +51,7 @@ YEU_CAU_VAO = {
     "el_nang_cap": ("phanTich",),
     "el_ap_dung": ("docxGoc", "phanTich", "deXuat"),
     "el_storyboard": ("giaoAnDuyet",),
+    "el_hoc_lieu": ("storyboard",),
     "el_kiem_dinh": ("storyboard",),
     "el_xuat_ban": ("storyboard", "kiemDinh"),
 }
@@ -58,6 +60,7 @@ YEU_CAU_DICH = {
     "el_nang_cap": ("deXuat",),
     "el_ap_dung": ("docxNangCap", "giaoAnDuyet"),
     "el_storyboard": ("storyboard",),
+    "el_hoc_lieu": (),   # tuỳ danh sách: thamSo.ds[i].khoa -> dich[khoa]
     "el_kiem_dinh": ("kiemDinh",),
     "el_xuat_ban": (),  # tuỳ định dạng: html5Zip / scormZip
 }
@@ -167,6 +170,16 @@ def kiem_goi_el(goi):
     ts = goi.get("thamSo") or {}
     if loai == "el_nang_cap" and ts.get("cheDo", "co_kiem_soat") not in CHE_DO_NANG_CAP:
         loi.append(f"thamSo.cheDo phải thuộc {CHE_DO_NANG_CAP}.")
+    if loai == "el_hoc_lieu":
+        ds = ts.get("ds")
+        if not isinstance(ds, list) or not ds:
+            loi.append("thamSo.ds phải là danh sách học liệu cần tạo (không rỗng).")
+        else:
+            for i, m in enumerate(ds):
+                if not isinstance(m, dict) or not m.get("khoa") or not dich.get(m.get("khoa")):
+                    loi.append(f"thamSo.ds[{i}] thiếu khoa hoặc dich tương ứng.")
+                elif not m.get("hlId"):
+                    loi.append(f"thamSo.ds[{i}] thiếu hlId.")
     if loai == "el_xuat_ban":
         dd = ts.get("dinhDang") or []
         if not dd or any(d not in DINH_DANG_XUAT for d in dd):
