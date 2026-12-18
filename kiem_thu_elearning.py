@@ -27,7 +27,10 @@ import el_ap_dung  # noqa: E402
 import el_bieu_thuc as BT  # noqa: E402
 import el_chung  # noqa: E402
 import el_doc_docx  # noqa: E402
+import el_giong_doc  # noqa: E402
+import el_video  # noqa: E402
 import el_hoc_lieu  # noqa: E402
+import el_xuat_ban as XB  # noqa: E402
 import el_kiem_dinh  # noqa: E402
 import el_mau  # noqa: E402
 import el_nang_cap  # noqa: E402
@@ -498,6 +501,106 @@ def t_hoc_lieu():
     shutil.rmtree(d)
 
 
+def t_giong_doc():
+    print("10. Lời giảng đọc tự động (el_giong_doc)")
+    ds = [{"khoa": "g1", "manHinh": "mh1", "tieuDe": "Mở đầu", "noiDung": "Mục tiêu"},
+          {"khoa": "g2", "manHinh": "mh2", "loiGiang": "Thầy cô đã viết sẵn: các em quan sát quả bóng."},
+          {"khoa": "g3", "manHinh": "mh3", "tieuDe": "Công thức", "noiDung": "$L = v_0\\sqrt{2h/g}$"}]
+    goi_ai = []
+
+    def viet(lo, ten):
+        goi_ai.append([m["manHinh"] for m in lo])
+        return {"mh1": "Chào các em, hôm nay **chúng ta** học ném ngang.", "mh3": "Tầm xa bằng v không nhân căn bậc hai của hai h chia g."}
+    doc_vao = []
+
+    def doc(chu, giong, toc):
+        doc_vao.append(chu)
+        if "lỗi" in chu:
+            raise RuntimeError("mạng")
+        return b"ID3" + b"\x00" * 12000
+    phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
+    kq = el_giong_doc.tao_giong_doc(ds, {"tenBai": "Ném ngang", "giong": "Nam"}, phien, cong_cu={"viet": viet, "doc": doc})
+    kiem(all(r["ok"] for r in kq) and goi_ai == [["mh1", "mh3"]], "AI chỉ viết kịch bản cho màn chưa có; màn giáo viên viết giữ nguyên")
+    kiem(kq[1]["loiGiang"].startswith("Thầy cô đã viết sẵn") and kq[0]["thoiLuong"] == 2 and "*" not in doc_vao[0],
+         "đọc đúng kịch bản, bỏ kí hiệu đánh dấu, ước thời lượng")
+    kiem(el_giong_doc.lam_sach("$v_0$ và $t^2$, \\frac{1}{2}") == "v không và t bình phương, 1 trên 2", "đọc công thức bằng lời")
+    kq = el_giong_doc.tao_giong_doc([{"khoa": "g1", "manHinh": "mh1", "loiGiang": "câu lỗi"}, ds[1]], {}, phien, cong_cu={"viet": viet, "doc": doc})
+    kiem(not kq[0]["ok"] and kq[1]["ok"], "một màn đọc lỗi không làm hỏng màn khác")
+
+    def het(lo, ten):
+        raise el_chung.HetHanMuc("429")
+    try:
+        el_giong_doc.tao_giong_doc(ds[:1], {}, phien, cong_cu={"viet": het, "doc": doc})
+        kiem(False, "hết hạn mức, chưa có kịch bản nào -> HOAN")
+    except el_chung.HetHanMuc:
+        kiem(True, "hết hạn mức, chưa có kịch bản nào -> HOAN")
+    kq = el_giong_doc.tao_giong_doc(ds, {}, phien, cong_cu={"viet": het, "doc": doc})
+    kiem([r["ok"] for r in kq] == [False, True, False], "hết hạn mức: màn giáo viên đã viết vẫn được đọc")
+    # đóng gói: MP3 lời giảng vào assets/
+    sb = el_mau.storyboard_mau()
+    sb["manHinh"][0]["loiGiang"] = "Chào các em"
+    sb["manHinh"][0]["giongDoc"] = {"url": "drive:AM1", "bam": "x", "giong": "Nữ", "thoiLuong": 3}
+    sb = el_storyboard.chuan_hoa(sb)
+    tep = {"AM1": b"ID3" + b"\x00" * 5000, "ANH1": el_mau.PNG_1x1}
+    anh_xa, goi_tep, loi = XB.thu_hoc_lieu(sb, lambda ma: tep[ma])
+    bai = XB.ban_hoc_sinh(sb, "X")
+    XB._thay_url(bai, anh_xa)
+    u = bai["manHinh"][0]["giongDoc"]["url"]
+    kiem(not loi and u.startswith("assets/") and u.endswith(".mp3") and u in goi_tep and bai["manHinh"][0]["loiGiang"],
+         "gói xuất bản có MP3 lời giảng + bản chữ")
+    kiem(el_chung.kiem_goi_el({"phienBan": 2, "loai": "el_giong_doc", "ma": "m", "maDuAn": "d", "vao": {"storyboard": "s"},
+                               "dich": {"g1": "a"}, "thamSo": {"ds": [{"khoa": "g1", "manHinh": "mh1"}]}}) == [], "kiểm gói el_giong_doc")
+
+
+KB_VIDEO = {"tieuDe": "Ném ngang", "thoiLuong": 3, "nen": [{"kieu": "mat_phang", "tu": [0.5, 0.8], "den": [15.5, 0.8]}],
+            "chuyenDong": [{"ten": "A", "x": "2+3*t", "y": "7-0.6*t^2", "t_den": 3, "vecto": [{"dx": "3", "dy": "-1.2*t", "tiLe": 0.4, "nhan": "v"}]}],
+            "diemDung": [{"t": 1.2, "cauHoi": "Quỹ đạo có dạng gì?", "phuongAn": [{"noiDung": "Thẳng", "dung": False}, {"noiDung": "Parabol", "dung": True}],
+                          "giaiThich": "y tỉ lệ x bình phương"},
+                         {"t": 2, "cauHoi": "Câu hỏng", "phuongAn": [{"noiDung": "x", "dung": True}, {"noiDung": "y", "dung": True}]}],
+            "moTa": "Vật ném ngang vạch đường parabol."}
+
+
+def t_video():
+    print("11. Video mô phỏng có điểm dừng (el_video)")
+    goi = {"kb": 0, "chon": []}
+
+    def kich_ban(muc, gop_y=""):
+        goi["kb"] += 1
+        if "lỗi bt" in muc.get("moTa", "") and not gop_y:
+            return dict(KB_VIDEO, chuyenDong=[{"x": "2+*t", "y": "1"}])
+        return KB_VIDEO
+
+    def chon(ds_man, so, ten):
+        goi["chon"].append(so)
+        return [{"id": "mh3", "moTa": "Mô phỏng ném ngang"}, {"id": "khong_co", "moTa": "x"}]
+    cc = {"kich_ban": kich_ban, "chon": chon, "kiem": lambda m, png: (png[:4] == b"\x89PNG", "")}
+    phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
+    ds = [{"khoa": "v1", "manHinh": "mh5", "hlId": "mh5.hl1", "moTa": "Video thí nghiệm lỗi bt", "tieuDe": "Thí nghiệm"},
+          {"khoa": "v2"}, {"khoa": "v3"}]
+    ts = {"tenBai": "Ném ngang", "dsMan": [{"manHinh": "mh3", "tieuDe": "Phân tích", "noiDung": "..."}]}
+    kq = el_video.tao_video(ds, ts, phien, cong_cu=cc)
+    kiem(len(kq) == 2 and all(r["ok"] for r in kq) and goi["chon"] == [2], f"lấp video thiếu + AI chọn màn (bỏ id lạ): {[(r['manHinh'], r['moi']) for r in kq]}")
+    r = kq[0]
+    kiem(r["du_lieu"][4:8] == b"ftyp" and r["thoiLuong"] == 4 and goi["kb"] == 3, "MP4 thật (H.264); biểu thức lỗi -> AI sửa lại lần 2")
+    kiem(len(r["diemDung"]) == 1 and r["diemDung"][0]["t"] == 1.2 and r["phuDe"], "chỉ giữ điểm dừng hợp lệ (đúng 1 đáp án) + bản chữ")
+    kq = el_video.tao_video(ds[:1], ts, phien, cong_cu=dict(cc, kiem=lambda m, p: (False, "vật ra khỏi khung")))
+    kiem(not kq[0]["ok"] and "chưa đạt" in kq[0]["loi"], "AI xem khung thấy sai 2 lần -> không dùng video")
+    # QA: điểm dừng hỏng bị chặn; điểm dừng được đối chiếu độc lập
+    sb = el_mau.storyboard_mau()
+    sb["manHinh"][2]["hocLieu"].append({"id": "mh3.v", "loai": "video", "moTa": "Mô phỏng", "url": "drive:V", "alt": "", "phuDe": "x",
+                                        "nguon": "máy", "thoiLuong": 5, "diemDung": [KB_VIDEO["diemDung"][0], {"t": 9, "cauHoi": "", "phuongAn": []}]})
+    sb = el_storyboard.chuan_hoa(sb)
+    bc = el_kiem_dinh.kiem_tra_tu_dong(sb)
+    kiem(any(x["ma"] == "DIEM_DUNG_LOI" and x["mucDo"] == "nghiem_trong" for x in bc.ds), "điểm dừng thiếu câu hỏi/đáp án -> lỗi chặn")
+    nhan = {}
+
+    def giai(ds):
+        nhan["ds"] = ds
+        return {c["ma"]: ("A" if "@" in c["ma"] else "") for c in ds}, "groq-gia"
+    tk = el_kiem_dinh.doi_chieu_doc_lap(sb, el_kiem_dinh._BaoCao(), giai)
+    kiem(any("@mh3.v#1" in c["ma"] for c in nhan["ds"]) and tk["lech"] >= 1, "câu hỏi điểm dừng được giải độc lập; sai khoá -> lệch")
+
+
 def main():
     b, pt = t_phan_tich()
     _, _, ga = t_nang_cap(b, pt)
@@ -508,6 +611,8 @@ def main():
     t_dau_cuoi()
     t_ai_thuan()
     t_hoc_lieu()
+    t_giong_doc()
+    t_video()
     print()
     if LOI:
         print(f"✘ {len(LOI)} ca SAI:")

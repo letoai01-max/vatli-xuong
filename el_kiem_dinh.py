@@ -110,6 +110,15 @@ def kiem_tra_tu_dong(sb, giao_an=None, hoan_toan=False):
                 bc.them("canh_bao", "truy_cap", "THIEU_PHU_DE", "Video/âm thanh thiếu phụ đề hoặc bản chữ.", m["id"])
             if not (h.get("nguon") or h.get("banQuyen")):
                 bc.them("canh_bao", "chinh_xac", "THIEU_NGUON_HL", "Học liệu chưa ghi nguồn/quyền sử dụng.", m["id"])
+            for k, d in enumerate(h.get("diemDung") or []):     # [18/12/2026] điểm dừng câu hỏi trong video
+                pa = d.get("phuongAn") or []
+                tl = h.get("thoiLuong") or 0
+                if not d.get("cauHoi") or not 2 <= len(pa) <= 4 or sum(1 for p in pa if p.get("dung")) != 1:
+                    bc.them("nghiem_trong", "tuong_tac", "DIEM_DUNG_LOI",
+                            f"Điểm dừng {k + 1} của video '{h.get('moTa', '')[:40]}' cần câu hỏi, 2–4 phương án và đúng 1 đáp án.",
+                            m["id"], "Sửa điểm dừng trong Studio.")
+                elif tl and not 0 < float(d.get("t") or 0) < tl:
+                    bc.them("canh_bao", "tuong_tac", "DIEM_DUNG_THOI_GIAN", f"Điểm dừng {k + 1} ở giây {d.get('t')} nằm ngoài video ({tl} s).", m["id"])
             if h.get("aiTao") and h.get("url"):          # [18/12/2026] học liệu máy tạo: nhắc xem lại, không chặn
                 bc.them("goi_y", "chinh_xac", "HOC_LIEU_MAY_TAO",
                         f"Học liệu '{h.get('moTa', '')[:50]}' do máy tạo ({h.get('cachTao') or 'AI'}) – xem lại trước khi xuất bản.",
@@ -184,12 +193,24 @@ def doi_chieu_doc_lap(sb, bc, giai_fn, phien=None):
             cau["ma"] = m["id"]
             ds.append(cau)
             tra[m["id"]] = (m, tt)
+    so_tt = len(ds)
+    for m in sb.get("manHinh", []):               # [18/12/2026] câu hỏi điểm dừng video cũng được giải độc lập
+        for h in m.get("hocLieu", []):
+            for k, d in enumerate(h.get("diemDung") or []):
+                tt = {"loai": "mcq_mot", "cauHoi": d.get("cauHoi", ""), "phuongAn": d.get("phuongAn") or [], "xacMinhGV": d.get("xacMinhGV")}
+                cau = de_doc_lap(tt, (m.get("noiDung", "") + "\n" + (h.get("phuDe") or "")).strip())
+                if cau:
+                    ma = f"{m['id']}@{h.get('id', '')}#{k + 1}"
+                    cau["ma"] = ma
+                    ds.append(cau)
+                    tra[ma] = ({"id": m["id"]}, tt)
     tk = {"daGiai": 0, "khop": 0, "lech": 0, "khongCo": 0, "khongHoTro": 0, "model": ""}
-    tk["khongHoTro"] = sum(1 for m in sb.get("manHinh", []) if (m.get("tuongTac") or {}).get("tinhDiem")) - len(ds)
+    tk["khongHoTro"] = sum(1 for m in sb.get("manHinh", []) if (m.get("tuongTac") or {}).get("tinhDiem")) - so_tt
     kq, model = (giai_fn(ds) if ds else ({}, "")) or ({}, "")
     tk["model"] = model
     for ma, (m, tt) in tra.items():
         khop = so_khop(tt, kq.get(ma))
+        ma_man = m["id"]
         if khop is None:
             tk["khongCo"] += 1
             continue
@@ -201,7 +222,7 @@ def doi_chieu_doc_lap(sb, bc, giai_fn, phien=None):
         bc.them("canh_bao" if tt.get("xacMinhGV") else "nghiem_trong", "chinh_xac", "DAP_AN_LECH",
                 f"Lời giải độc lập ({model or 'Groq'}) trả '{str(kq.get(ma))[:60]}', khác khoá đáp án."
                 + (" Giáo viên đã xác minh." if tt.get("xacMinhGV") else ""),
-                ma, "Giáo viên kiểm tra đáp án, sửa hoặc đánh dấu 'Đã xác minh'.")
+                ma_man, "Giáo viên kiểm tra đáp án, sửa hoặc đánh dấu 'Đã xác minh'.")
         if phien:
             phien.nhat_ky("đối chiếu lệch", f"{ma}: {kq.get(ma)}")
     if tk["daGiai"] == 0:

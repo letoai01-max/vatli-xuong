@@ -17,6 +17,8 @@ Cuối lượt: quota_xuong.ghi_sheet(kho) + ghi nhịp dòng "Xưởng E-learni
 [18/12/2026] Tạo mới. [18/12/2026] Đối chiếu repo thật: model từ tab CauHinh, HOAN 60 phút / lỗi tạm 10 phút × 3 lần
   (như phan_tich_de.py), ghi Quota_SuDung và nhịp Agent.
 [18/12/2026] Thêm el_hoc_lieu: máy tạo sơ đồ / ảnh minh hoạ còn thiếu (el_hoc_lieu.py).
+[18/12/2026] Thêm el_giong_doc: lời giảng đọc tự động cho từng màn (el_giong_doc.py).
+[18/12/2026] Thêm el_video: video mô phỏng có điểm dừng câu hỏi (el_video.py).
 """
 import copy
 import os
@@ -27,7 +29,7 @@ from el_chung import (TZ, DongHo, HetHanMuc, KhoaHong, KhoTep, PhienEL, kiem_goi
 
 TEN_AGENT = "Xưởng E-learning (Python)"
 LAN_THU_LAI_TOI_DA, PHUT_CHO_LOI_TAM = 3, 10          # cùng phan_tich_de.py
-VIEC_CAN_AI = ("el_nang_cap", "el_storyboard", "el_hoc_lieu")
+VIEC_CAN_AI = ("el_nang_cap", "el_storyboard", "el_hoc_lieu", "el_giong_doc", "el_video")
 
 
 def _json(kho, goi, khoa):
@@ -183,7 +185,44 @@ def viec_hoc_lieu(goi, kho, phien, dong_ho):
             + (f"; {len(kq) - n} học liệu để thầy/cô tự đưa vào." if n < len(kq) else ".")), tep
 
 
-VIEC = {"el_phan_tich": viec_phan_tich, "el_hoc_lieu": viec_hoc_lieu, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
+def viec_giong_doc(goi, kho, phien, dong_ho):
+    """[18/12/2026] Lời giảng: AI viết kịch bản nói cho màn chưa có, edge-tts đọc thành MP3 (tệp Apps Script dựng sẵn)."""
+    import el_giong_doc
+    ts = goi.get("thamSo") or {}
+    kq = el_giong_doc.tao_giong_doc(ts.get("ds") or [], ts, phien, dong_ho)
+    tep = {}
+    for r in kq:
+        du_lieu = r.pop("du_lieu", None)
+        if r["ok"] and du_lieu:
+            kho.ghi(goi["dich"][r["khoa"]], du_lieu, "audio/mpeg")
+            tep[r["khoa"]] = goi["dich"][r["khoa"]]
+    phien.kq["giongDoc"] = kq
+    n = sum(1 for r in kq if r["ok"])
+    giay = sum(r.get("thoiLuong") or 0 for r in kq if r["ok"])
+    return (f"Đọc lời giảng {n}/{len(kq)} màn (~{giay // 60} phút {giay % 60} giây, giọng {ts.get('giong', 'Nữ')})"
+            + (f"; {len(kq) - n} màn lỗi – bấm đọc lại." if n < len(kq) else ".")), tep
+
+
+def viec_video(goi, kho, phien, dong_ho):
+    """[18/12/2026] Video mô phỏng: lấp video còn thiếu + AI chọn màn nên có video; dựng MP4 bằng code, có điểm dừng hỏi."""
+    import el_video
+    ts = goi.get("thamSo") or {}
+    kq = el_video.tao_video(ts.get("ds") or [], ts, phien, dong_ho)
+    tep = {}
+    for r in kq:
+        du_lieu = r.pop("du_lieu", None)
+        if r["ok"] and du_lieu:
+            kho.ghi(goi["dich"][r["khoa"]], du_lieu, "video/mp4")
+            tep[r["khoa"]] = goi["dich"][r["khoa"]]
+    phien.kq["video"] = kq
+    n = sum(1 for r in kq if r["ok"])
+    dd = sum(len(r.get("diemDung") or []) for r in kq if r["ok"])
+    if not kq:
+        return "AI thấy bài không cần thêm video mô phỏng.", tep
+    return f"Dựng {n}/{len(kq)} video mô phỏng, {dd} điểm dừng câu hỏi" + (f"; {len(kq) - n} video lỗi." if n < len(kq) else "."), tep
+
+
+VIEC = {"el_phan_tich": viec_phan_tich, "el_hoc_lieu": viec_hoc_lieu, "el_giong_doc": viec_giong_doc, "el_video": viec_video, "el_nang_cap": viec_nang_cap, "el_ap_dung": viec_ap_dung,
         "el_storyboard": viec_storyboard, "el_kiem_dinh": viec_kiem_dinh, "el_xuat_ban": viec_xuat_ban}
 
 

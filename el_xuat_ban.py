@@ -78,7 +78,10 @@ def thu_hoc_lieu(sb, doc_tep):
     """Trả (ánh_xạ url->đường_dẫn_trong_gói, tệp{tên: bytes}, lỗi[])."""
     anh_xa, tep, loi = {}, {}, []
     for mh in sb.get("manHinh", []):
-        for h in mh.get("hocLieu", []):
+        ds_hl = list(mh.get("hocLieu", []))
+        if isinstance(mh.get("giongDoc"), dict):            # [18/12/2026] lời giảng MP3 của màn
+            ds_hl.append(mh["giongDoc"])
+        for h in ds_hl:
             for khoa in ("url", "phuDe"):
                 url = h.get(khoa) or ""
                 if not url.startswith("drive:") or url in anh_xa:
@@ -104,7 +107,7 @@ def thu_hoc_lieu(sb, doc_tep):
 
 def _thay_url(bai, anh_xa):
     for mh in bai["manHinh"]:
-        for h in mh.get("hocLieu", []):
+        for h in mh.get("hocLieu", []) + ([mh["giongDoc"]] if isinstance(mh.get("giongDoc"), dict) else []):
             for khoa in ("url", "phuDe"):
                 if h.get(khoa) in anh_xa:
                     h[khoa] = anh_xa[h[khoa]]
@@ -214,7 +217,7 @@ def kiem_goi_zip(du_lieu, che_do):
         try:
             bai = json.loads(js[js.index("=") + 1:].strip().rstrip(";"))
             for mh in bai.get("manHinh", []):
-                for h in mh.get("hocLieu", []):
+                for h in mh.get("hocLieu", []) + ([mh["giongDoc"]] if isinstance(mh.get("giongDoc"), dict) else []):
                     for khoa in ("url", "phuDe"):
                         u = h.get(khoa) or ""
                         if u.startswith("drive:"):

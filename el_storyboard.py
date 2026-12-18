@@ -37,6 +37,22 @@ def _chu(x):
     return str(x if x is not None else "").strip()
 
 
+def _chuan_diem_dung(ds):
+    """[18/12/2026] Điểm dừng câu hỏi trong video: [{t, cauHoi, phuongAn[{noiDung, dung, phanHoi}], giaiThich}]."""
+    ra = []
+    for d in _mang(ds):
+        if not isinstance(d, dict):
+            continue
+        try:
+            t = round(float(d.get("t") or 0), 1)
+        except (TypeError, ValueError):
+            t = 0.0
+        ra.append({"t": t, "cauHoi": _chu(d.get("cauHoi")), "giaiThich": _chu(d.get("giaiThich")),
+                   "phuongAn": [{"noiDung": _chu(p.get("noiDung")), "dung": bool(p.get("dung")), "phanHoi": _chu(p.get("phanHoi"))}
+                                for p in _mang(d.get("phuongAn")) if isinstance(p, dict)]})
+    return sorted(ra, key=lambda x: x["t"])
+
+
 def chuan_hoa(sb):
     sb = dict(sb or {})
     sb["phienBanSchema"] = PHIEN_BAN_SCHEMA
@@ -67,7 +83,9 @@ def chuan_hoa(sb):
                            "moTa": _chu(h.get("moTa")), "url": _chu(h.get("url")), "alt": _chu(h.get("alt")),
                            "nguon": _chu(h.get("nguon")), "banQuyen": _chu(h.get("banQuyen")),
                            "phuDe": _chu(h.get("phuDe")),
-                           "aiTao": bool(h.get("aiTao")), "cachTao": _chu(h.get("cachTao"))})
+                           "aiTao": bool(h.get("aiTao")), "cachTao": _chu(h.get("cachTao")),
+                           "thoiLuong": int(h.get("thoiLuong") or 0) if str(h.get("thoiLuong") or "0").isdigit() else 0,
+                           "diemDung": _chuan_diem_dung(h.get("diemDung"))})
         tt = mh.get("tuongTac")
         ds.append({
             "id": ma, "stt": len(ds) + 1, "ten": _chu(mh.get("ten")) or _chu(mh.get("tieuDe")) or f"Màn {len(ds) + 1}",
@@ -75,6 +93,10 @@ def chuan_hoa(sb):
             "mucTieuIds": [_chu(x) for x in _mang(mh.get("mucTieuIds"))],
             "tieuDe": _chu(mh.get("tieuDe")), "noiDung": _chu(mh.get("noiDung")),
             "loiDan": _chu(mh.get("loiDan")), "hocLieu": hl,
+            "loiGiang": _chu(mh.get("loiGiang")),
+            "giongDoc": ({"url": _chu(mh["giongDoc"].get("url")), "bam": _chu(mh["giongDoc"].get("bam")),
+                          "giong": _chu(mh["giongDoc"].get("giong")), "thoiLuong": int(mh["giongDoc"].get("thoiLuong") or 0)}
+                         if isinstance(mh.get("giongDoc"), dict) and mh["giongDoc"].get("url") else None),
             "tuongTac": _chuan_tuong_tac(tt, ma) if isinstance(tt, dict) and tt.get("loai") else None,
             "thoiLuongGiay": int(mh.get("thoiLuongGiay") or 60) if str(mh.get("thoiLuongGiay") or "60").isdigit() else 60,
             "nguon": [_chu(x) for x in _mang(mh.get("nguon"))], "ghiChu": _chu(mh.get("ghiChu")),
