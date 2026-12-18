@@ -78,3 +78,18 @@ html, body { margin: 0; background: var(--el-nen); color: var(--el-chu); font-fa
   .el-tieude-bai { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* [18/12/2026] lời giảng */
+.el-giong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 14px; padding: 8px 12px; border-radius: 10px; background: #eef2ff; }
+.el-giong audio { height: 34px; flex: 1 1 220px; min-width: 0; }
+.el-giong-nhan { font-weight: 600; color: #3730a3; } .el-giong-tu { font-size: .85rem; color: var(--el-phu); }
+.el-giong .el-ld { flex-basis: 100%; margin-top: 0; }
+
+/* [18/12/2026] video tương tác */
+.el-vd { position: relative; }
+.el-vd-moc { position: relative; height: 8px; margin: 4px 0; background: #e5e7eb; border-radius: 4px; }
+.el-vd-cham { position: absolute; top: -2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #f59e0b; border: 2px solid #fff; }
+.el-vd-cham.el-xong { background: #16a34a; }
+.el-vd-hoi { margin-top: 8px; padding: 12px 14px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; }
+.el-vd-ph { display: grid; gap: 6px; margin: 8px 0; } .el-vd-ph .el-nut { text-align: left; justify-content: flex-start; }
+.el-vd-tb { margin: 8px 0; padding: 8px 10px; border-radius: 8px; } .el-vd-tb.el-dung { background: #dcfce7; } .el-vd-tb.el-sai { background: #fee2e2; }

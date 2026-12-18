@@ -453,6 +453,56 @@
     return hop;
   }
 
+  // ------------------------------------------------------------ video tương tác [18/12/2026]
+  /** Dừng ở giây t, hỏi trắc nghiệm. Đúng -> xem tiếp; sai -> phản hồi + xem lại đoạn trước điểm dừng rồi hỏi lại. */
+  function videoTuongTac(v, ds) {
+    var diem = ds.slice().sort(function (a, b) { return a.t - b.t; }), xong = {}, dangHoi = -1;
+    var hop = el('div', { 'class': 'el-vd-hoi', role: 'region', 'aria-live': 'polite', hidden: true });
+    var moc = el('div', { 'class': 'el-vd-moc', 'aria-hidden': 'true' });
+    function veMoc() {
+      moc.innerHTML = '';
+      if (!v.duration || !isFinite(v.duration)) return;
+      diem.forEach(function (d, i) { moc.appendChild(el('span', { 'class': 'el-vd-cham' + (xong[i] ? ' el-xong' : ''), style: 'left:' + (100 * d.t / v.duration) + '%', title: 'Câu hỏi ở giây ' + d.t })); });
+    }
+    function hoi(i) {
+      var d = diem[i]; dangHoi = i; v.pause();
+      hop.innerHTML = ''; hop.hidden = false;
+      hop.appendChild(el('p', { 'class': 'el-vd-cau' }, [el('strong', { text: '⏸ Câu hỏi (giây ' + d.t + '): ' }), el('span', { html: dinhDangDong(d.cauHoi) })]));
+      var ph = el('div', { 'class': 'el-vd-ph' });
+      d.phuongAn.forEach(function (p, k) {
+        ph.appendChild(el('button', { type: 'button', 'class': 'el-nut el-nut-phu', onclick: function () {
+          $$all(ph, 'button').forEach(function (b) { b.disabled = true; });
+          var tb = el('div', { 'class': 'el-vd-tb ' + (p.dung ? 'el-dung' : 'el-sai') }, [el('strong', { text: p.dung ? '✔ Chính xác! ' : '✘ Chưa đúng. ' }),
+            el('span', { html: dinhDangDong(p.phanHoi || '') }), d.giaiThich && p.dung ? el('p', { html: dinhDangDong(d.giaiThich) }) : null]);
+          hop.appendChild(tb);
+          if (p.dung) {
+            xong[i] = true; veMoc();
+            hop.appendChild(el('button', { type: 'button', 'class': 'el-nut', onclick: function () { hop.hidden = true; dangHoi = -1; v.play(); }, text: '▶ Xem tiếp' }));
+          } else {
+            var lui = i > 0 ? diem[i - 1].t : 0;
+            hop.appendChild(el('button', { type: 'button', 'class': 'el-nut', onclick: function () { hop.hidden = true; dangHoi = -1; v.currentTime = lui; v.play(); },
+              text: '↺ Xem lại đoạn này rồi trả lời lại' }));
+          }
+        } }, [String.fromCharCode(65 + k) + '. ', el('span', { html: dinhDangDong(p.noiDung) })]));
+      });
+      hop.appendChild(ph);
+    }
+    v.addEventListener('loadedmetadata', veMoc);
+    function kiem() {
+      if (dangHoi >= 0) { if (!v.paused) v.pause(); return; }
+      for (var i = 0; i < diem.length; i++) {
+        if (xong[i] || v.currentTime < diem[i].t) continue;
+        if (v.currentTime > diem[i].t + 1.5) v.currentTime = diem[i].t;   // tua qua câu chưa trả lời -> quay về điểm dừng
+        hoi(i); return;
+      }
+    }
+    v.addEventListener('timeupdate', kiem);
+    v.addEventListener('seeked', kiem);
+    v.addEventListener('play', kiem);
+    return el('div', { 'class': 'el-vd' }, [moc, hop]);
+  }
+  function $$all(goc, sel) { return Array.prototype.slice.call(goc.querySelectorAll(sel)); }
+
   // ------------------------------------------------------------ học liệu
   function dungHocLieu(h, coSo) {
     var url = h.url || '';
@@ -466,9 +516,10 @@
       var yt = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/.exec(url);
       if (yt) khung.appendChild(el('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + yt[1], title: h.moTa || 'Video', allowfullscreen: true, loading: 'lazy' }));
       else {
-        var v = el('video', { src: url, controls: true, preload: 'metadata' });
+        var v = el('video', { src: url, controls: true, preload: 'metadata', playsinline: true });
         if (h.phuDe && /\.vtt$/i.test(h.phuDe)) v.appendChild(el('track', { kind: 'subtitles', src: h.phuDe, srclang: 'vi', label: 'Tiếng Việt', 'default': true }));
         khung.appendChild(v);
+        if (h.diemDung && h.diemDung.length) khung.appendChild(videoTuongTac(v, h.diemDung));
       }
     } else if (h.loai === 'am_thanh') {
       khung.appendChild(el('audio', { src: url, controls: true, preload: 'metadata' }));
@@ -540,15 +591,34 @@
       ml.appendChild(ol);
       if (coDiem) ml.appendChild(el('p', { 'class': 'el-diem', text: 'Điểm hiện tại: ' + Math.round(tinhDiem()) + '/100' }));
     }
+    // [18/12/2026] lời giảng: tự phát khi mở màn (sau lần bấm đầu tiên của học sinh), có nút tắt tự đọc và bản chữ
+    var amHien = null, tuDoc = true;
+    function thanhGiong(m) {
+      var g = m.giongDoc, url = g && g.url ? g.url : '';
+      if (url.indexOf('drive:') === 0) url = (opts.taiNguyen && opts.taiNguyen[url]) || '';
+      if (!url) return null;
+      var am = el('audio', { src: url, controls: true, preload: 'auto', 'aria-label': 'Lời giảng của màn này' });
+      amHien = am;
+      var chon = el('input', { type: 'checkbox' }); chon.checked = tuDoc;
+      chon.addEventListener('change', function () { tuDoc = chon.checked; if (!tuDoc) am.pause(); });
+      if (tuDoc && !opts.xemTruoc) setTimeout(function () { var p = am.play(); if (p && p.catch) p.catch(function () {}); }, 250);
+      return el('div', { 'class': 'el-giong', role: 'region', 'aria-label': 'Lời giảng' }, [
+        el('span', { 'class': 'el-giong-nhan', text: '🔊 Lời giảng' }), am,
+        el('label', { 'class': 'el-giong-tu' }, [chon, ' Tự đọc khi sang màn']),
+        m.loiGiang ? el('details', { 'class': 'el-ld' }, [el('summary', { text: 'Bản chữ lời giảng' }), el('div', { html: vanBan(m.loiGiang) })]) : null]);
+    }
     function veMan() {
       var m = mh[tt.viTri];
+      if (amHien) { try { amHien.pause(); } catch (e) { /* trình duyệt cũ */ } amHien = null; }
       than.innerHTML = '';
       if (!m) { than.appendChild(el('p', { text: 'Bài giảng chưa có màn hình.' })); return; }
       if (tt.da.indexOf(m.id) < 0) tt.da.push(m.id);
       var bv = el('article', { 'class': 'el-man el-loai-' + m.loai, 'aria-labelledby': 'el-tde-' + m.id });
       bv.appendChild(el('h2', { id: 'el-tde-' + m.id, 'class': 'el-tde', html: dinhDangDong(m.tieuDe || m.ten) }));
+      var tg = thanhGiong(m); if (tg) bv.appendChild(tg);
       if (m.noiDung) bv.appendChild(el('div', { 'class': 'el-nd', html: vanBan(m.noiDung) }));
       (m.hocLieu || []).forEach(function (h) { bv.appendChild(dungHocLieu(h, opts)); });
+      Array.prototype.forEach.call(bv.querySelectorAll('video'), function (vd) { vd.addEventListener('play', function () { if (amHien) amHien.pause(); }); });
       if (m.tuongTac) bv.appendChild(dungTuongTac(m.tuongTac, m.id, tt.tl, function () { ghi(); veMl(); }, { diToi: diToiMa }));
       if (m.loiDan) bv.appendChild(el('details', { 'class': 'el-ld' }, [el('summary', { text: 'Lời dẫn' }), el('div', { html: vanBan(m.loiDan) })]));
       if (tt.viTri === mh.length - 1 && !opts.xemTruoc) {
