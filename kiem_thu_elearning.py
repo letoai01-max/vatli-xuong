@@ -529,7 +529,7 @@ def t_giong_doc():
         doc_vao.append(chu)
         if "lỗi" in chu:
             raise RuntimeError("mạng")
-        return b"ID3" + b"\x00" * 12000
+        return b"\xff\xf3\x64\xc4" + b"\x00" * 12000   # [19/12] như edge-tts thật: MP3 MPEG-2 không có thẻ ID3
     phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
     kq = el_giong_doc.tao_giong_doc(ds, {"tenBai": "Ném ngang", "giong": "Nam"}, phien, cong_cu={"viet": viet, "doc": doc})
     kiem(all(r["ok"] for r in kq) and goi_ai == [["mh1", "mh3"]], "AI chỉ viết kịch bản cho màn chưa có; màn giáo viên viết giữ nguyên")
@@ -553,7 +553,7 @@ def t_giong_doc():
     sb["manHinh"][0]["loiGiang"] = "Chào các em"
     sb["manHinh"][0]["giongDoc"] = {"url": "drive:AM1", "bam": "x", "giong": "Nữ", "thoiLuong": 3}
     sb = el_storyboard.chuan_hoa(sb)
-    tep = {"AM1": b"ID3" + b"\x00" * 5000, "ANH1": el_mau.PNG_1x1}
+    tep = {"AM1": b"\xff\xf3\x64\xc4" + b"\x00" * 5000, "ANH1": el_mau.PNG_1x1}   # [19/12] MP3 như edge-tts thật (không ID3)
     anh_xa, goi_tep, loi = XB.thu_hoc_lieu(sb, lambda ma: tep[ma])
     bai = XB.ban_hoc_sinh(sb, "X")
     XB._thay_url(bai, anh_xa)

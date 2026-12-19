@@ -62,7 +62,20 @@ def ban_hoc_sinh(sb, ma_phat_hanh):
     return bai
 
 
+def la_khung_mp3(du_lieu):
+    """[19/12/2026] MP3 không có thẻ ID3 bắt đầu thẳng bằng khung MPEG audio: 11 bit đồng bộ + Layer III.
+    edge-tts (lời giảng) xuất 24 kHz = MPEG-2 Layer III → 0xFF 0xF3 (bản cũ chỉ nhận 0xFF 0xFB nên từ chối lời giảng thật).
+    Loại trừ AAC/ADTS (layer = 00) để không nhận nhầm."""
+    if len(du_lieu) < 4 or du_lieu[0] != 0xFF or (du_lieu[1] & 0xE0) != 0xE0:
+        return False
+    phien_ban, lop = (du_lieu[1] >> 3) & 0x3, (du_lieu[1] >> 1) & 0x3
+    toc_do = (du_lieu[2] >> 4) & 0xF
+    return phien_ban != 1 and lop == 1 and toc_do not in (0, 15)
+
+
 def nhan_dang_tep(du_lieu):
+    if la_khung_mp3(du_lieu):
+        return "mp3", "am_thanh"
     dau = du_lieu[:16].lstrip()
     for ky, duoi, loai in DAU_TEP:
         if dau.startswith(ky):
@@ -97,7 +110,8 @@ def thu_hoc_lieu(sb, doc_tep):
                     continue
                 duoi, _ = nhan_dang_tep(dl)
                 if not duoi:
-                    loi.append(f"Học liệu {url} không thuộc loại cho phép (ảnh, video, âm thanh, pdf, vtt).")
+                    loi.append(f"Học liệu {url} ({mh['id']}) không thuộc loại cho phép (ảnh, video, âm thanh, pdf, vtt)"
+                               f" – {len(dl)} byte, đầu tệp {dl[:8].hex() or '(rỗng)'}.")
                     continue
                 ten = f"assets/{re.sub(r'[^A-Za-z0-9_-]', '_', ma)[:60]}.{duoi}"
                 anh_xa[url] = ten
