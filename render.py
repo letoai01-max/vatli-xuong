@@ -9,8 +9,15 @@ render.py – XƯỞNG DỰNG VIDEO BÀI GIẢNG (chạy trên GitHub Actions, g
      do_thi  : đồ thị từ số liệu
      anh_ai  : ảnh AI cho cảnh phụ (Pollinations, miễn phí; lỗi thì thay bằng màn hình chữ)
 3. Ghép các cảnh, chèn phụ đề khớp từng câu → out/<mã>.mp4 và out/<mã>.srt (720p).
+4. [20/12/2026 – V4] Ghi thêm (không đổi cách dựng):
+     out/timeline.json : dòng thời gian thật – mỗi cảnh vào/ra (giây), độ dài giọng đọc, loại hình yêu cầu và loại hình
+                         THỰC TẾ đã dùng (ảnh AI lỗi → màn hình chữ), nguồn gốc ảnh AI (mô tả + seed).
+     out/manifest.json : phiên bản công cụ (ffmpeg, edge-tts, matplotlib), checksum SHA-256 từng tệp, sổ quyền tài sản.
+   Chuẩn hoá độ lớn âm thanh (loudnorm) CHỈ khi kịch bản có hoSo.amLuongLUFS (Agent video V4 gửi kèm); không có thì
+   giữ nguyên âm thanh như bản cũ. Kiểm định kĩ thuật do kiem_dinh_video.py làm ở bước sau của workflow.
 """
-import asyncio, json, math, os, re, shutil, subprocess, sys, textwrap, urllib.parse
+import asyncio, hashlib, json, math, os, platform, re, shutil, subprocess, sys, textwrap, urllib.parse
+from datetime import datetime, timedelta, timezone
 
 import matplotlib
 matplotlib.use("Agg")
@@ -36,6 +43,9 @@ MAU = {"do": "#d32f2f", "xanh": "#1565c0", "den": "#212121", "cam": "#ef6c00", "
 plt.rcParams.update({"font.family": ["Noto Sans", "DejaVu Sans"], "mathtext.fontset": "dejavusans"})
 TAM = "tam"
 NGHI_GIAY = 0.5  # khoảng lặng cuối mỗi cảnh
+PHIEN_BAN = "render-4.0.0"   # [20/12/2026]
+TZ = timezone(timedelta(hours=7))
+NHAT_KY_CANH = {}            # [20/12/2026] số cảnh -> {loai_thuc_te, ghi_chu, nguon_anh} cho timeline.json
 
 
 def chay(lenh):
@@ -307,6 +317,7 @@ def dung_canh(c, i, giong):
     elif loai == "do_thi":
         ve_do_thi(h, anh)
     elif loai == "anh_ai" and anh_ai(h.get("moTa", "physics classroom"), anh, 1000 + i):
+        NHAT_KY_CANH[i] = {"loai_thuc_te": "anh_ai", "nguon_anh": {"nha_cung_cap": "pollinations.ai", "mo_ta": h.get("moTa", ""), "seed": 1000 + i}}
         n = int(math.ceil(D * FPS))   # ảnh AI: phóng chậm cho sinh động
         chay(["ffmpeg", "-y", "-i", anh, "-i", am, "-filter_complex",
               "[0:v]scale=2560:-1,zoompan=z='min(zoom+0.0006,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=%d:s=%dx%d:fps=%d[v];"
@@ -314,6 +325,8 @@ def dung_canh(c, i, giong):
               "-map", "[v]", "-map", "[a]", "-t", "%.2f" % D] + MA_HOA + [clip])
         return clip, d_am, D
     else:
+        if loai == "anh_ai":   # [20/12/2026] ghi lại việc thay thế để QA và gói bàn giao biết
+            NHAT_KY_CANH[i] = {"loai_thuc_te": "tieu_de", "ghi_chu": "Ảnh AI không tải được, đã thay bằng màn hình chữ."}
         man_hinh_chu(h.get("tieuDe") or c.get("loiThoai", "")[:60], h.get("phuDe", ""), anh)
     chay(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", anh] + am_vao +
          ["-map", "0:v", "-map", "[a]", "-t", "%.2f" % D] + MA_HOA + [clip])
@@ -331,10 +344,16 @@ def main():
     shutil.rmtree(TAM, ignore_errors=True); os.makedirs(TAM); os.makedirs("out", exist_ok=True)
 
     ds, srt, t0, so = [], [], 0.0, 1
+    dong_tg = []   # [20/12/2026] dòng thời gian thật cho timeline.json
     for i, c in enumerate(kb["canh"], 1):
         print("Cảnh %d/%d: %s" % (i, len(kb["canh"]), (c.get("hinh") or {}).get("loai")))
         clip, d_am, D = dung_canh(c, i, giong)
         ds.append(clip)
+        loai_yc = (c.get("hinh") or {}).get("loai", "tieu_de")
+        nk = NHAT_KY_CANH.get(i, {})
+        dong_tg.append({"so": c.get("so", i), "vao": round(t0, 3), "ra": round(t0 + D, 3), "giayGiong": round(d_am, 3),
+                        "loaiYeuCau": loai_yc, "loaiThucTe": nk.get("loai_thuc_te", loai_yc),
+                        "ghiChu": nk.get("ghi_chu", ""), "nguonAnh": nk.get("nguon_anh")})
         cau = tach_cau(c["loiThoai"])
         tong = sum(len(x) for x in cau) or 1
         t = t0
@@ -353,10 +372,90 @@ def main():
     with open(tep_srt, "w", encoding="utf-8") as f:
         f.write("\n".join(srt))
     kieu = "FontName=Noto Sans,FontSize=15,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=3,Outline=2,Shadow=0,MarginV=24"
-    chay(["ffmpeg", "-y", "-i", noi, "-vf", "subtitles=%s:force_style='%s'" % (tep_srt, kieu), "-c:a", "copy",
-          "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    am = ["-c:a", "copy"]
+    lufs = muc_am_luong(kb)
+    if lufs is not None:   # [20/12/2026] chỉ khi Agent video V4 yêu cầu
+        am = ["-af", "loudnorm=I=%g:TP=-1.5:LRA=11" % lufs, "-c:a", "aac", "-b:a", "128k", "-ar", "44100"]
+    chay(["ffmpeg", "-y", "-i", noi, "-vf", "subtitles=%s:force_style='%s'" % (tep_srt, kieu)] + am +
+         ["-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
           os.path.join("out", ma + ".mp4")])
     print("Xong: %.1f giây, %d cảnh" % (t0, len(ds)))
+    try:   # [20/12/2026] phần phụ: lỗi ở đây không làm hỏng video đã dựng
+        ghi_timeline_manifest(ma, kb, giong, dong_tg, t0, lufs)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+        print("⚠️ Không ghi được timeline/manifest: %s" % e, flush=True)
+
+
+# ------------------------------------------------------------------ [20/12/2026] V4: timeline, manifest, quyền
+def muc_am_luong(kb):
+    """LUFS đích từ kịch bản (hoSo.amLuongLUFS); None nếu không có hoặc sai dạng → giữ âm thanh như cũ."""
+    v = str(((kb or {}).get("hoSo") or {}).get("amLuongLUFS", "")).strip().replace(",", ".")
+    try:
+        x = float(v)
+    except ValueError:
+        return None
+    return x if -31 <= x <= -9 else None
+
+
+def sha256_tep(duong):
+    h = hashlib.sha256()
+    with open(duong, "rb") as f:
+        for khoi in iter(lambda: f.read(1 << 20), b""):
+            h.update(khoi)
+    return h.hexdigest()
+
+
+def _phien_ban(lenh):
+    try:
+        return (subprocess.run(lenh, capture_output=True, text=True, timeout=20).stdout.splitlines() or [""])[0][:120]
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _phien_ban_goi(ten):
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        return version(ten)
+    except PackageNotFoundError:   # thiếu gói chỉ làm manifest thiếu một dòng
+        print("⚠️ Không đọc được phiên bản %s." % ten, flush=True)
+        return ""
+
+
+def so_quyen_tai_san(kb, giong, nhat_ky):
+    """Sổ quyền tài sản (V4 mục 32). Chỉ ghi điều biết chắc; điều khoản chưa xác minh ghi CHUA_RO_CONG_KHAI."""
+    ds = [{"loai": "hình vẽ", "nguon": "Sơ đồ, đồ thị, màn hình chữ vẽ bằng code (render.py, matplotlib, Pillow)", "trangThai": "RO",
+           "ghiChu": "Tạo bằng code của xưởng, không dùng ảnh của bên khác."},
+          {"loai": "phông chữ", "nguon": "Noto Sans (Google Fonts)", "trangThai": "RO", "ghiChu": "Giấy phép SIL Open Font License."},
+          {"loai": "giọng đọc", "nguon": "Giọng máy %s qua thư viện edge-tts (dịch vụ đọc của Microsoft Edge)" % giong, "trangThai": "CHUA_RO_CONG_KHAI",
+           "ghiChu": "Dùng trong lớp học. Trước khi đăng công khai, thầy tự kiểm điều khoản sử dụng của dịch vụ đọc này."}]
+    anh = [v for v in nhat_ky.values() if v.get("loai_thuc_te") == "anh_ai"]
+    if anh:
+        ds.append({"loai": "ảnh AI", "nguon": "pollinations.ai (%d ảnh, mô tả và seed trong timeline.json)" % len(anh), "trangThai": "CHUA_RO_CONG_KHAI",
+                   "ghiChu": "Ảnh do AI tạo. Trước khi đăng công khai, thầy tự kiểm điều khoản của nhà cung cấp."})
+    return ds
+
+
+def ghi_timeline_manifest(ma, kb, giong, dong_tg, tong, lufs):
+    hs = kb.get("hoSo") or {}
+    tl = {"phienBan": PHIEN_BAN, "ma": ma, "phienBanKichBan": hs.get("phienBanKichBan") or (kb.get("dongDoi") or {}).get("lan"),
+          "tongGiay": round(tong, 2), "khung": {"rong": W, "cao": H, "fps": FPS}, "canh": dong_tg}
+    duong_tl = os.path.join("out", "timeline.json")
+    with open(duong_tl, "w", encoding="utf-8") as f:
+        json.dump(tl, f, ensure_ascii=False, indent=1)
+    tep = {}
+    for khoa, ten in (("mp4", ma + ".mp4"), ("srt", ma + ".srt"), ("timeline", "timeline.json")):
+        d = os.path.join("out", ten)
+        if os.path.exists(d):
+            tep[khoa] = {"ten": ten, "sha256": sha256_tep(d), "byte": os.path.getsize(d)}
+    mf = {"phienBan": PHIEN_BAN, "ma": ma, "luc": datetime.now(TZ).isoformat(timespec="seconds"),
+          "hoSo": hs.get("ma", ""), "phienBanKichBan": tl["phienBanKichBan"], "giong": giong, "amLuongLUFS": lufs,
+          "congCu": {"ffmpeg": _phien_ban(["ffmpeg", "-version"]), "python": platform.python_version(),
+                     "edge_tts": _phien_ban_goi("edge-tts"), "matplotlib": _phien_ban_goi("matplotlib"), "pillow": _phien_ban_goi("Pillow"),
+                     "phong_chu": [os.path.basename(FONT_DAM), os.path.basename(FONT_THUONG)]},
+          "lanChay": os.environ.get("GITHUB_RUN_ID", ""), "tep": tep, "taiSan": so_quyen_tai_san(kb, giong, NHAT_KY_CANH)}
+    with open(os.path.join("out", "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(mf, f, ensure_ascii=False, indent=1)
+    print("Đã ghi timeline.json và manifest.json (%d tệp có checksum)." % len(tep), flush=True)
 
 
 if __name__ == "__main__":
