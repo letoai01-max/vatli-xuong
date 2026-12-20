@@ -80,3 +80,8 @@ jobs:
 
       - name: Kiểm thử Agent E-learning (đọc DOCX, nâng cấp, storyboard, kiểm định, xuất HTML5/SCORM)
         run: python kiem_thu_elearning.py
+
+      # [20/12/2026] Agent video V4: QA kĩ thuật + phần timeline/manifest của render.py.
+      # Không cài ffmpeg ở đây: phần thử trên tệp thật tự bỏ qua khi thiếu ffmpeg.
+      - name: Kiểm thử QA kĩ thuật video (kiem_dinh_video, render V4)
+        run: python kiem_thu_video_v4.py

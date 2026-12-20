@@ -1,4 +1,6 @@
 name: video
+# [20/12/2026 – V4] Tên lượt chạy chứa mã video để Agent video (canh gác) tìm đúng lượt khi lời báo về bị mất.
+run-name: video ${{ inputs.ma }}
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +12,11 @@ on:
 permissions:
   actions: read
   contents: read
+
+# [20/12/2026] Không cho hai lượt cùng mã chạy chồng nhau (gửi lại lệnh, thầy bấm hai lần).
+concurrency:
+  group: video-${{ inputs.ma }}
+  cancel-in-progress: false
 
 jobs:
   dung:
@@ -45,14 +52,32 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python trung_tam.py render.py "$MA"
+      # [20/12/2026] QA kĩ thuật (không AI). Phần phụ: lỗi của bước này không chặn việc giao video;
+      # Agent video thấy thiếu qa.json thì bắt buộc thầy nghiệm thu.
+      - name: Kiểm định kĩ thuật
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python kiem_dinh_video.py "$MA"
+      # [20/12/2026] trung_tam.py có thể bỏ qua lượt dựng khi hết phút Actions (thoát mã 0, không có video).
+      # Khi đó báo "hết phút" để Agent video chờ rồi gửi lại, thay vì báo "xong" rồi tải về thất bại.
+      - name: Có video không
+        id: co
+        if: success()
+        run: |
+          if [ -f "out/${MA}.mp4" ]; then echo "video=1" >> "$GITHUB_OUTPUT"; else echo "video=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
+        if: success() && steps.co.outputs.video == '1'
         with:
           name: video-${{ inputs.ma }}
           path: out/
           retention-days: 2
       - name: Báo xong cho Apps Script
-        if: success()
+        if: success() && steps.co.outputs.video == '1'
         run: curl -sSL --max-time 90 -G "$WEBAPP_URL" --data-urlencode "a=xong" --data-urlencode "m=$MA" --data-urlencode "run=${{ github.run_id }}" --data-urlencode "t=$VIDEO_SECRET" > /dev/null
+      - name: Báo hết phút cho Apps Script
+        if: success() && steps.co.outputs.video != '1'
+        run: curl -sSL --max-time 90 -G "$WEBAPP_URL" --data-urlencode "a=loi" --data-urlencode "ly=het_phut" --data-urlencode "m=$MA" --data-urlencode "run=${{ github.run_id }}" --data-urlencode "t=$VIDEO_SECRET" > /dev/null
       - name: Báo lỗi cho Apps Script
         if: failure()
         run: curl -sSL --max-time 90 -G "$WEBAPP_URL" --data-urlencode "a=loi" --data-urlencode "m=$MA" --data-urlencode "run=${{ github.run_id }}" --data-urlencode "t=$VIDEO_SECRET" > /dev/null
