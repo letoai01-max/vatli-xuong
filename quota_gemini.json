@@ -1,27 +1,81 @@
 {
-  "cap_nhat": "2026-12-19T22:12:17+07:00",
+  "cap_nhat": "2026-12-20T09:08:22+07:00",
   "khoa": [
     {
+      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_1",
+      "da_dung": 196,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
       "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 53,
+      "da_dung": 491,
+      "gioi_han": 450,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_1",
+      "da_dung": 7,
       "gioi_han": 450,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 484,
+      "da_dung": 495,
       "gioi_han": 450,
       "trang_thai": "het"
     },
     {
       "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_1",
-      "da_dung": 1,
+      "da_dung": 107,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_2",
+      "da_dung": 137,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_3",
+      "da_dung": 5,
       "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 16,
+      "da_dung": 89,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_1",
+      "da_dung": 35,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_2",
+      "da_dung": 21,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_3",
+      "da_dung": 5,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_4",
+      "da_dung": 1,
+      "gioi_han": 900,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · khoá gốc",
+      "da_dung": 78,
       "gioi_han": 900,
       "trang_thai": "con"
     }
