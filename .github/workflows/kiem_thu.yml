@@ -40,8 +40,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Cài pandoc (kiem_thu_v2 cần để xuất Word)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
+      # [20/12/2026] Thêm ffmpeg: kiem_thu_elearning (mục 11, el_video) và kiem_thu_video_v4 cần dựng MP4 thật;
+      # runner ubuntu-latest không có sẵn ffmpeg. fonts-noto-core để matplotlib hết cảnh báo "Noto Sans not found".
+      - name: Cài pandoc, ffmpeg, phông Noto
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc ffmpeg fonts-noto-core
 
       - name: Cài thư viện
         run: |
