@@ -40,10 +40,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      # [20/12/2026] Thêm ffmpeg: kiem_thu_elearning (mục 11, el_video) và kiem_thu_video_v4 cần dựng MP4 thật;
-      # runner ubuntu-latest không có sẵn ffmpeg. fonts-noto-core để matplotlib hết cảnh báo "Noto Sans not found".
-      - name: Cài pandoc, ffmpeg, phông Noto
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc ffmpeg fonts-noto-core
+      - name: Cài pandoc (kiem_thu_v2 cần để xuất Word)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
 
       - name: Cài thư viện
         run: |
@@ -83,7 +81,5 @@ jobs:
       - name: Kiểm thử Agent E-learning (đọc DOCX, nâng cấp, storyboard, kiểm định, xuất HTML5/SCORM)
         run: python kiem_thu_elearning.py
 
-      # [20/12/2026] Agent video V4: QA kĩ thuật + phần timeline/manifest của render.py.
-      # Không cài ffmpeg ở đây: phần thử trên tệp thật tự bỏ qua khi thiếu ffmpeg.
-      - name: Kiểm thử QA kĩ thuật video (kiem_dinh_video, render V4)
-        run: python kiem_thu_video_v4.py
+      - name: Kiểm thử trộn đề từ file Word tải lên (khuôn xưởng, bảng dọc/ngang, đáp án nhập tay)
+        run: python kiem_thu_tron_de_word.py

@@ -1,0 +1,52 @@
+# .github/workflows/tron_de_word.yml – TRỘN ĐỀ TỪ FILE WORD THẦY TẢI LÊN (chạy tron_de_word.py, gói loai "tron_de", cheDo "docx")
+# [21/12/2026] Cùng khuôn tron_de.yml: đầu vào ma, goi, ket_qua. Không gọi AI, không cần pandoc (chỉ sửa XML Word bằng python-docx).
+# Ngân sách phút: mục "tron_de_word" trong trung_tam_dieu_phoi.json (NGAN_SACH_PHUT.viec).
+name: tron_de_word
+on:
+  workflow_dispatch:
+    inputs:
+      ma:
+        description: "Mã việc trộn đề (TW-…)"
+        required: false
+      goi:
+        description: "File ID gói việc (goi_de_<mã>.json trên Drive, loai = tron_de, cheDo = docx)"
+        required: true
+      ket_qua:
+        description: "File ID kết quả (ket_qua_<mã>.json trên Drive)"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+jobs:
+  tron_de_word:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: tron-de-word-${{ inputs.ma || inputs.goi }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Đăng nhập Google bằng key JSON
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GOOGLE_CREDENTIALS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Cài thư viện
+        run: pip install -q -r requirements.txt
+      - name: Trộn đề từ Word
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GOI_ID: ${{ inputs.goi }}
+          KQ_ID: ${{ inputs.ket_qua }}
+        run: python trung_tam.py tron_de_word.py
