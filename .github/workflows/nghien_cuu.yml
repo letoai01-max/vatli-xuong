@@ -1,0 +1,67 @@
+# .github/workflows/nghien_cuu.yml – XƯỞNG CHO AGENT NGHIÊN CỨU & SÁNG KIẾN (gọi từ XuongNghienCuu.gs)
+# [21/12/2026] Workflow MỚI, không đụng workflow nào khác. Hai loại việc: soạn các mục hồ sơ sáng kiến / giai đoạn KHKT
+# (ai_buoc) và điền Mẫu 01, Mẫu 03 của Sở ra Word (word_mau). Apps Script luôn có đường lùi nếu workflow này lỗi.
+name: nghien_cuu
+on:
+  workflow_dispatch:
+    inputs:
+      ma:
+        description: "Mã việc (SKKN-…, KHKT-…)"
+        required: false
+      goi:
+        description: "File ID gói việc (goi_nc_<mã>.json trên Drive)"
+        required: true
+      ket_qua:
+        description: "File ID kết quả (ket_qua_nc_<mã>.json trên Drive)"
+        required: true
+# Chỉ đọc kho; actions: read để trung_tam.py đọc số phút đã dùng (điều phối phút).
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: nghien-cuu-${{ inputs.ma || inputs.goi }}
+  cancel-in-progress: false
+
+jobs:
+  nghien_cuu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Soạn hồ sơ sáng kiến / KHKT hoặc điền mẫu Word
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
+          GOI_ID: ${{ inputs.goi }}
+          KQ_ID: ${{ inputs.ket_qua }}
+        run: python trung_tam.py nghien_cuu.py
