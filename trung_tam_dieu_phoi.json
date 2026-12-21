@@ -64,6 +64,12 @@
         "phut": 30,
         "toi_thieu": 3
       },
+      "tron_de_word": {
+        "muc": 4,
+        "loai": "yeu_cau",
+        "phut": 15,
+        "toi_thieu": 2
+      },
       "kiem_dinh_de": {
         "muc": 4,
         "loai": "yeu_cau",

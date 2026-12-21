@@ -86,6 +86,20 @@ def latex_07_giu_nguyen_x_sao_va_frac():
 
 
 @kich_ban
+def latex_09b_mu_khong_nam_trong_text():
+    """[21/12] \\mathrm{m/s^2} đổi sang \\text{...} thì mũ phải ra ngoài, không thì Word in "m/s^2"."""
+    assert L.chuan_hoa_latex("$g=10\\ \\mathrm{m/s^2}$") == "$g=10\\ \\text{m/s}^{2}$"
+    assert L.chuan_hoa_latex("$\\rho=1000\\text{ kg/m^3}$") == "$\\rho=1000\\text{ kg/m}^{3}$"
+    assert L.chuan_hoa_latex("$\\text{m^2/s}$") == "$\\text{m}^{2}\\text{/s}$"
+    assert L.chuan_hoa_latex("$\\text{kg.m^{-3}}$") == "$\\text{kg.m}^{-3}$"
+    for x in ("$2\\,\\text{m/s}^{2}$", "$W_{\\text{đ}}=\\frac12mv^2$", "$\\text{a\\_b}$"):
+        assert L.chuan_hoa_latex(x) == x, x
+    for x in ("$\\mathrm{m/s^2}$", "$\\text{kg.m^{-3}}$"):
+        y = L.chuan_hoa_latex(x)
+        assert L.chuan_hoa_latex(y) == y, "chạy lại phải không đổi: " + y
+
+
+@kich_ban
 def latex_08_dau_vao_rong_va_none():
     assert L.chuan_hoa_latex(None) == ""
     assert L.chuan_hoa_latex("") == ""

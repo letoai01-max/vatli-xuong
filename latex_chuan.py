@@ -26,6 +26,28 @@ _RE_DON_VI = re.compile(r'(\d(?:[.,]|\{,\})?\d*)\s+(km/h|m/s|cm|mm|km|kg|mg|ms|H
                         r'(\^\{?-?\d\}?)?(?![A-Za-z\\{])')
 
 
+_RE_TEXT = re.compile(r'\\text\{((?:[^{}]|\{[^{}]*\})*)\}')
+_RE_MU_TRONG_TEXT = re.compile(r'(?<!\\)([\^_])\s*(\{[^{}]*\}|-?\d+|[A-Za-z])')
+
+
+def _tach_mu_khoi_text(g):
+    """[21/12] Đưa số mũ / chỉ số ra khỏi \\text{...}: trong chế độ chữ, Word (pandoc) và KaTeX in nguyên "^2".
+    \\text{m/s^2} → \\text{m/s}^{2} · \\text{m^2/s} → \\text{m}^{2}\\text{/s} · \\text{kg.m^{-3}} → \\text{kg.m}^{-3}. Chạy lại không đổi."""
+    nd = g.group(1)
+    if not _RE_MU_TRONG_TEXT.search(nd):
+        return g.group(0)
+    ra, i = [], 0
+    for m in _RE_MU_TRONG_TEXT.finditer(nd):
+        if m.start() > i:
+            ra.append('\\text{' + nd[i:m.start()] + '}')
+        mu = m.group(2)
+        ra.append(m.group(1) + (mu if mu.startswith('{') else '{' + mu + '}'))
+        i = m.end()
+    if i < len(nd):
+        ra.append('\\text{' + nd[i:] + '}')
+    return ''.join(ra)
+
+
 def chuan_hoa_toan(m):
     """Chuẩn hoá phần CÔNG THỨC THUẦN (không có dấu $ bao ngoài) – giống chuanHoaToan_."""
     s = '' if m is None else str(m)
@@ -36,6 +58,7 @@ def chuan_hoa_toan(m):
     s = re.sub(r'√\s*\(([^()]*)\)', lambda g: '\\sqrt{' + g.group(1) + '}', s)
     s = re.sub(r'√\s*([A-Za-z0-9.,]+)', lambda g: '\\sqrt{' + g.group(1) + '}', s)
     s = re.sub(r'\\[dt]frac\b', lambda _: '\\frac', s).replace('\\mathrm{', '\\text{')
+    s = _RE_TEXT.sub(_tach_mu_khoi_text, s)   # [21/12] \text{m/s^2} → \text{m/s}^{2} (trong \text mũ bị in thành chữ "^2")
     s = re.sub(r'(\d)\s*\\times\s*(?=\d)', lambda g: g.group(1) + '\\cdot ', s)
     s = re.sub(r'(?<!\^)\s*\*\s*', lambda _: '\\cdot ', s)   # [29/10] x^* giữ nguyên
     s = re.sub(r'\^\s*(-?\d{2,}|-\d)(?![\d}])', lambda g: '^{' + g.group(1) + '}', s)
