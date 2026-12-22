@@ -62,7 +62,7 @@ def kiem_goi(goi):
             loi.append("trangThai0.yc phải có p1..p4 là số nguyên ≥ 0")
         elif sum(yc[k] for k in ("p1", "p2", "p3", "p4")) == 0:
             loi.append("trangThai0.yc: tổng số câu bằng 0")
-    if goi.get("loai") == "sua_cau" and not (goi.get("phieu") or {}).get("cau"):
+    if goi.get("loai") == "sua_cau" and not (goi.get("phieu") or {}).get("cau") and not (goi.get("phieu") or {}).get("moKhoa"):   # [22/12/2026] moKhoa: thầy duyệt, không sửa câu
         loi.append("loai sua_cau cần phieu.cau")
     if goi.get("loai") != "tron_de":
         d = goi.get("dich") or {}

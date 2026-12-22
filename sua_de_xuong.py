@@ -20,6 +20,7 @@ QUY TRÌNH
   Hết hạn mức → HOAN (Apps Script gửi lại sau).
 """
 import copy
+import datetime as dt
 import io
 import json
 import os
@@ -104,7 +105,8 @@ def lenh_sua_phan(goi, de, p, muc, tu_do):
         if ly:
             o["ghiChuGiaoVien"] = ly
         if y:
-            o["chiSuaY"] = "%s) – CHỈ viết lại ý %s (trường %s); ba ý còn lại giữ NGUYÊN VĂN và giữ nguyên Đ/S; dapAn ghi đủ 4 ý" % (y, y, y.upper())
+            o["chiSuaY"] = ("%s) – CHỈ viết lại ý %s (trường %s); ba ý còn lại giữ NGUYÊN VĂN và giữ nguyên Đ/S; dapAn ghi đủ 4 ý; "
+                            "sau khi sửa câu vẫn phải đủ 2 ý định lượng – 2 ý định tính và 2 Đúng – 2 Sai, ghi loaiY đủ 4 ý" % (y, y, y.upper()))
         cau.append(o)
     return ("Giáo viên yêu cầu SỬA các câu PHẦN %d dưới đây của đề đã duyệt. Với MỖI câu: làm đúng yêu cầu, rồi TỰ GIẢI LẠI từng bước để đáp án chắc chắn đúng. "
             "Giữ nguyên chỉ báo, mức độ, chủ đề, độ gọn (trừ khi giáo viên yêu cầu khác). %s%s%s\n\nCÁC CÂU CẦN SỬA:\n%s\n\n"
@@ -131,6 +133,11 @@ def ghep_cau(cu, moi, y):
             ra["dapAn"] = ", ".join("%s) %s" % (k, "Đ" if gt[k] else "S") for k in "abcd")
         if moi.get("loiGiai"):
             ra["loiGiai"] = moi["loiGiai"]
+        lm = moi.get("loaiY")                 # [22/12/2026] Bộ quy tắc: cập nhật phân loại của đúng ý vừa sửa
+        if isinstance(lm, list) and len(lm) == 4:
+            lc = list(cu.get("loaiY")) if isinstance(cu.get("loaiY"), list) and len(cu.get("loaiY")) == 4 else list(lm)
+            lc["abcd".index(y)] = lm["abcd".index(y)]
+            ra["loaiY"] = lc
         return ra
     return moi
 
@@ -379,10 +386,11 @@ def main():
     goi = GT.doc_json_drive(drive, os.environ["GOI_ID"])
     ph = GT.Phien(drive, os.environ["KQ_ID"], goi)
     theo, tu_do, loi_phieu = doc_phieu(goi)
+    mo_khoa = bool((goi.get("phieu") or {}).get("moKhoa"))    # [22/12/2026] thầy duyệt: xuất lại bản HS, không sửa câu nào
     loi = GT.kiem_goi(goi) + (["gói không phải sua_cau"] if goi.get("loai") != "sua_cau" else []) + loi_phieu
     if not (goi.get("trangThai0") or {}).get("yc"):
         loi.append("thiếu trangThai0 của đề gốc")
-    if loi or not theo:
+    if loi or not (theo or mo_khoa):
         ph.loi("Phiếu sửa không hợp lệ: " + ("; ".join(loi) or "không có câu nào cần sửa"))
         raise SystemExit(1)
     t0 = goi["trangThai0"]
@@ -397,13 +405,18 @@ def main():
         ph.tien_do("tải file Word cũ", 6)
         gv_cu = TWW.tai_bytes(drive, goi["dich"]["docxGV"])
         de = va_latex(de)                         # vá luôn lỗi cũ của cả đề (vd "2000extkg" do lần soạn trước)
-        de, da_sua = soan_sua(goi, de, theo, tu_do, cac_model, ph)
-        ai_sua = [x for x in da_sua if not any(m[0] == x[1] and m[2] == "hienThi" for m in theo.get(x[0], []))]
-        if not da_sua:
+        loi_truoc = TD.so_loi_nang(TD.chuan(copy.deepcopy(de), t0), t0)    # [22/12/2026] hết lỗi sau sửa → "ĐẠT SAU KHI SỬA"
+        if mo_khoa:
+            da_sua, ai_sua = [], []
+            ph.tien_do("thầy duyệt – xuất lại bản HS", 10)
+        else:
+            de, da_sua = soan_sua(goi, de, theo, tu_do, cac_model, ph)
+            ai_sua = [x for x in da_sua if not any(m[0] == x[1] and m[2] == "hienThi" for m in theo.get(x[0], []))]
+        if not da_sua and not mo_khoa:
             raise RuntimeError("AI không trả được câu sửa nào – đề giữ nguyên. " + " ".join(ph.canh_bao[-3:])[:400])
         de = TD.chuan(de, t0)
         model = cac_model[0]
-        if (goi.get("tuyChon") or {}).get("xacMinh") is not False:
+        if (goi.get("tuyChon") or {}).get("xacMinh") is not False and ai_sua:
             de, tt = kiem_dinh_cau_sua(goi, de, ai_sua, model, cac_model, ph)
         else:
             tt = {}
@@ -429,14 +442,31 @@ def main():
         kq = XD.xuat_de(de, goi["cauHinh"], thu, hinh_san=hinh_san, ten_goc="De", mau_word=mau_b4)
         for c in kq["canhBao"]:
             ph.them_canh_bao(c)
-        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
-        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
+        ghi = (["Giáo viên đã duyệt và mở khoá bản HS lúc %s – các lỗi trong bảng dưới do thầy chấp nhận." % (dt.datetime.utcnow() + dt.timedelta(hours=7)).strftime("%H:%M %d/%m/%Y")]
+               if mo_khoa else (["Đã sửa theo yêu cầu của giáo viên: " + ", ".join("Câu %d (Phần %s)" % (so, LA_MA[p]) for p, so in da_sua) + "."] if da_sua else []))
+        bc = TD.bao_cao_quy_tac(goi, de, kq, tt if isinstance(tt, dict) else {}, bool(ai_sua) and (goi.get("tuyChon") or {}).get("xacMinh") is not False,
+                                loi_truoc, kq.get("loiLatex"), ghi_chu=ghi)
+        if bc:
+            if mo_khoa:
+                bc["khoaHS"] = False
+            if not ai_sua:                        # không câu nào qua giải độc lập lần này: không ghi "BỎ QUA" gây hiểu nhầm
+                for h in bc["hangMuc"]:
+                    if h["ten"].startswith("Giải độc lập") and h["ketQua"] == "BỎ QUA":
+                        h["ghiChu"] = "giữ kết quả kiểm định của lần soạn trước (lần này không sửa nội dung câu)"
+            TD.QT.xuat_ban(drive, GT, goi["dich"], kq, bc, thu)
+            ph.extra["baoCaoQuyTac"] = bc
+            ph.them_canh_bao(TD.QT.tom_tat_ngan(bc))
+        else:
+            GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
+            GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
         nhan = ["Câu %d (Phần %s)" % (so, LA_MA[p]) for p, so in da_sua]
         tom = dict(kq["thongKe"])
         tom.update({"daSua": nhan, "kiemDinh": tt, "soHinhGiuNguyen": len([k for k in hinh_san if k not in ["P%d_C%d" % x for x in da_sua]]),
                     "soCanhBao": len(ph.canh_bao), "nguon": (goi.get("nguon") or {}).get("ma", "")})
+        if bc:
+            tom.update({"ketLuan": bc["ketLuan"], "khoaHS": bc["khoaHS"], "moKhoa": mo_khoa})
         ph.xong(de, tep=goi["dich"], tom_tat=tom, model=model)
-        print("✅ Đã sửa %s: %s" % ((goi.get("nguon") or {}).get("ma", ""), ", ".join(nhan)), flush=True)
+        print("✅ %s %s: %s" % ("Thầy duyệt, đã mở khoá bản HS" if mo_khoa else "Đã sửa", (goi.get("nguon") or {}).get("ma", ""), ", ".join(nhan)), flush=True)
     except X.HetHanMuc as e:
         theo_ngay = bool(re.search(r"ngày|day|RPD", str(e), re.I))
         ph.hoan(str(e), TD.CHO_HOAN_PHUT["ngay" if theo_ngay else "phut"])

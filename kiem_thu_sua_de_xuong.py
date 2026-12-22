@@ -211,6 +211,32 @@ def main():
         anh = [r.blob for r in gv.part.related_parts.values() if "image" in r.content_type]
         kiem(open(do, "rb").read() in anh, "hình Phần I câu 3 (không sửa) giữ NGUYÊN ảnh cũ, không vẽ lại")
         kiem(len(TEP["HS"]) > 3000, "file HS đã ghi")
+
+        print("== [22/12/2026] Bộ quy tắc: báo cáo cuối bản GV, khoá bản HS, thầy duyệt mở khoá")
+        bc = kq.get("baoCaoQuyTac") or {}
+        hs = "\n".join(p.text for p in Document(io.BytesIO(TEP["HS"])).paragraphs)
+        gv = Document(io.BytesIO(TEP["GV"]))
+        chu_gv = "\n".join(p.text for p in gv.paragraphs)
+        kiem(bc.get("ketLuan") == "CHƯA ĐẠT" and bc.get("khoaHS") is True, "Phần II sau sửa chưa đủ 2 ĐL–2 ĐT/2 Đ–2 S → CHƯA ĐẠT, khoá bản HS")
+        kiem("ĐANG KHOÁ" in hs and "Chuyển động thẳng đều" not in hs, "bản HS bị thay bằng thông báo khoá, không chứa nội dung đề")
+        kiem("BÁO CÁO KIỂM ĐỊNH" in chu_gv and "KẾT LUẬN: CHƯA ĐẠT" in chu_gv and "Chuyển động thẳng đều" in chu_gv, "bản GV giữ đề + báo cáo kiểm định ở cuối")
+        kiem(any("Bảng kiểm soát" in p.text for p in gv.paragraphs) and len(gv.tables) >= 2, "bản GV có bảng kiểm soát câu Đúng/Sai")
+        kiem(kq["tomTat"].get("ketLuan") == "CHƯA ĐẠT" and kq["tomTat"].get("khoaHS") is True, "tomTat có kết luận + trạng thái khoá")
+        goi_mk = goi_mau([])
+        goi_mk["phieu"]["de"] = kq["deThi"]
+        goi_mk["phieu"]["moKhoa"] = True
+        TEP.update({"GOI": json.dumps(goi_mk).encode(), "KQ": b"{}"})
+        n_ai = len(GOI_AI)
+        try:
+            S.main()
+        except SystemExit:
+            print("  (main thoát):", TEP["KQ"].decode()[:400])
+        kq2 = json.loads(TEP["KQ"].decode())
+        hs2 = "\n".join(p.text for p in Document(io.BytesIO(TEP["HS"])).paragraphs)
+        chu_gv2 = "\n".join(p.text for p in Document(io.BytesIO(TEP["GV"])).paragraphs)
+        kiem(kq2.get("trangThai") == "XONG" and len(GOI_AI) == n_ai, "thầy duyệt mở khoá: XONG, không gọi AI")
+        kiem("Chuyển động thẳng đều" in hs2 and "ĐANG KHOÁ" not in hs2 and "BÁO CÁO KIỂM ĐỊNH" not in hs2, "mở khoá: bản HS là đề thật, không lộ báo cáo")
+        kiem(kq2["baoCaoQuyTac"]["khoaHS"] is False and "đã duyệt và mở khoá" in chu_gv2, "mở khoá: báo cáo ghi rõ thầy đã duyệt")
         shutil.rmtree(thu, ignore_errors=True)
 
     print("\n" + ("TẤT CẢ ĐẠT" if not LOI else "LỖI %d: %s" % (len(LOI), LOI)))
