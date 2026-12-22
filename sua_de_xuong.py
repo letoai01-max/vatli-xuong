@@ -95,7 +95,7 @@ def ghep_cau(cu, moi, y):
         if k not in moi and k in cu:
             moi[k] = cu[k]
     if y:
-        cu_ds, moi_ds = _doc_ds(cu.get("dapAn")), _doc_ds(moi.get("dapAn"))
+        cu_ds, moi_ds = _doc_ds(cu.get("dapAn")), _doc_ds(moi.get("dapAn"), du=False)
         ra = dict(cu)
         ra[y.upper()] = moi.get(y.upper()) or cu.get(y.upper())
         gt = dict(cu_ds or {})
@@ -109,11 +109,65 @@ def ghep_cau(cu, moi, y):
     return moi
 
 
-def _doc_ds(s):
-    """"a) Đ, b) S, c) Đ, d) S" → {"a": True, ...} (thiếu ý → None)."""
-    m = re.findall(r"([a-d])\s*\)\s*(Đúng|Sai|Đ|S|D)\b", str(s or ""), re.I)
-    d = {k.lower(): not v.upper().startswith("S") for k, v in m}
-    return d if len(d) == 4 else None
+def _doc_ds(s, du=True):
+    """"a) Đ, b) S, c) Đ, d) S" (cả "a: Đúng", "ĐSĐS", dict) → {"a": True, ...}. du=True: thiếu ý → None; du=False: trả các ý có."""
+    if isinstance(s, dict):
+        d = {str(k).strip().lower()[:1]: not re.match(r"^\s*(s|sai|false)", str(v), re.I) and v is not False for k, v in s.items()}
+        d = {k: v for k, v in d.items() if k and k in "abcd"}
+    elif isinstance(s, list):
+        d = {k: not re.match(r"^\s*(s|sai|false)", str(v), re.I) and v is not False for k, v in zip("abcd", s)}
+    else:
+        m = re.findall(r"(?<![A-Za-zÀ-ỹ])([a-dA-D])\s*[).:\-–]\s*['\"]?\s*(Đúng|Sai|Đ|S|D)(?![A-Za-zÀ-ỹ])", str(s or ""))
+        d = {k.lower(): not v.upper().startswith("S") for k, v in m}
+        if not d:
+            kt = re.sub(r"[^ĐđSs]", "", str(s or ""))
+            if len(kt) == 4:
+                d = {k: c in "Đđ" for k, c in zip("abcd", kt)}
+    return (d if len(d) == 4 else None) if du else (d or None)
+
+
+def chuan_cau_ai(it, p):
+    """[22/12] Câu AI trả → đúng trường của đề: cauHoi, A–D, dapAn, loiGiai. Nhận ý viết thường a–d, danh sách
+    phuongAn/cacY/y, dict, nhãn "a) " ở đầu, đáp án Phần II dạng dict/danh sách/thiếu ý (giữ phần có)."""
+    if not isinstance(it, dict):
+        return {}
+    goc = {str(k).strip(): v for k, v in it.items()}
+    thap = {k.lower(): v for k, v in goc.items()}
+    co = lambda v: (bool(v) if isinstance(v, (list, dict)) else not TD._rong(v))
+
+    def lay(*ten):
+        for t in ten:
+            v = thap.get(t.lower())
+            if co(v):
+                return v
+        return None
+    ra = {k: v for k, v in goc.items() if k not in ("a", "b", "c", "d")}
+    v = lay("cauHoi", "noiDung", "deBai", "cauDan", "loiDan", "dan", "de")
+    if v is not None:
+        ra["cauHoi"] = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+    if p in (1, 2):
+        ds = lay("phuongAn", "luaChon", "cacY", "y", "options", "cacPhuongAn")
+        if isinstance(ds, dict):
+            ds = [ds.get(k) or ds.get(k.lower()) for k in "ABCD"]
+        for j, k in enumerate("ABCD"):
+            x = goc.get(k) if co(goc.get(k)) else thap.get(k.lower())
+            if not co(x) and isinstance(ds, list) and j < len(ds):
+                x = ds[j]
+            if isinstance(x, dict):
+                x = x.get("noiDung") or x.get("text") or x.get("nd") or ""
+            if co(x):
+                ra[k] = re.sub(r"^\s*[A-Da-d]\s*[.)]\s+", "", str(x)).strip()
+    v = lay("dapAn", "dapAnDung", "dap_an", "answer", "dapAnMoi")
+    if v is not None:
+        if p == 2:
+            d = _doc_ds(v, du=False)
+            ra["dapAn"] = ", ".join("%s) %s" % (k, "Đ" if d[k] else "S") for k in "abcd" if k in d) if d else str(v)
+        else:
+            ra["dapAn"] = v if isinstance(v, str) else str(v)
+    v = lay("loiGiai", "huongDan", "giai", "giaiThich")
+    if v is not None:
+        ra["loiGiai"] = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+    return ra
 
 
 
@@ -187,12 +241,20 @@ def soan_sua(goi, de, theo, tu_do, cac_model, ph):
         if not nhan:
             ph.them_canh_bao("Phần %s: AI trả không đúng dạng – %s" % (LA_MA[p], json.dumps(kq, ensure_ascii=False)[:160]))
         for so, y, _, _ in muc:
-            moi = nhan.get(so) or {}
-            thieu = TD._rong(moi.get(y.upper())) if y else (TD._rong(moi.get("cauHoi")) or TD._rong(moi.get("dapAn")))
-            if thieu:
-                ph.them_canh_bao("Phần %s câu %d: AI không trả câu sửa – giữ nguyên câu cũ." % (LA_MA[p], so))
+            tho = nhan.get(so)
+            moi = chuan_cau_ai(tho, p)
+            if y:          # sửa một ý: cần lời ý mới HOẶC Đ/S mới của ý đó (kiểu "đáp án sai" chỉ đổi Đ/S)
+                co_y = not TD._rong(moi.get(y.upper())) or y in (_doc_ds(moi.get("dapAn"), du=False) or {})
+                thieu = [] if co_y else ["ý %s hoặc đáp án ý %s" % (y, y)]
+            else:
+                thieu = [t for t in ("cauHoi", "dapAn") if TD._rong(moi.get(t))] + \
+                        ([k for k in "ABCD" if TD._rong(moi.get(k)) and not TD._rong(ds[so - 1].get(k))] if p in (1, 2) else [])
+            if not tho or thieu:
+                ph.them_canh_bao("Phần %s câu %d: %s – giữ nguyên câu cũ." % (LA_MA[p], so, "AI không trả câu này" if not tho else
+                                 "AI trả thiếu %s (AI trả các trường: %s)" % (", ".join(thieu), ", ".join(list(tho)[:12]))))
+                ph.ghi_nhat_ky("câu AI trả", json.dumps(tho, ensure_ascii=False)[:500])
                 continue
-            ds[so - 1] = ghep_cau(ds[so - 1], nhan[so], y)
+            ds[so - 1] = ghep_cau(ds[so - 1], moi, y)
             if (p, so) not in da_sua:
                 da_sua.append((p, so))
     return de, da_sua

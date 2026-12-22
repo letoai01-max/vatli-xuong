@@ -123,6 +123,23 @@ def main():
     TD.goi_json_de = lambda *a, **k: ({"ghiChu": "không làm được"}, "m")
     d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {1: [(2, "", "doiCau", "")]}, "", [], ph2)
     kiem(ds2 == [] and any("không đúng dạng" in c and "không làm được" in c for c in ph2.canh_bao), "vẫn sai: cảnh báo ghi rõ AI đã trả gì")
+
+    print("== AI ghi câu Phần II theo kiểu khác")
+    cu2 = DE["phan2"][0]
+    for ten, tra, cho in (
+            ("ý viết thường a–d", {"so": 1, "cauHoi": cu2["cauHoi"], "a": "a) x", "b": "y", "c": "Vận tốc chạm đất là 20 m/s.", "d": "z", "dapAn": "a) Đ, b) S, c) Đ, d) Đ"}, "Vận tốc chạm đất là 20 m/s."),
+            ("danh sách cacY", {"so": 1, "cacY": ["x", "y", "c) Vận tốc chạm đất là 20 m/s.", "z"], "dapAn": {"a": "Đúng", "b": "Sai", "c": "Đúng", "d": "Đúng"}}, "Vận tốc chạm đất là 20 m/s."),
+            ("chỉ đổi Đ/S ý c (không viết lại lời)", {"so": 1, "dapAn": "c) Đ"}, cu2["C"]),
+            ("đáp án dạng ĐSĐS", {"so": 1, "C": "Vận tốc chạm đất là 20 m/s.", "dapAn": "ĐSĐĐ"}, "Vận tốc chạm đất là 20 m/s.")):
+        TD.goi_json_de = lambda *a, tra=tra, **k: ({"cau": [copy.deepcopy(tra)]}, "m")
+        d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {2: [(1, "c", "dapAn", "ý c phải là Đúng")]}, "", [], PhGia())
+        c = d2["phan2"][0]
+        kiem(ds2 == [(2, 1)] and c["C"] == cho and c["dapAn"] == "a) Đ, b) S, c) Đ, d) Đ" and [c[k] for k in "ABD"] == [cu2[k] for k in "ABD"],
+             "sửa ý c khi AI trả " + ten)
+    TD.goi_json_de = lambda *a, **k: ({"cau": [{"so": 2, "cauHoi": "Câu mới", "A": "1", "B": "2", "dapAn": "A"}]}, "m")
+    ph3 = PhGia()
+    d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {1: [(2, "", "doiCau", "")]}, "", [], ph3)
+    kiem(ds2 == [] and any("AI trả thiếu C, D (AI trả các trường: cauHoi, A, B, dapAn)" in x for x in ph3.canh_bao), "câu thiếu phương án: không nhận, báo rõ thiếu gì")
     TD.goi_json_de = ai_gia
 
     print("== Kiểm định chỉ câu đã sửa")
