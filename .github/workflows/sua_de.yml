@@ -1,0 +1,90 @@
+# .github/workflows/sua_de.yml – SỬA CÂU THEO YÊU CẦU CỦA THẦY cho đề do xưởng tạo (gói loai "sua_cau", chạy sua_de_xuong.py)
+# [22/12/2026] Chép từ tao_de.yml (cùng khoá Gemini, Groq, OpenRouter); ghi đè 2 tệp Word của đề gốc, Apps Script đã sao lưu bản cũ.
+name: sua_de
+on:
+  workflow_dispatch:
+    inputs:
+      ma:
+        description: "Mã việc sửa (SD-…)"
+        required: false
+      goi:
+        description: "File ID gói việc (goi_de_<mã>.json trên Drive)"
+        required: true
+      ket_qua:
+        description: "File ID kết quả (ket_qua_<mã>.json trên Drive)"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+jobs:
+  sua_de:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: sua-de-${{ inputs.ma || inputs.goi }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Đăng nhập Google bằng key JSON
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GOOGLE_CREDENTIALS }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Cài pandoc (xuất Word có phương trình) và thư viện
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pandoc > /dev/null
+          pip install -q -r requirements.txt
+      - name: Sửa câu theo yêu cầu, xuất lại Word
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # [01/12/2026] Đẩy số liệu gọi Gemini/Groq sang Meta (không đặt thì xưởng chạy như cũ)
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_TRA_PHI: ${{ secrets.GEMINI_API_KEY_TRA_PHI }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          # [30/11/2026] Nạp thêm khoá Gemini còn lại và khoá OpenRouter (tên biến trùng tên secret trên GitHub)
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # [30/11/2026] Nạp thêm các khoá Groq còn lại (tên biến trùng tên secret trên GitHub)
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
+          GROQ_API_KEY_HAPHUONG8888888: ${{ secrets.GROQ_API_KEY_HAPHUONG8888888 }}
+          GROQ_API_KEY_HAPHUONG888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG888888888 }}
+          GROQ_API_KEY_HAPHUONG88888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG88888888888 }}
+          GOI_ID: ${{ inputs.goi }}
+          KQ_ID: ${{ inputs.ket_qua }}
+        run: python trung_tam.py sua_de_xuong.py

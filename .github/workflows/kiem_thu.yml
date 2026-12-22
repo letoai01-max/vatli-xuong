@@ -83,3 +83,6 @@ jobs:
 
       - name: Kiểm thử trộn đề từ file Word tải lên (khuôn xưởng, bảng dọc/ngang, đáp án nhập tay)
         run: python kiem_thu_tron_de_word.py
+
+      - name: Kiểm thử sửa câu theo yêu cầu cho đề xưởng (phiếu, sửa một ý, kiểm định câu sửa, giữ hình cũ, xuất Word)
+        run: python kiem_thu_sua_de_xuong.py
