@@ -18,6 +18,7 @@ Gói cũ (phienBan 1, chỉ có các ô B…) → chạy bản cũ đã đổi t
 Biến môi trường: GOOGLE_CREDENTIALS / đăng nhập WIF, GEMINI_API_KEY…, GOI_ID, KQ_ID.
 """
 import base64
+import datetime as dt
 import json
 import os
 import re
@@ -49,6 +50,34 @@ Q = _nap("quota_xuong")          # ghi lượt dùng Gemini/Groq vào Quota_SuDu
 TB = _nap("thong_bao")           # Telegram (tuỳ chọn)
 
 CHO_HOAN_PHUT = {"phut": 3, "ngay": 8}   # giống ChanVongLap.gs: hết lượt theo phút chờ 3', theo ngày chờ 8'
+
+
+# [22/12/2026] Hết lượt theo NGÀY → hoãn đến mốc Gemini đặt lại hạn mức (0h giờ Thái Bình Dương), không gửi lại sau vài phút.
+# Tắt (về y bản cũ): HOAN_THEO_MOC_RESET = 0, đặt ở env của workflow hoặc tab CauHinhDong.
+def phut_den_reset_gemini(luc=None):
+    """Số phút từ `luc` (mặc định: bây giờ) đến 0h kế tiếp giờ Thái Bình Dương, cộng 10 phút đệm. Tự tính giờ mùa hè."""
+    from zoneinfo import ZoneInfo
+    tbd = ZoneInfo("America/Los_Angeles")
+    luc = (luc or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
+    moc = dt.datetime.combine(luc.astimezone(tbd).date() + dt.timedelta(days=1), dt.time(0), tzinfo=tbd)
+    phut = int((moc.astimezone(dt.timezone.utc) - luc).total_seconds() // 60) + 10
+    return max(phut, CHO_HOAN_PHUT["ngay"])
+
+
+def phan_loai_hoan(e, luc=None):
+    """HetHanMuc → (hết theo ngày?, số phút hoãn). Đọc thuộc tính e.theo_ngay của doc_de, không chỉ đoán theo chữ."""
+    theo_chu = bool(re.search(r"ngày|day|RPD", str(e), re.I))
+    cong_tac = os.environ.get("HOAN_THEO_MOC_RESET") or os.environ.get("CFG_HOAN_THEO_MOC_RESET") or "1"
+    if cong_tac.strip().lower() in ("0", "false", "no", "off", "tat", "tắt"):
+        return theo_chu, CHO_HOAN_PHUT["ngay" if theo_chu else "phut"]
+    # khoá trả phí báo 429 không ghi "theo ngày" thì e.theo_ngay = False dù các khoá miễn phí đã cạn ngày → xem thêm dấu chung của lượt chạy
+    if not (getattr(e, "theo_ngay", False) or X.TRANG_THAI_KHOA.get("ngay") or theo_chu):
+        return False, CHO_HOAN_PHUT["phut"]
+    try:
+        return True, phut_den_reset_gemini(luc)
+    except Exception as loi:                    # thiếu dữ liệu múi giờ…: chờ như bản cũ, không làm hỏng việc chính
+        print("⚠️ Không tính được mốc đặt lại hạn mức (%s)." % str(loi)[:80], flush=True)
+        return True, CHO_HOAN_PHUT["ngay"]
 
 HE_THONG = (
     "Bạn là AI Agent Khảo thí môn Vật lí THPT (Chương trình GDPT 2018, Kết nối tri thức với cuộc sống). "
@@ -106,6 +135,19 @@ def doc_json(text):
 
 
 TIM_KIEM_GOOGLE = os.environ.get("TIM_KIEM_GOOGLE", "1").strip().lower() not in ("0", "false", "no", "off", "tat")
+# [22/12/2026] Gọi kèm Google Search mà hết lượt → soạn lại KHÔNG Search (Search có hạn mức riêng; có Search thì cũng không dùng được OpenRouter).
+# Tắt (về y bản cũ: hoãn luôn cả đề): SEARCH_HET_LUOT_BO_SEARCH = 0
+SEARCH_HET_LUOT_BO_SEARCH = os.environ.get("SEARCH_HET_LUOT_BO_SEARCH", "1").strip().lower() not in ("0", "false", "no", "off", "tat")
+_SEARCH_DA_HET = [False]      # đã hết lượt Search trong lượt chạy này → các phần sau khỏi thử lại
+
+
+def _xoa_dau_het_luot():
+    """Dấu "hết lượt" vừa ghi là của lời gọi CÓ Search; xoá để lời gọi không Search được thử lại các khoá. Giữ nguyên bộ đếm khoá trả phí."""
+    with X._KHOA:
+        X.TRANG_THAI_KHOA["het"].clear()
+        X.TRANG_THAI_KHOA.setdefault("model_het", set()).clear()
+        X.TRANG_THAI_KHOA["ngay"] = False
+        X.TRANG_THAI_KHOA["tra_phi"] = False
 LENH_TIM_KIEM = ("\n\nDÙNG GOOGLE SEARCH để lấy SỐ LIỆU THỰC TẾ (thông số thiết bị, hiện tượng, đại lượng đo được) đưa vào các câu thực tiễn nêu trên; "
                  "số liệu phải hợp lí và khớp đáp án. Sau khi tra cứu, CHỈ trả về MỘT đối tượng JSON đúng mẫu, không bình luận, không ```.")
 
@@ -142,7 +184,7 @@ def soan_phan(goi, p, cac_model, ghi_chu_loi="", ph=None):
         mang = kq.get("phan%d" % p) if isinstance(kq, dict) else kq
         return mang if isinstance(mang, list) else []
 
-    if TIM_KIEM_GOOGLE and co_tt:
+    if TIM_KIEM_GOOGLE and co_tt and not _SEARCH_DA_HET[0]:
         try:
             data, model = X.goi_gemini(dung_payload(True), cac_model)
             mang = lay_mang(data)
@@ -152,7 +194,13 @@ def soan_phan(goi, p, cac_model, ghi_chu_loi="", ph=None):
                 return mang, model
             raise ValueError("Search trả về JSON rỗng")
         except X.HetHanMuc:
-            raise
+            if not SEARCH_HET_LUOT_BO_SEARCH:
+                raise
+            _SEARCH_DA_HET[0] = True
+            _xoa_dau_het_luot()
+            print("🔁 Gọi kèm Google Search bị báo hết lượt → soạn phần %d không dùng Search." % p, flush=True)
+            if ph:
+                ph.them_canh_bao("Google Search hết lượt → soạn không Search, số liệu thực tiễn do AI tự đặt, thầy kiểm lại.")
         except Exception as e:
             if ph:
                 ph.them_canh_bao("Phần %d: Google Search lỗi (%s) → soạn không Search, số liệu thực tiễn do AI tự đặt." % (p, str(e)[:100]))
@@ -1058,9 +1106,9 @@ def main():
         print("✅ Xong đề %s: %s" % (goi["ma"], json.dumps(tom_tat, ensure_ascii=False)), flush=True)
         bao_telegram("✅ Xưởng Python đã soạn xong đề %s (%d cảnh báo). %s" % (goi["ma"], len(ph.canh_bao), json.dumps(tt_kd, ensure_ascii=False)[:200]))
     except X.HetHanMuc as e:
-        theo_ngay = bool(re.search(r"ngày|day|RPD", str(e), re.I))
-        ph.hoan(str(e), CHO_HOAN_PHUT["ngay" if theo_ngay else "phut"], de_dang_soan=de, tien_do_luu=tien)
-        print("⏸️ Hết hạn mức Gemini – Apps Script sẽ gửi lại:", str(e)[:150], flush=True)
+        theo_ngay, phut_cho = phan_loai_hoan(e)
+        ph.hoan(str(e), phut_cho, de_dang_soan=de, tien_do_luu=tien)
+        print("⏸️ Hết hạn mức Gemini (theo %s) – hoãn %d phút, Apps Script gửi lại sau mốc đó: %s" % ("NGÀY" if theo_ngay else "phút", phut_cho, str(e)[:150]), flush=True)
     except Exception as e:
         ph.loi(str(e))
         for k in ("docxHS", "docxGV"):
