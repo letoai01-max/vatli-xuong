@@ -461,14 +461,26 @@ def kiem_goi_word(goi):
     return loi
 
 
-def tai_bytes(drive, file_id):
+def tai_bytes(drive, file_id, lan_thu=4, cho_giay=15):
+    """Tải tệp từ Drive. [22/12] 404 (quyền vừa cấp chưa kịp có hiệu lực) → chờ rồi thử lại; vẫn 404 → báo lỗi dễ hiểu."""
+    import time
+    from googleapiclient.errors import HttpError
     from googleapiclient.http import MediaIoBaseDownload
-    buf = io.BytesIO()
-    tai = MediaIoBaseDownload(buf, drive.files().get_media(fileId=file_id, supportsAllDrives=True))
-    xong = False
-    while not xong:
-        _, xong = tai.next_chunk()
-    return buf.getvalue()
+    for lan in range(1, lan_thu + 1):
+        try:
+            buf = io.BytesIO()
+            tai = MediaIoBaseDownload(buf, drive.files().get_media(fileId=file_id, supportsAllDrives=True))
+            xong = False
+            while not xong:
+                _, xong = tai.next_chunk()
+            return buf.getvalue()
+        except HttpError as e:
+            if getattr(e, "status_code", None) != 404 and "404" not in str(e)[:40]:
+                raise
+            if lan == lan_thu:
+                raise RuntimeError("Xưởng không đọc được tệp Word gốc (%s): tài khoản xưởng chưa có quyền hoặc tệp đã bị xoá. "
+                                   "Cài bản Apps Script mới (chép tệp vào thư mục xưởng) rồi gửi trộn lại." % file_id) from None
+            time.sleep(cho_giay)
 
 
 def ghi_bytes(drive, file_id, du_lieu):
