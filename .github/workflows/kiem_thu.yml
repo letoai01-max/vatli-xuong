@@ -86,3 +86,6 @@ jobs:
 
       - name: Kiểm thử sửa câu theo yêu cầu cho đề xưởng (phiếu, sửa một ý, kiểm định câu sửa, giữ hình cũ, xuất Word)
         run: python kiem_thu_sua_de_xuong.py
+
+      - name: Kiểm thử Bộ quy tắc kiểm soát chất lượng đề (Đ/S 2 định lượng – 2 định tính – 2 Đúng – 2 Sai, báo cáo, khoá bản HS)
+        run: python kiem_thu_quy_tac_de.py
