@@ -70,6 +70,12 @@
         "phut": 15,
         "toi_thieu": 2
       },
+      "sua_de": {
+        "muc": 4,
+        "loai": "yeu_cau",
+        "phut": 20,
+        "toi_thieu": 3
+      },
       "kiem_dinh_de": {
         "muc": 4,
         "loai": "yeu_cau",

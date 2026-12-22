@@ -1,0 +1,310 @@
+"""
+sua_de_xuong.py – SỬA CÂU THEO YÊU CẦU CỦA THẦY cho đề do xưởng tạo (gói loai = "sua_cau"; chạy sua_de.yml).
+
+[22/12/2026] Tệp BỔ SUNG – cài đặt loại việc "sua_cau" đã khai báo trong giao_thuc.py (trước đây tao_de.py ghi "Chưa có").
+Dùng lại tao_de.py (soạn JSON, chuẩn hoá, cổng chất lượng, vẽ hình) và xuat_de_v2.py (xuất Word) – không sửa hai tệp đó.
+
+GÓI (goi_de_<SD-…>.json)
+  phienBan 2 · loai "sua_cau" · ma "SD-221226-191500"
+  cauHinh, trangThai0, tuyChon, thamSo : CHÉP NGUYÊN từ gói tạo đề gốc (TD-…) – để giữ đúng khối, chỉ báo, mẫu Word
+  phieu {de: {phan1..4} (deThi của ket_qua gốc), cau: [{phan, so, y: ""|"a".."d", kieu, lyDo}], tuDo: ""}
+  nguon {ma: "TD-…", kq: <id ket_qua gốc>}
+  dich  {docxHS, docxGV}  = HAI TỆP WORD CỦA ĐỀ GỐC (ghi đè tại chỗ, link không đổi; Apps Script đã sao lưu bản cũ)
+
+QUY TRÌNH
+  1. Mỗi phần có câu cần sửa: một lượt Gemini soạn lại ĐÚNG các câu đó theo yêu cầu (giữ chỉ báo, mức độ, mã chỉ báo, thực tiễn).
+     Sửa MỘT ý Phần II: 3 ý còn lại và Đ/S của chúng được chép nguyên văn từ câu cũ (máy ép, không tin AI).
+  2. Cổng chất lượng CHỈ trên các câu vừa sửa (giải độc lập bằng code + Groq); lệch → soạn lại 1 lần; còn lệch → cảnh báo.
+  3. Hình: câu KHÔNG sửa lấy lại nguyên ảnh trong file Word GV cũ (không vẽ lại, không tốn lượt); câu sửa có hình thì vẽ mới.
+  4. Xuất Word HS, GV → ghi đè hai tệp gốc. ket_qua: deThi mới, tomTat {daSua, ...}. Apps Script chép deThi mới về ket_qua gốc.
+  Hết hạn mức → HOAN (Apps Script gửi lại sau).
+"""
+import copy
+import io
+import json
+import os
+import re
+import shutil
+import tempfile
+
+import tao_de as TD
+
+X, GT, XD, CD = TD.X, TD.GT, TD.XD, TD.CD
+LA_MA = ["", "I", "II", "III", "IV"]
+KIEU = {
+    "doiCau": "Thay bằng MỘT CÂU KHÁC cùng chỉ báo, cùng mức độ, cùng dạng (không chỉ đổi số liệu).",
+    "dapAn": "Đáp án hoặc lời giải đang SAI: giải lại cẩn thận, sửa cho đúng (sửa đề nếu đề mơ hồ).",
+    "soLieu": "Sửa số liệu, đơn vị cho hợp lí, thực tế; tính lại đáp án.",
+    "loiVan": "Viết lại lời văn cho rõ ràng, chính xác; KHÔNG đổi kiến thức, số liệu, đáp án.",
+    "mucDo": "Đổi mức độ theo ghi chú của giáo viên (dễ hơn hoặc khó hơn), giữ chỉ báo.",
+    "hinh": "Thêm hoặc sửa hình, bảng số liệu, đồ thị cho câu (trường hinhAnh).",
+    "khac": "Làm theo ghi chú của giáo viên.",
+}
+
+
+# ============================================================ phiếu
+def doc_phieu(goi):
+    """→ ({phan: [(so, y, kieu, lyDo)]}, tuDo, loi[]). Kiểm số câu có trong đề."""
+    ph = goi.get("phieu") or {}
+    de = ph.get("de") or {}
+    theo, loi = {}, []
+    for c in ph.get("cau") or []:
+        try:
+            p, so = int(c.get("phan")), int(c.get("so"))
+        except (TypeError, ValueError):
+            loi.append("dòng phiếu thiếu phần/câu: %r" % c)
+            continue
+        n = len(de.get("phan%d" % p) or []) if 1 <= p <= 4 else 0
+        if not (1 <= so <= n):
+            loi.append("Phần %s không có câu %d (đề có %d câu)." % (LA_MA[p] if 1 <= p <= 4 else p, so, n))
+            continue
+        y = str(c.get("y") or "").strip().lower()
+        y = y if p == 2 and y in ("a", "b", "c", "d") else ""
+        lst = theo.setdefault(p, [])
+        if not any(x[0] == so and x[1] == y for x in lst):
+            lst.append((so, y, str(c.get("kieu") or "khac"), str(c.get("lyDo") or "").strip()[:600]))
+    return theo, str(ph.get("tuDo") or "").strip()[:1200], loi
+
+
+# ============================================================ soạn lại
+def lenh_sua_phan(goi, de, p, muc, tu_do):
+    t0 = goi.get("trangThai0") or {}
+    dm = (t0.get("dm") or {}).get("p%d" % p) or []
+    ds = de["phan%d" % p]
+    cau = []
+    for so, y, kieu, ly in muc:
+        o = {"so": so, "yeuCauSua": KIEU.get(kieu, KIEU["khac"]), "cauHienTai": ds[so - 1],
+             "yeuCauDacTa": dm[so - 1] if so - 1 < len(dm) else ""}
+        if ly:
+            o["ghiChuGiaoVien"] = ly
+        if y:
+            o["chiSuaY"] = "%s) – CHỈ viết lại ý %s (trường %s); ba ý còn lại giữ NGUYÊN VĂN và giữ nguyên Đ/S; dapAn ghi đủ 4 ý" % (y, y, y.upper())
+        cau.append(o)
+    return ("Giáo viên yêu cầu SỬA các câu PHẦN %d dưới đây của đề đã duyệt. Với MỖI câu: làm đúng yêu cầu, rồi TỰ GIẢI LẠI từng bước để đáp án chắc chắn đúng. "
+            "Giữ nguyên chỉ báo, mức độ, chủ đề, độ gọn (trừ khi giáo viên yêu cầu khác). %s%s%s\n\nCÁC CÂU CẦN SỬA:\n%s\n\n"
+            "Trả về JSON {\"cau\": [ ... ]}, mỗi phần tử là câu đã sửa có thêm trường \"so\" (số câu như trên) và đúng các trường như mẫu: %s") % (
+        p, TD.LUAT[p], TD.quy_dinh_phan(p), ("\nYêu cầu chung của giáo viên: " + tu_do) if tu_do else "",
+        json.dumps(cau, ensure_ascii=False), TD.MAU[p])
+
+
+def ghep_cau(cu, moi, y):
+    """Câu mới từ AI → câu đưa vào đề. Giữ mã chỉ báo, thực tiễn, hình (nếu AI không gửi). Sửa một ý: ép 3 ý kia như cũ."""
+    moi = dict(moi)
+    for k in ("maChiBao", "maChiBaoY", "thucTien", "hinhAnh"):
+        if k not in moi and k in cu:
+            moi[k] = cu[k]
+    if y:
+        cu_ds, moi_ds = _doc_ds(cu.get("dapAn")), _doc_ds(moi.get("dapAn"))
+        ra = dict(cu)
+        ra[y.upper()] = moi.get(y.upper()) or cu.get(y.upper())
+        gt = dict(cu_ds or {})
+        if moi_ds and y in moi_ds:
+            gt[y] = moi_ds[y]
+        if len(gt) == 4:
+            ra["dapAn"] = ", ".join("%s) %s" % (k, "Đ" if gt[k] else "S") for k in "abcd")
+        if moi.get("loiGiai"):
+            ra["loiGiai"] = moi["loiGiai"]
+        return ra
+    return moi
+
+
+def _doc_ds(s):
+    """"a) Đ, b) S, c) Đ, d) S" → {"a": True, ...} (thiếu ý → None)."""
+    m = re.findall(r"([a-d])\s*\)\s*(Đúng|Sai|Đ|S|D)\b", str(s or ""), re.I)
+    d = {k.lower(): not v.upper().startswith("S") for k, v in m}
+    return d if len(d) == 4 else None
+
+
+
+def soan_sua(goi, de, theo, tu_do, cac_model, ph):
+    """→ (đề mới, [(p, so)] đã sửa). Hết hạn mức → ném lên (HOAN)."""
+    da_sua = []
+    for p in sorted(theo):
+        muc = theo[p]
+        ph.tien_do("sửa phần %s" % LA_MA[p], None, "câu " + ", ".join("%d%s" % (s, y) for s, y, _, _ in muc))
+        kq, _ = TD.goi_json_de(lenh_sua_phan(goi, de, p, muc, tu_do), cac_model, 0.25,
+                                quy_dinh_ds=(p == 2 and not any(y for _, y, _, _ in muc)))
+        mang = kq.get("cau") if isinstance(kq, dict) else kq
+        ds = de["phan%d" % p]
+        nhan = {}
+        for it in mang if isinstance(mang, list) else []:
+            try:
+                so = int(it["so"])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if 1 <= so <= len(ds):
+                nhan[so] = {k: v for k, v in it.items() if k != "so"}
+        for so, y, _, _ in muc:
+            moi = nhan.get(so) or {}
+            thieu = TD._rong(moi.get(y.upper())) if y else (TD._rong(moi.get("cauHoi")) or TD._rong(moi.get("dapAn")))
+            if thieu:
+                ph.them_canh_bao("Phần %s câu %d: AI không trả câu sửa – giữ nguyên câu cũ." % (LA_MA[p], so))
+                continue
+            ds[so - 1] = ghep_cau(ds[so - 1], nhan[so], y)
+            if (p, so) not in da_sua:
+                da_sua.append((p, so))
+    return de, da_sua
+
+
+# ============================================================ kiểm định chỉ câu đã sửa
+def de_con(de, cac):
+    """Đề chỉ gồm các câu (p, so) → (đề con, ánh xạ {(p, chỉ số con): so gốc})."""
+    con, ax = {"phan%d" % p: [] for p in (1, 2, 3, 4)}, {}
+    for p, so in sorted(cac):
+        con["phan%d" % p].append(de["phan%d" % p][so - 1])
+        ax[(p, len(con["phan%d" % p]))] = so
+    return con, ax
+
+
+def kiem_dinh_cau_sua(goi, de, da_sua, model, cac_model, ph):
+    if not da_sua or TD.CCL is None or TD.KD is None:
+        return de, {}
+    tt = {}
+    for vong in (0, 1):
+        con, ax = de_con(de, da_sua)
+        de_md, da_md = TD.dung_md_kiem_dinh(con)
+        ph.tien_do("kiểm định đáp án câu đã sửa", 70 + 8 * vong)
+        try:
+            _, tt, bang_chung = TD.CCL.kiem_dinh(TD.KD.goi_gemini, de_md, da_md, cac_model, model)
+        except X.HetHanMuc:
+            raise
+        except Exception as e:
+            ph.them_canh_bao("Cổng kiểm định lỗi, bỏ qua: %s" % str(e)[:150])
+            break
+        sua, canh = TD.phan_loai_bang_chung(bang_chung)
+        sua = [(p, ax.get((p, i), 0), ly) for p, i, ly in sua if ax.get((p, i))]
+        canh = [re.sub(r"phần (\d) câu (\d+)", lambda m: "phần %s câu %d" % (m.group(1), ax.get((int(m.group(1)), int(m.group(2))), int(m.group(2)))), c) for c in canh]
+        ph.ghi_nhat_ky("kiểm định", "%s · lệch %d câu" % (json.dumps(tt, ensure_ascii=False), len(sua)))
+        if not sua:
+            for c in canh:
+                ph.them_canh_bao(c)
+            break
+        if vong == 1:
+            for p, so, ly in sua:
+                ph.them_canh_bao("Kiểm định – Phần %s câu %d vẫn lệch sau khi soạn lại: %s" % (LA_MA[p], so, ly[:200]))
+            break
+        de = TD.chuan(TD.soan_lai_cau_lech(goi, de, sua, cac_model, ph), goi["trangThai0"])
+    return de, tt
+
+
+# ============================================================ hình cũ trong file Word
+def lay_hinh_cu(docx_bytes, de, thu_muc, bo_qua=()):
+    """{'P<p>_C<i>': đường dẫn ảnh} lấy từ file Word cũ cho câu có hình vẽ / ảnh thực tế, trừ các câu trong bo_qua."""
+    import Tron_de_docx as TW
+    import tron_de_word
+    TW.text_phan_tu = tron_de_word._text_phan_tu_chuan     # bản đọc chữ đúng với python-docx ≥ 1.x
+    from docx import Document
+    doc = Document(io.BytesIO(docx_bytes))
+    els, ct = TW.cau_truc_hien_tai(doc.element.body)
+    R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
+    A = "{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
+    ra = {}
+    for p in (1, 2, 3, 4):
+        ds = de.get("phan%d" % p) or []
+        for i, c in enumerate(ds, 1):
+            h = c.get("hinhAnh") or {}
+            if (p, i) in bo_qua or not (h.get("hopLe") and h.get("loai") in ("hinhve", "anhthuc")) or i > len(ct[p]):
+                continue
+            k = ct[p][i - 1]
+            for e in els[k["start"]:k["end"]]:
+                blip = next(iter(e.iter(A)), None)
+                if blip is None or not blip.get(R):
+                    continue
+                part = doc.part.related_parts.get(blip.get(R))
+                if part is None:
+                    continue
+                duoi = os.path.splitext(str(part.partname))[1] or ".png"
+                duong = os.path.join(thu_muc, "cu_P%d_C%d%s" % (p, i, duoi))
+                with open(duong, "wb") as f:
+                    f.write(part.blob)
+                ra["P%d_C%d" % (p, i)] = duong
+                break
+    return ra
+
+
+# ============================================================ chạy
+def main():
+    import google.auth
+    import gspread
+    from googleapiclient.discovery import build
+    import tron_de_word as TWW
+    cred, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"])
+    gc, drive = gspread.authorize(cred), build("drive", "v3", credentials=cred, cache_discovery=False)
+    goi = GT.doc_json_drive(drive, os.environ["GOI_ID"])
+    ph = GT.Phien(drive, os.environ["KQ_ID"], goi)
+    theo, tu_do, loi_phieu = doc_phieu(goi)
+    loi = GT.kiem_goi(goi) + (["gói không phải sua_cau"] if goi.get("loai") != "sua_cau" else []) + loi_phieu
+    if not (goi.get("trangThai0") or {}).get("yc"):
+        loi.append("thiếu trangThai0 của đề gốc")
+    if loi or not theo:
+        ph.loi("Phiếu sửa không hợp lệ: " + ("; ".join(loi) or "không có câu nào cần sửa"))
+        raise SystemExit(1)
+    t0 = goi["trangThai0"]
+    t0["_khoi"] = str(goi["cauHinh"]["grade"])
+    de = copy.deepcopy({k: v for k, v in goi["phieu"]["de"].items() if k in ("phan1", "phan2", "phan3", "phan4")})
+    ph.tien_do("đọc phiếu sửa", 3, "; ".join("Phần %s: %s" % (LA_MA[p], ", ".join("câu %d%s" % (s, (" ý " + y) if y else "") for s, y, _, _ in m)) for p, m in sorted(theo.items())))
+    hinh_tam, thu = tempfile.mkdtemp(), tempfile.mkdtemp()
+    kho = None
+    try:
+        kho = gc.open_by_key(X.ID_KHO_CHUNG)
+        cac_model = X.doc_cau_hinh(kho)
+        ph.tien_do("tải file Word cũ", 6)
+        gv_cu = TWW.tai_bytes(drive, goi["dich"]["docxGV"])
+        de, da_sua = soan_sua(goi, de, theo, tu_do, cac_model, ph)
+        if not da_sua:
+            raise RuntimeError("AI không trả được câu sửa nào – đề giữ nguyên.")
+        de = TD.chuan(de, t0)
+        model = cac_model[0]
+        if (goi.get("tuyChon") or {}).get("xacMinh") is not False:
+            de, tt = kiem_dinh_cau_sua(goi, de, da_sua, model, cac_model, ph)
+        else:
+            tt = {}
+        ph.tien_do("chuẩn hoá và kiểm công thức", 82)
+        de = TD.chuan(de, t0)
+        for l in CD.kiem_tra_latex(de):
+            ph.them_canh_bao(l)
+        ph.tien_do("lấy lại hình cũ, vẽ hình câu sửa", 85)
+        hinh_san = {}
+        try:
+            hinh_san = lay_hinh_cu(gv_cu, de, hinh_tam, bo_qua=set(da_sua))
+        except Exception as e:
+            ph.them_canh_bao("Không lấy được hình từ file Word cũ (%s) – vẽ lại." % str(e)[:120])
+        can_ve = copy.deepcopy(de)
+        for p in (1, 2, 3, 4):
+            for i, c in enumerate(can_ve.get("phan%d" % p) or [], 1):
+                if "P%d_C%d" % (p, i) in hinh_san:
+                    c.pop("hinhAnh", None)
+        if (goi.get("tuyChon") or {}).get("hinhAnh") is not False:
+            hinh_san.update(TD.ve_hinh_cho_de(can_ve, cac_model, ph, hinh_tam))
+        ph.tien_do("xuất Word HS và GV", 92)
+        mau_b4 = TD.tai_mau_b4(drive, goi, thu) if TD.DUNG_MAU_B4 else None
+        kq = XD.xuat_de(de, goi["cauHinh"], thu, hinh_san=hinh_san, ten_goc="De", mau_word=mau_b4)
+        for c in kq["canhBao"]:
+            ph.them_canh_bao(c)
+        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
+        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
+        nhan = ["Câu %d (Phần %s)" % (so, LA_MA[p]) for p, so in da_sua]
+        tom = dict(kq["thongKe"])
+        tom.update({"daSua": nhan, "kiemDinh": tt, "soHinhGiuNguyen": len([k for k in hinh_san if k not in ["P%d_C%d" % x for x in da_sua]]),
+                    "soCanhBao": len(ph.canh_bao), "nguon": (goi.get("nguon") or {}).get("ma", "")})
+        ph.xong(de, tep=goi["dich"], tom_tat=tom, model=model)
+        print("✅ Đã sửa %s: %s" % ((goi.get("nguon") or {}).get("ma", ""), ", ".join(nhan)), flush=True)
+    except X.HetHanMuc as e:
+        theo_ngay = bool(re.search(r"ngày|day|RPD", str(e), re.I))
+        ph.hoan(str(e), TD.CHO_HOAN_PHUT["ngay" if theo_ngay else "phut"])
+        print("⏸️ Hết hạn mức Gemini – Apps Script sẽ gửi lại:", str(e)[:150], flush=True)
+    except Exception as e:
+        ph.loi(str(e))      # KHÔNG đánh dấu lỗi lên tệp Word: tệp vẫn là đề cũ còn dùng được
+        raise
+    finally:
+        shutil.rmtree(hinh_tam, ignore_errors=True)
+        shutil.rmtree(thu, ignore_errors=True)
+        if TD.Q and kho is not None:
+            try:
+                TD.Q.ghi_sheet(kho)
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    main()
