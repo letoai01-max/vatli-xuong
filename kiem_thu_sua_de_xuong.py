@@ -105,6 +105,26 @@ def main():
     kiem(any("PHẦN 2" in n and not q for n, q in GOI_AI), "sửa một ý: không ép quy định 2 Đúng–2 Sai")
     kiem(any('"ghiChuGiaoVien": "ý c phải là Đúng"' in n and "chiSuaY" in n for n, _ in GOI_AI), "lời nhắn có ghi chú GV và chỉ dẫn chỉ sửa ý")
 
+    print("== AI trả nhiều dạng khác nhau")
+    moi = {"cauHoi": "Câu mới", "A": "1", "B": "2", "C": "3", "D": "4", "dapAn": "C"}
+    for ten, tra in (("theo mẫu phan1", {"phan1": [dict(moi, so=2)]}), ("danh sách trơn, thiếu so", [moi]),
+                     ("một câu đơn", moi), ("soCau là chuỗi", {"cau": [dict(moi, soCau="2")]}), ("khoá lạ", {"ketQuaSua": [dict(moi, so=2)]})):
+        TD.goi_json_de = lambda *a, tra=tra, **k: (copy.deepcopy(tra), "m")
+        d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {1: [(2, "", "doiCau", "")]}, "", [], PhGia())
+        kiem(ds2 == [(1, 2)] and d2["phan1"][1]["cauHoi"] == "Câu mới", "nhận câu sửa khi AI trả " + ten)
+    lan = []
+    def sai_roi_dung(nguoi, *a, **k):
+        lan.append(nguoi)
+        return ({"ghiChu": "xin lỗi"} if len(lan) == 1 else {"cau": [dict(moi, so=2)]}), "m"
+    TD.goi_json_de = sai_roi_dung
+    d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {1: [(2, "", "doiCau", "")]}, "", [], PhGia())
+    kiem(len(lan) == 2 and "LẦN TRƯỚC TRẢ SAI DẠNG" in lan[1] and ds2 == [(1, 2)], "trả sai dạng → hỏi lại một lần với chỉ dẫn rõ")
+    ph2 = PhGia()
+    TD.goi_json_de = lambda *a, **k: ({"ghiChu": "không làm được"}, "m")
+    d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {1: [(2, "", "doiCau", "")]}, "", [], ph2)
+    kiem(ds2 == [] and any("không đúng dạng" in c and "không làm được" in c for c in ph2.canh_bao), "vẫn sai: cảnh báo ghi rõ AI đã trả gì")
+    TD.goi_json_de = ai_gia
+
     print("== Kiểm định chỉ câu đã sửa")
     goi_cc = []
     class CCL:
@@ -120,16 +140,12 @@ def main():
     kiem(lai and lai[0][0][:2] == (1, 2), "lệch ở câu con I.1 → soạn lại ĐÚNG câu gốc Phần I câu 2")
 
     print("== Hình cũ trong file Word")
-    try:
-        import pypandoc  # noqa: F401
-        co_pandoc = True
-    except Exception:
-        co_pandoc = shutil.which("pandoc") is not None
+    co_pandoc = shutil.which("pandoc") is not None
     if not co_pandoc:
         print("  (bỏ qua: máy không có pandoc)")
     else:
         thu = tempfile.mkdtemp()
-        do, xanh = os.path.join(thu, "do.png"), os.path.join(thu, "xanh.png")
+        do = os.path.join(thu, "do.png")
         open(do, "wb").write(png(220, 30, 30))
         kq = TD.XD.xuat_de(TD.chuan(copy.deepcopy(DE), dict(T0, _khoi="10")), CH, thu, hinh_san={"P1_C3": do}, ten_goc="De")
         gv_cu = open(kq["gv"], "rb").read()

@@ -82,7 +82,8 @@ def lenh_sua_phan(goi, de, p, muc, tu_do):
         cau.append(o)
     return ("Giáo viên yêu cầu SỬA các câu PHẦN %d dưới đây của đề đã duyệt. Với MỖI câu: làm đúng yêu cầu, rồi TỰ GIẢI LẠI từng bước để đáp án chắc chắn đúng. "
             "Giữ nguyên chỉ báo, mức độ, chủ đề, độ gọn (trừ khi giáo viên yêu cầu khác). %s%s%s\n\nCÁC CÂU CẦN SỬA:\n%s\n\n"
-            "Trả về JSON {\"cau\": [ ... ]}, mỗi phần tử là câu đã sửa có thêm trường \"so\" (số câu như trên) và đúng các trường như mẫu: %s") % (
+            "Trả về ĐÚNG dạng {\"cau\": [ ... ]} (khoá ngoài cùng là \"cau\"), mỗi phần tử là câu đã sửa có thêm trường \"so\" (số câu như trên) "
+            "và các trường giống MỘT phần tử trong mẫu sau (chỉ lấy cấu trúc một câu, KHÔNG dùng khoá phan1…phan4): %s") % (
         p, TD.LUAT[p], TD.quy_dinh_phan(p), ("\nYêu cầu chung của giáo viên: " + tu_do) if tu_do else "",
         json.dumps(cau, ensure_ascii=False), TD.MAU[p])
 
@@ -116,24 +117,75 @@ def _doc_ds(s):
 
 
 
+def lay_mang_cau(kq, p):
+    """[22/12] Câu trả lời của AI → danh sách câu. Nhận {"cau": [...]}, {"phan<p>": [...]} (AI hay chép theo MAU),
+    danh sách trơn, một câu đơn, hoặc một khoá bất kì chứa danh sách câu."""
+    if isinstance(kq, list):
+        return [x for x in kq if isinstance(x, dict)]
+    if not isinstance(kq, dict):
+        return []
+    for k in ("cau", "phan%d" % p, "cauSua", "danhSach", "ketQua", "data"):
+        v = kq.get(k)
+        if isinstance(v, list):
+            return [x for x in v if isinstance(x, dict)]
+        if isinstance(v, dict) and ("cauHoi" in v or any(t in v for t in "ABCD")):
+            return [v]
+    mang = [v for v in kq.values() if isinstance(v, list) and v and isinstance(v[0], dict)]
+    if len(mang) == 1:
+        return mang[0]
+    if "cauHoi" in kq or any(t in kq for t in "ABCD"):
+        return [kq]
+    return []
+
+
+def ghep_so(mang, so_yeu_cau):
+    """→ {số câu: câu}. Dùng trường so / soCau; thiếu số thì ghép theo thứ tự các câu đã yêu cầu."""
+    nhan, khong_so = {}, []
+    for it in mang:
+        so = None
+        for k in ("so", "soCau", "stt", "cauSo"):
+            try:
+                so = int(str(it.get(k)).strip())
+                break
+            except (TypeError, ValueError):
+                continue
+        sach = {k: v for k, v in it.items() if k not in ("so", "soCau", "stt", "cauSo")}
+        if so in so_yeu_cau and so not in nhan:
+            nhan[so] = sach
+        else:
+            khong_so.append(sach)
+    con = [s for s in so_yeu_cau if s not in nhan]
+    for so, it in zip(con, khong_so):
+        nhan[so] = it
+    return nhan
+
+
 def soan_sua(goi, de, theo, tu_do, cac_model, ph):
     """→ (đề mới, [(p, so)] đã sửa). Hết hạn mức → ném lên (HOAN)."""
     da_sua = []
     for p in sorted(theo):
         muc = theo[p]
         ph.tien_do("sửa phần %s" % LA_MA[p], None, "câu " + ", ".join("%d%s" % (s, y) for s, y, _, _ in muc))
-        kq, _ = TD.goi_json_de(lenh_sua_phan(goi, de, p, muc, tu_do), cac_model, 0.25,
-                                quy_dinh_ds=(p == 2 and not any(y for _, y, _, _ in muc)))
-        mang = kq.get("cau") if isinstance(kq, dict) else kq
         ds = de["phan%d" % p]
-        nhan = {}
-        for it in mang if isinstance(mang, list) else []:
+        so_yc = [m[0] for m in muc]
+        qd = p == 2 and not any(y for _, y, _, _ in muc)
+        lenh = lenh_sua_phan(goi, de, p, muc, tu_do)
+        nhan, kq = {}, None
+        for lan in (1, 2):
             try:
-                so = int(it["so"])
-            except (KeyError, ValueError, TypeError):
-                continue
-            if 1 <= so <= len(ds):
-                nhan[so] = {k: v for k, v in it.items() if k != "so"}
+                kq, _ = TD.goi_json_de(lenh, cac_model, 0.25 if lan == 1 else 0.1, quy_dinh_ds=qd)
+            except X.HetHanMuc:
+                raise
+            except Exception as e:               # JSON hỏng → hỏi lại một lần
+                kq = {"_loi": str(e)[:200]}
+            nhan = ghep_so(lay_mang_cau(kq, p), so_yc)
+            if nhan:
+                break
+            ph.ghi_nhat_ky("AI trả không đúng dạng (lần %d)" % lan, json.dumps(kq, ensure_ascii=False)[:400])
+            lenh += ('\n\nLẦN TRƯỚC TRẢ SAI DẠNG. Trả về ĐÚNG MỘT đối tượng JSON dạng {"cau": [{"so": %d, "cauHoi": "...", ...}]} – '
+                     'khoá ngoài cùng là "cau", mỗi phần tử có "so" là số câu cần sửa.' % so_yc[0])
+        if not nhan:
+            ph.them_canh_bao("Phần %s: AI trả không đúng dạng – %s" % (LA_MA[p], json.dumps(kq, ensure_ascii=False)[:160]))
         for so, y, _, _ in muc:
             moi = nhan.get(so) or {}
             thieu = TD._rong(moi.get(y.upper())) if y else (TD._rong(moi.get("cauHoi")) or TD._rong(moi.get("dapAn")))
@@ -252,7 +304,7 @@ def main():
         gv_cu = TWW.tai_bytes(drive, goi["dich"]["docxGV"])
         de, da_sua = soan_sua(goi, de, theo, tu_do, cac_model, ph)
         if not da_sua:
-            raise RuntimeError("AI không trả được câu sửa nào – đề giữ nguyên.")
+            raise RuntimeError("AI không trả được câu sửa nào – đề giữ nguyên. " + " ".join(ph.canh_bao[-3:])[:400])
         de = TD.chuan(de, t0)
         model = cac_model[0]
         if (goi.get("tuyChon") or {}).get("xacMinh") is not False:
