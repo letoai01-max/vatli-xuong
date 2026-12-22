@@ -142,6 +142,19 @@ def main():
     kiem(ds2 == [] and any("AI trả thiếu C, D (AI trả các trường: cauHoi, A, B, dapAn)" in x for x in ph3.canh_bao), "câu thiếu phương án: không nhận, báo rõ thiếu gì")
     TD.goi_json_de = ai_gia
 
+    print("== Vá LaTeX bị JSON nuốt dấu \\")
+    TD.goi_json_de = lambda *a, **k: ({"cau": [{"so": 1, "cauHoi": "Xe khối lượng $m = 2000\text{ kg}$, $F = \frac{1}{2}mv^2$", "A": "a", "B": "b", "C": "c", "D": "d",
+                                                  "dapAn": "a) Đ, b) S, c) Đ, d) S"}]}, "m")
+    d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {2: [(1, "", "doiCau", "")]}, "", [], PhGia())
+    kiem("\\text{ kg}" in d2["phan2"][0]["cauHoi"] and "\\frac{1}{2}" in d2["phan2"][0]["cauHoi"] and "\t" not in d2["phan2"][0]["cauHoi"], "câu AI trả: \\text, \\frac không bị thành tab/form feed")
+    hong = copy.deepcopy(DE); hong["phan3"][0]["cauHoi"] = "Tính v khi $a = 0,4\text{ m/s}^2$"
+    kiem("\\text{ m/s}" in S.va_latex(hong)["phan3"][0]["cauHoi"], "vá được câu đã hỏng từ trước (không cần AI)")
+    goi_ai = []
+    TD.goi_json_de = lambda *a, **k: goi_ai.append(1) or ({"cau": []}, "m")
+    d2, ds2 = S.soan_sua(goi, copy.deepcopy(DE), {3: [(1, "", "hienThi", "")]}, "", [], PhGia())
+    kiem(ds2 == [(3, 1)] and not goi_ai and d2["phan3"][0] == DE["phan3"][0], "kiểu \"lỗi hiển thị\": không gọi AI, không đổi nội dung")
+    TD.goi_json_de = ai_gia
+
     print("== Kiểm định chỉ câu đã sửa")
     goi_cc = []
     class CCL:

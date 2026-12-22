@@ -39,7 +39,33 @@ KIEU = {
     "mucDo": "Đổi mức độ theo ghi chú của giáo viên (dễ hơn hoặc khó hơn), giữ chỉ báo.",
     "hinh": "Thêm hoặc sửa hình, bảng số liệu, đồ thị cho câu (trường hinhAnh).",
     "khac": "Làm theo ghi chú của giáo viên.",
+    "hienThi": "",      # chỉ vá lỗi hiển thị công thức, đơn vị rồi xuất lại Word – KHÔNG gọi AI, không đổi nội dung
 }
+
+# ============================================================ vá LaTeX bị JSON nuốt dấu "\"
+# AI viết \text{kg} với MỘT dấu "\" → JSON đọc "\t" thành dấu TAB → "2000<tab>ext{kg}" → Word hiện "2000extkg".
+# Tương tự \frac (\f), \beta (\b), \rho (\r), \nu (\n). Chỉ vá khi ký tự điều khiển đứng ngay trước đuôi một lệnh LaTeX quen.
+_DUOI_LENH = {       # ký tự điều khiển → (chữ cái của lệnh, đuôi lệnh LaTeX hay gặp)
+    "\t": ("t", r"ext|imes|au(?![a-z])|heta|an(?![a-z])|o(?![a-z])|frac|ilde|riangle"),
+    "\f": ("f", r"rac|orall"),
+    "\b": ("b", r"eta|ar(?![a-z])|oldsymbol|egin|ig|ullet"),
+    "\r": ("r", r"ho(?![a-z])|ightarrow|ight(?![a-z])|m(?![a-z])|angle"),
+    "\n": ("n", r"u(?![a-z])|eq(?![a-z])|abla|ot(?![a-z])|ewline"),
+}
+_RE_VA = [(re.compile(re.escape(k) + r"(?=(?:%s))" % duoi), "\\" + chu) for k, (chu, duoi) in _DUOI_LENH.items()]
+
+
+def va_latex(v):
+    """Chuỗi / danh sách / dict: trả lại dấu "\\" cho lệnh LaTeX bị đọc thành ký tự điều khiển."""
+    if isinstance(v, str):
+        for r, thay in _RE_VA:
+            v = r.sub(lambda m, t=thay: t, v)
+        return v
+    if isinstance(v, list):
+        return [va_latex(x) for x in v]
+    if isinstance(v, dict):
+        return {k: va_latex(x) for k, x in v.items()}
+    return v
 
 
 # ============================================================ phiếu
@@ -218,7 +244,12 @@ def soan_sua(goi, de, theo, tu_do, cac_model, ph):
     """→ (đề mới, [(p, so)] đã sửa). Hết hạn mức → ném lên (HOAN)."""
     da_sua = []
     for p in sorted(theo):
-        muc = theo[p]
+        for so, _, kieu, _ in theo[p]:
+            if kieu == "hienThi" and (p, so) not in da_sua:
+                da_sua.append((p, so))          # chỉ vá hiển thị + xuất lại: không gọi AI
+        muc = [m for m in theo[p] if m[2] != "hienThi"]
+        if not muc:
+            continue
         ph.tien_do("sửa phần %s" % LA_MA[p], None, "câu " + ", ".join("%d%s" % (s, y) for s, y, _, _ in muc))
         ds = de["phan%d" % p]
         so_yc = [m[0] for m in muc]
@@ -232,6 +263,7 @@ def soan_sua(goi, de, theo, tu_do, cac_model, ph):
                 raise
             except Exception as e:               # JSON hỏng → hỏi lại một lần
                 kq = {"_loi": str(e)[:200]}
+            kq = va_latex(kq)
             nhan = ghep_so(lay_mang_cau(kq, p), so_yc)
             if nhan:
                 break
@@ -364,17 +396,19 @@ def main():
         cac_model = X.doc_cau_hinh(kho)
         ph.tien_do("tải file Word cũ", 6)
         gv_cu = TWW.tai_bytes(drive, goi["dich"]["docxGV"])
+        de = va_latex(de)                         # vá luôn lỗi cũ của cả đề (vd "2000extkg" do lần soạn trước)
         de, da_sua = soan_sua(goi, de, theo, tu_do, cac_model, ph)
+        ai_sua = [x for x in da_sua if not any(m[0] == x[1] and m[2] == "hienThi" for m in theo.get(x[0], []))]
         if not da_sua:
             raise RuntimeError("AI không trả được câu sửa nào – đề giữ nguyên. " + " ".join(ph.canh_bao[-3:])[:400])
         de = TD.chuan(de, t0)
         model = cac_model[0]
         if (goi.get("tuyChon") or {}).get("xacMinh") is not False:
-            de, tt = kiem_dinh_cau_sua(goi, de, da_sua, model, cac_model, ph)
+            de, tt = kiem_dinh_cau_sua(goi, de, ai_sua, model, cac_model, ph)
         else:
             tt = {}
         ph.tien_do("chuẩn hoá và kiểm công thức", 82)
-        de = TD.chuan(de, t0)
+        de = TD.chuan(va_latex(de), t0)
         for l in CD.kiem_tra_latex(de):
             ph.them_canh_bao(l)
         ph.tien_do("lấy lại hình cũ, vẽ hình câu sửa", 85)
