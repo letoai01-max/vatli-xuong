@@ -47,6 +47,20 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
+          # [23/12/2026] Google Search: khoá miễn phí chỉ dùng được với Gemini 2.5, nên bước tra số liệu thực tế gọi riêng các model này. Tắt: "0"
+          TIM_KIEM_GOOGLE: "1"
+          MODEL_TIM_KIEM: "gemini-2.5-flash,gemini-2.5-flash-lite"
+          # [23/12/2026] Khoá OpenAI dự phòng khi Gemini hết lượt (secret chưa tạo thì để trống, không sao)
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_API_KEY_1: ${{ secrets.OPENAI_API_KEY_1 }}
+          OPENAI_API_KEY_2: ${{ secrets.OPENAI_API_KEY_2 }}
+          OPENAI_API_KEY_3: ${{ secrets.OPENAI_API_KEY_3 }}
+          OPENAI_API_KEY_4: ${{ secrets.OPENAI_API_KEY_4 }}
+          OPENAI_API_KEY_5: ${{ secrets.OPENAI_API_KEY_5 }}
+          OPENAI_API_KEY_6: ${{ secrets.OPENAI_API_KEY_6 }}
+          OPENAI_API_KEY_7: ${{ secrets.OPENAI_API_KEY_7 }}
+          OPENAI_API_KEY_8: ${{ secrets.OPENAI_API_KEY_8 }}
+          OPENAI_API_KEY_9: ${{ secrets.OPENAI_API_KEY_9 }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # [01/12/2026] Đẩy số liệu gọi Gemini/Groq sang Meta (không đặt thì xưởng chạy như cũ)
