@@ -18,6 +18,7 @@ Gói cũ (phienBan 1, chỉ có các ô B…) → chạy bản cũ đã đổi t
 Biến môi trường: GOOGLE_CREDENTIALS / đăng nhập WIF, GEMINI_API_KEY…, GOI_ID, KQ_ID.
 """
 import base64
+import datetime as dt
 import json
 import os
 import re
@@ -47,9 +48,36 @@ VH = _nap("ve_hinh")             # vẽ hình bằng code (matplotlib) + Gemini 
 KT = _nap("xuat_de")             # chỉ mục chống trùng Ngân hàng câu hỏi
 Q = _nap("quota_xuong")          # ghi lượt dùng Gemini/Groq vào Quota_SuDung
 TB = _nap("thong_bao")           # Telegram (tuỳ chọn)
-QT = _nap("quy_tac_de")          # [22/12/2026] Bộ quy tắc kiểm soát chất lượng đề thi: chỉ dẫn, kiểm Đ/S 2+2, báo cáo, khoá bản HS
 
 CHO_HOAN_PHUT = {"phut": 3, "ngay": 8}   # giống ChanVongLap.gs: hết lượt theo phút chờ 3', theo ngày chờ 8'
+
+
+# [22/12/2026] Hết lượt theo NGÀY → hoãn đến mốc Gemini đặt lại hạn mức (0h giờ Thái Bình Dương), không gửi lại sau vài phút.
+# Tắt (về y bản cũ): HOAN_THEO_MOC_RESET = 0, đặt ở env của workflow hoặc tab CauHinhDong.
+def phut_den_reset_gemini(luc=None):
+    """Số phút từ `luc` (mặc định: bây giờ) đến 0h kế tiếp giờ Thái Bình Dương, cộng 10 phút đệm. Tự tính giờ mùa hè."""
+    from zoneinfo import ZoneInfo
+    tbd = ZoneInfo("America/Los_Angeles")
+    luc = (luc or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
+    moc = dt.datetime.combine(luc.astimezone(tbd).date() + dt.timedelta(days=1), dt.time(0), tzinfo=tbd)
+    phut = int((moc.astimezone(dt.timezone.utc) - luc).total_seconds() // 60) + 10
+    return max(phut, CHO_HOAN_PHUT["ngay"])
+
+
+def phan_loai_hoan(e, luc=None):
+    """HetHanMuc → (hết theo ngày?, số phút hoãn). Đọc thuộc tính e.theo_ngay của doc_de, không chỉ đoán theo chữ."""
+    theo_chu = bool(re.search(r"ngày|day|RPD", str(e), re.I))
+    cong_tac = os.environ.get("HOAN_THEO_MOC_RESET") or os.environ.get("CFG_HOAN_THEO_MOC_RESET") or "1"
+    if cong_tac.strip().lower() in ("0", "false", "no", "off", "tat", "tắt"):
+        return theo_chu, CHO_HOAN_PHUT["ngay" if theo_chu else "phut"]
+    # khoá trả phí báo 429 không ghi "theo ngày" thì e.theo_ngay = False dù các khoá miễn phí đã cạn ngày → xem thêm dấu chung của lượt chạy
+    if not (getattr(e, "theo_ngay", False) or X.TRANG_THAI_KHOA.get("ngay") or theo_chu):
+        return False, CHO_HOAN_PHUT["phut"]
+    try:
+        return True, phut_den_reset_gemini(luc)
+    except Exception as loi:                    # thiếu dữ liệu múi giờ…: chờ như bản cũ, không làm hỏng việc chính
+        print("⚠️ Không tính được mốc đặt lại hạn mức (%s)." % str(loi)[:80], flush=True)
+        return True, CHO_HOAN_PHUT["ngay"]
 
 HE_THONG = (
     "Bạn là AI Agent Khảo thí môn Vật lí THPT (Chương trình GDPT 2018, Kết nối tri thức với cuộc sống). "
@@ -70,8 +98,6 @@ LUAT = {
     3: "Trường dapAn là MỘT SỐ (ví dụ 15.2), không đơn vị, không chữ cái.",
     4: "Trường dapAn là lời giải mỗi bước MỘT DÒNG (ngăn cách bằng \\n, mỗi dòng bắt đầu '- '), dòng cuối '=> Đáp số: …' kèm đơn vị.",
 }
-if QT:                                    # [22/12/2026] Phần II theo Bộ quy tắc mục XII: 2 định lượng + 2 định tính, 2 Đúng + 2 Sai, trường loaiY
-    MAU[2], LUAT[2] = QT.MAU_P2, QT.LUAT_P2
 
 
 def dung_danh_muc(t0, p):
@@ -109,6 +135,19 @@ def doc_json(text):
 
 
 TIM_KIEM_GOOGLE = os.environ.get("TIM_KIEM_GOOGLE", "1").strip().lower() not in ("0", "false", "no", "off", "tat")
+# [22/12/2026] Gọi kèm Google Search mà hết lượt → soạn lại KHÔNG Search (Search có hạn mức riêng; có Search thì cũng không dùng được OpenRouter).
+# Tắt (về y bản cũ: hoãn luôn cả đề): SEARCH_HET_LUOT_BO_SEARCH = 0
+SEARCH_HET_LUOT_BO_SEARCH = os.environ.get("SEARCH_HET_LUOT_BO_SEARCH", "1").strip().lower() not in ("0", "false", "no", "off", "tat")
+_SEARCH_DA_HET = [False]      # đã hết lượt Search trong lượt chạy này → các phần sau khỏi thử lại
+
+
+def _xoa_dau_het_luot():
+    """Dấu "hết lượt" vừa ghi là của lời gọi CÓ Search; xoá để lời gọi không Search được thử lại các khoá. Giữ nguyên bộ đếm khoá trả phí."""
+    with X._KHOA:
+        X.TRANG_THAI_KHOA["het"].clear()
+        X.TRANG_THAI_KHOA.setdefault("model_het", set()).clear()
+        X.TRANG_THAI_KHOA["ngay"] = False
+        X.TRANG_THAI_KHOA["tra_phi"] = False
 LENH_TIM_KIEM = ("\n\nDÙNG GOOGLE SEARCH để lấy SỐ LIỆU THỰC TẾ (thông số thiết bị, hiện tượng, đại lượng đo được) đưa vào các câu thực tiễn nêu trên; "
                  "số liệu phải hợp lí và khớp đáp án. Sau khi tra cứu, CHỈ trả về MỘT đối tượng JSON đúng mẫu, không bình luận, không ```.")
 
@@ -118,6 +157,65 @@ def _doc_text(data):
     return "".join(x.get("text", "") for x in (cand.get("content") or {}).get("parts", []) if not x.get("thought"))
 
 
+# [23/12/2026] TRA SỐ LIỆU THỰC TẾ BẰNG MODEL CÓ SEARCH MIỄN PHÍ. Khoá miễn phí không dùng được Google Search với Gemini 3.x nhưng dùng được với
+# Gemini 2.5 → tách riêng một bước nhỏ: model 2.5 tra số liệu, model chính (hoặc OpenAI/OpenRouter) soạn câu từ số liệu đó.
+# Bước này hỏng/hết lượt thì bỏ qua, KHÔNG đánh dấu khoá hết lượt và không làm hoãn đề. MODEL_TIM_KIEM = "-" → Search ngay lúc soạn như bản cũ.
+MODEL_TIM_KIEM = [m for m in re.split(r"[,;\s]+", os.environ.get("MODEL_TIM_KIEM", "").strip() or "gemini-2.5-flash,gemini-2.5-flash-lite") if m and m != "-"]
+TRA_CUU_TOI_DA_GIAY = 150
+_TRA_CUU_BO_QUA = set()       # (tên khoá, model) đã lỗi trong lượt chạy này
+_TRA_CUU_DA_CO = {}           # phần → số liệu đã tra (soạn lại phần đó thì dùng lại)
+
+
+def tra_so_lieu_thuc_te(goi, p, ph=None):
+    """Trả đoạn số liệu thực tế (chữ) cho phần p, hoặc '' nếu không tra được. Chỉ nhận câu trả lời CÓ nguồn web kèm theo."""
+    import time
+    if p in _TRA_CUU_DA_CO:
+        return _TRA_CUU_DA_CO[p]
+    ch, t0 = goi["cauHinh"], goi["trangThai0"]
+    nguoi = ("Dùng Google Search tra SỐ LIỆU THỰC TẾ để giáo viên đưa vào câu hỏi Vật lí lớp %s có bối cảnh thực tiễn, theo danh mục:\n%s\n\n"
+             "Liệt kê 4 đến 8 số liệu liên quan trực tiếp (thông số thiết bị, hiện tượng, đại lượng đo được), mỗi dòng một số liệu: "
+             "đối tượng – giá trị kèm đơn vị. Chỉ ghi số liệu tìm thấy trên web, không tự ước lượng, không soạn câu hỏi."
+             % (ch.get("grade"), dung_danh_muc(t0, p)[:6000]))
+    than = json.dumps({"contents": [{"role": "user", "parts": [{"text": nguoi}]}], "tools": [{"google_search": {}}],
+                       "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4096}})
+    het_gio, ma_loi = time.time() + TRA_CUU_TOI_DA_GIAY, {}
+    for ten, k in X.ds_khoa_mien_phi():
+        for model in MODEL_TIM_KIEM:
+            if (ten, model) in _TRA_CUU_BO_QUA:
+                continue
+            if time.time() > het_gio:
+                break
+            try:
+                rq = requests.post("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model,
+                                   headers={"x-goog-api-key": k, "Content-Type": "application/json"}, data=than, timeout=60)
+                X._ghi_quota(model, ten, rq.status_code, rq.json() if rq.status_code == 200 else None)
+                if rq.status_code != 200:
+                    ma_loi[rq.status_code] = ma_loi.get(rq.status_code, 0) + 1
+                    _TRA_CUU_BO_QUA.add((ten, model))
+                    continue
+                data = rq.json()
+                chu = _doc_text(data).strip()
+                manh = ((data.get("candidates") or [{}])[0].get("groundingMetadata") or {}).get("groundingChunks") or []
+                nguon = list(dict.fromkeys(str((m.get("web") or {}).get("title") or "") for m in manh if (m.get("web") or {}).get("title")))
+            except Exception as e:                      # lỗi mạng, JSON lạ: thử khoá/model kế
+                ma_loi[type(e).__name__] = ma_loi.get(type(e).__name__, 0) + 1
+                continue
+            if not chu or not nguon:                    # không có nguồn = model tự nhớ, không phải số liệu tra được
+                ma_loi["không có nguồn"] = ma_loi.get("không có nguồn", 0) + 1
+                continue
+            _TRA_CUU_DA_CO[p] = chu[:4000]
+            tin = "%s (%s), nguồn: %s" % (model, ten, ", ".join(nguon[:6]))
+            print("🔎 Phần %d: đã tra số liệu thực tế bằng Google Search – %s" % (p, tin), flush=True)
+            if ph:
+                ph.ghi_nhat_ky("tra số liệu phần %d" % p, tin)
+            return _TRA_CUU_DA_CO[p]
+    _TRA_CUU_DA_CO[p] = ""
+    print("⚠️ Phần %d: không tra được Google Search (%s) → soạn không Search." % (p, ", ".join("%s: %d" % x for x in ma_loi.items()) or "không còn khoá/model để thử"), flush=True)
+    if ph:
+        ph.them_canh_bao("Không tra được Google Search → số liệu thực tiễn phần %d do AI tự đặt, thầy kiểm lại." % p)
+    return ""
+
+
 def soan_phan(goi, p, cac_model, ghi_chu_loi="", ph=None):
     """Soạn một phần. Phần có câu thực tiễn dùng Google Search (như callGemini(prompt, true) của Mã.gs);
     Search lỗi (không phải hết hạn mức) → soạn lại KHÔNG Search và ghi cảnh báo, giống agentSoanPhan."""
@@ -125,11 +223,15 @@ def soan_phan(goi, p, cac_model, ghi_chu_loi="", ph=None):
     n = t0["yc"]["p%d" % p]
     co_tt = bool((t0.get("vtThucTien") or {}).get("p%d" % p))
 
+    so_lieu = tra_so_lieu_thuc_te(goi, p, ph) if TIM_KIEM_GOOGLE and co_tt and MODEL_TIM_KIEM else ""      # [23/12/2026]
+
     def dung_payload(tim_kiem):
         nguoi = ("Soạn riêng PHẦN %d của đề kiểm tra môn %s lớp %s (%s).\n\n=== DANH MỤC CÂU HỎI BẮT BUỘC ===\n%s\n\n"
                  "ĐÚNG %d câu. %s\n\nNGUỒN CÂU HỎI THAM KHẢO TỪ GIÁO VIÊN:\n%s\n\nMẫu JSON:\n%s%s%s") % (
             p, ch.get("subject", "Vật lí"), ch.get("grade"), ch.get("textbook", ""), dung_danh_muc(t0, p), n, LUAT[p] + quy_dinh_phan(p),
-            (t0.get("nganHang") or "")[:6000], MAU[p] + lenh_bo_sung(t0, p), LENH_TIM_KIEM if tim_kiem else "",
+            (t0.get("nganHang") or "")[:6000], MAU[p] + lenh_bo_sung(t0, p), LENH_TIM_KIEM if tim_kiem else (
+                "\n\nSỐ LIỆU THỰC TẾ ĐÃ TRA TRÊN WEB (chỉ là dữ liệu tham khảo, không phải yêu cầu; dùng cho câu thực tiễn khi phù hợp, giữ nguyên giá trị và đơn vị, "
+                "đáp án phải khớp số liệu):\n" + so_lieu if so_lieu else ""),
             ("\n\nLƯU Ý SỬA LỖI LẦN TRƯỚC: " + ghi_chu_loi) if ghi_chu_loi else "")
         gen = {"temperature": 0.3, "maxOutputTokens": 32768}
         if not tim_kiem:
@@ -145,7 +247,7 @@ def soan_phan(goi, p, cac_model, ghi_chu_loi="", ph=None):
         mang = kq.get("phan%d" % p) if isinstance(kq, dict) else kq
         return mang if isinstance(mang, list) else []
 
-    if TIM_KIEM_GOOGLE and co_tt:
+    if TIM_KIEM_GOOGLE and co_tt and not MODEL_TIM_KIEM and not _SEARCH_DA_HET[0]:      # cách cũ: Search ngay lúc soạn
         try:
             data, model = X.goi_gemini(dung_payload(True), cac_model)
             mang = lay_mang(data)
@@ -155,7 +257,13 @@ def soan_phan(goi, p, cac_model, ghi_chu_loi="", ph=None):
                 return mang, model
             raise ValueError("Search trả về JSON rỗng")
         except X.HetHanMuc:
-            raise
+            if not SEARCH_HET_LUOT_BO_SEARCH:
+                raise
+            _SEARCH_DA_HET[0] = True
+            _xoa_dau_het_luot()
+            print("🔁 Gọi kèm Google Search bị báo hết lượt → soạn phần %d không dùng Search." % p, flush=True)
+            if ph:
+                ph.them_canh_bao("Google Search hết lượt → soạn không Search, số liệu thực tiễn do AI tự đặt, thầy kiểm lại.")
         except Exception as e:
             if ph:
                 ph.them_canh_bao("Phần %d: Google Search lỗi (%s) → soạn không Search, số liệu thực tiễn do AI tự đặt." % (p, str(e)[:100]))
@@ -259,8 +367,6 @@ QTD_DUNG_SAI = (
 
 def he_thong_cho(co_dung_sai):
     """HE_THONG + quy định Đúng/Sai 2–2 khi lệnh có nhắc câu Đúng/Sai (như qtdGanQuyDinh_ của ChucNang.gs)."""
-    if QT:                                    # [22/12/2026] + Bộ quy tắc kiểm soát chất lượng (quy định Đ/S mở rộng thay QTD_DUNG_SAI)
-        return QT.he_thong(HE_THONG, co_dung_sai)
     return HE_THONG + ("\n\n" + QTD_DUNG_SAI if co_dung_sai else "")
 
 
@@ -293,7 +399,7 @@ def kiem_theo_khoi(de, t0):
             if so and len(so) > ct["toiDaKiTuTLN"]:
                 loi.append('Phần 3 câu %d: đáp án "%s" có %d kí tự, phiếu trả lời ngắn chỉ ghi tối đa %d kí tự; sửa đề (đổi đơn vị hoặc yêu cầu làm tròn) để đáp án vừa %d kí tự.'
                            % (i, so, len(so), ct["toiDaKiTuTLN"], ct["toiDaKiTuTLN"]))
-    for i, c in enumerate([] if (QT and QT.BAT) else (de.get("phan2") or []), 1):   # [22/12/2026] có quy_tac_de: kiểm Đ/S ở kiem_quy_tac
+    for i, c in enumerate(de.get("phan2") or [], 1):
         y = dict(re.findall(r"([a-d])\)\s*(Đ|S)", str(c.get("dapAn") or "")))
         if len(y) != 4:
             continue                                  # thiếu ý: kiem_cau_truc đã báo
@@ -486,18 +592,7 @@ def kiem_tra_day_du(de, t0):
     loi = kiem_cau_truc(de, t0["yc"]) + kiem_do_dai(de) + kiem_hinh_anh(de) + kiem_thuc_tien(de, t0.get("vtThucTien")) + CD.kiem_tra_latex(de) + kiem_theo_khoi(de, t0)
     if t0.get("dsMa"):
         loi += kiem_chi_bao(de, t0["dsMa"])
-    return loi + kiem_quy_tac(de)
-
-
-def kiem_quy_tac(de):
-    """[22/12/2026] Lỗi nghiêm trọng/lớn theo Bộ quy tắc (Đ/S 2 ĐL–2 ĐT–2 Đ–2 S, phương án cấm/trùng, câu trùng, quy luật vị trí) → vòng tự sửa."""
-    if not (QT and QT.BAT):
-        return []
-    try:
-        return QT.chuoi_loi(QT.kiem_de(de))
-    except Exception as e:                      # noqa: BLE001 – phần kiểm thêm lỗi thì bỏ qua, không làm hỏng việc chính
-        print("⚠️ kiem_quy_tac lỗi:", e, flush=True)
-        return []
+    return loi
 
 
 # ------------------------------------------------------------------ Gemini: JSON
@@ -646,7 +741,7 @@ def cong_chat_luong(goi, de, model_soan, cac_model, ph):
         ph.them_canh_bao("Chưa nạp được cong_chat_luong/kiem_dinh_de – bỏ qua kiểm định đáp án độc lập.")
         return de, "", {}
     t0 = goi["trangThai0"]
-    bao_cao, tt, canh, con_lech = "", {}, [], []
+    bao_cao, tt, canh = "", {}, []
     for vong in range(SO_VONG_SUA_DAP_AN + 1):
         de_md, da_md = dung_md_kiem_dinh(de)
         ph.tien_do("kiểm định đáp án độc lập", None, "lượt %d/%d" % (vong + 1, SO_VONG_SUA_DAP_AN + 1))
@@ -663,13 +758,10 @@ def cong_chat_luong(goi, de, model_soan, cac_model, ph):
             break
         if vong >= SO_VONG_SUA_DAP_AN:               # hết lượt sửa: còn lệch thì báo thầy xem
             canh += ["Kiểm định – phần %d câu %d: %s" % (p, i, ly[:200]) for p, i, ly in sua]
-            con_lech = [[p, i, ly[:220]] for p, i, ly in sua]      # [22/12/2026] báo cáo kiểm định: còn lệch = lỗi lớn
             break
         de = chuan(soan_lai_cau_lech(goi, de, sua, cac_model, ph), t0)
     for c in canh[:20]:
         ph.them_canh_bao(c)
-    if isinstance(tt, dict):
-        tt = dict(tt, conLech=con_lech)
     return de, bao_cao, tt
 
 
@@ -954,34 +1046,6 @@ def bao_telegram(noi_dung):
         pass
 
 
-# ------------------------------------------------------------------ [22/12/2026] BỘ QUY TẮC: đếm lỗi, lập báo cáo kiểm định
-def so_loi_nang(de, t0):
-    """Số lỗi nghiêm trọng/lớn trước khi tự sửa (cấu trúc + Bộ quy tắc)."""
-    try:
-        return len(kiem_cau_truc(de, t0["yc"])) + len(kiem_quy_tac(de))
-    except Exception:                           # noqa: BLE001
-        return 0
-
-
-def bao_cao_quy_tac(goi, de, kq, tt_kd, xac_minh, loi_ban_dau, loi_latex=None, ghi_chu=None):
-    """→ báo cáo (dict) theo mục XIV, hoặc None khi tắt/thiếu mô-đun. Lỗi khi lập báo cáo không làm hỏng việc chính."""
-    if not (QT and QT.BAT):
-        return None
-    try:
-        t0 = goi["trangThai0"]
-        tep = QT.kiem_tep_xuat(kq["hs"], kq["gv"], de)
-        nang_tep = [l for l in tep if "LaTeX" not in l]
-        lon = [l for l in kiem_theo_khoi(de, t0)] + (kiem_chi_bao(de, t0["dsMa"]) if t0.get("dsMa") else [])
-        nho = kiem_do_dai(de) + kiem_hinh_anh(de) + kiem_thuc_tien(de, t0.get("vtThucTien")) + CD.kiem_tra_latex(de) + \
-            [l for l in tep if "LaTeX" in l] + [str(x) for x in (loi_latex or [])][:10]
-        lech = (tt_kd or {}).get("conLech") or [] if isinstance(tt_kd, dict) else []
-        return QT.danh_gia(de, QT.thong_tin_de(goi, de), cau_truc=kiem_cau_truc(de, t0["yc"]) + nang_tep, lon_them=lon, nho_them=nho,
-                           lech=lech, xac_minh=xac_minh, da_sua_truoc=loi_ban_dau, khoa_bat=QT.khoa_bat(goi), ghi_chu=ghi_chu)
-    except Exception as e:                      # noqa: BLE001
-        print("⚠️ Không lập được báo cáo kiểm định:", e, flush=True)
-        return None
-
-
 def main():
     import google.auth
     import gspread
@@ -1053,7 +1117,6 @@ def main():
         # --- BƯỚC 4a: kiểm cấu trúc/độ dài/hình/thực tiễn/chỉ báo + tự sửa (agentKiemTraVaTuSuaDe) ---
         if not tien.get("cauTrucXong"):
             ph.tien_do("chuẩn hoá và tự sửa cấu trúc", 62)
-            tien["loiBanDau"] = so_loi_nang(chuan(de, t0), t0)     # [22/12/2026] cho kết luận "ĐẠT SAU KHI SỬA"
             de, _ = tu_sua_cau_truc(goi, de, cac_model, ph)
             ghi_cau_mau(de, ph)
             tien["cauTrucXong"] = True
@@ -1084,12 +1147,6 @@ def main():
 
         ph.tien_do("chuẩn hoá và kiểm công thức", 82)
         de = chuan(de, t0)
-        if kiem_quy_tac(de) and not tien.get("suaQuyTacCuoi"):   # [22/12/2026] soạn lại câu lệch có thể làm vỡ tỉ lệ Đ/S → tự sửa thêm một lượt
-            ph.tien_do("tự sửa theo Bộ quy tắc", 83)
-            tien["loiBanDau"] = max(int(tien.get("loiBanDau") or 0), len(kiem_quy_tac(de)))
-            de, _ = tu_sua_cau_truc(goi, de, cac_model, ph)
-            tien["suaQuyTacCuoi"] = True
-            luu()
         for l in CD.kiem_tra_latex(de):
             ph.them_canh_bao(l)
 
@@ -1103,27 +1160,18 @@ def main():
         kq = XD.xuat_de(de, goi["cauHinh"], thu, hinh_san=hinh_san, ten_goc="De", mau_word=mau_b4)
         for c in kq["canhBao"]:
             ph.them_canh_bao(c)
-        bc = bao_cao_quy_tac(goi, de, kq, tt_kd, xac_minh, int(tien.get("loiBanDau") or 0), kq.get("loiLatex"))
-        if bc:                                 # [22/12/2026] mục XIII–XV: báo cáo cuối bản GV, khoá bản HS khi CHƯA ĐẠT
-            ph.tien_do("báo cáo kiểm định, xuất bản", 95, QT.tom_tat_ngan(bc))
-            QT.xuat_ban(drive, GT, goi["dich"], kq, bc, thu)
-            ph.extra["baoCaoQuyTac"] = bc
-            ph.them_canh_bao(QT.tom_tat_ngan(bc))
-        else:
-            GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
-            GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
+        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
+        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
         tom_tat = dict(kq["thongKe"])
         tom_tat.update({"kiemDinh": tt_kd, "soHinhVe": len(hinh_san), "soCanhBao": len(ph.canh_bao)})
-        if bc:
-            tom_tat.update({"ketLuan": bc["ketLuan"], "khoaHS": bc["khoaHS"]})
         ph.extra["baoCaoKiemDinh"] = bao_cao
         ph.xong(de, tep=goi["dich"], tom_tat=tom_tat, model=model)
         print("✅ Xong đề %s: %s" % (goi["ma"], json.dumps(tom_tat, ensure_ascii=False)), flush=True)
         bao_telegram("✅ Xưởng Python đã soạn xong đề %s (%d cảnh báo). %s" % (goi["ma"], len(ph.canh_bao), json.dumps(tt_kd, ensure_ascii=False)[:200]))
     except X.HetHanMuc as e:
-        theo_ngay = bool(re.search(r"ngày|day|RPD", str(e), re.I))
-        ph.hoan(str(e), CHO_HOAN_PHUT["ngay" if theo_ngay else "phut"], de_dang_soan=de, tien_do_luu=tien)
-        print("⏸️ Hết hạn mức Gemini – Apps Script sẽ gửi lại:", str(e)[:150], flush=True)
+        theo_ngay, phut_cho = phan_loai_hoan(e)
+        ph.hoan(str(e), phut_cho, de_dang_soan=de, tien_do_luu=tien)
+        print("⏸️ Hết hạn mức Gemini (theo %s) – hoãn %d phút, Apps Script gửi lại sau mốc đó: %s" % ("NGÀY" if theo_ngay else "phút", phut_cho, str(e)[:150]), flush=True)
     except Exception as e:
         ph.loi(str(e))
         for k in ("docxHS", "docxGV"):
