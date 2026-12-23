@@ -30,9 +30,9 @@ import unicodedata
 from decimal import Decimal
 
 HS_DO_THI = {
-    "DIEM_MOI_CHU_KI": 20,    # số điểm lấy mẫu mỗi chu kì (lệch so với đường cong thật < 1,3% biên độ)
+    "DIEM_MOI_CHU_KI": 48,    # [23/12/2026] 20 → 48 điểm mỗi chu kì: đỉnh không còn thấy gãy khúc khi in
     "TOI_THIEU_DIEM": 40,
-    "TOI_DA_DIEM": 120,
+    "TOI_DA_DIEM": 400,
     "TOI_DA_SO_CHU_KI": 8,
     "TOI_THIEU_SO_CHU_KI": 0.25,
 }
@@ -319,11 +319,94 @@ def hs_kiem_tra_mau(c, diem):
 
 
 # ---------------------------------------------------------------- gắn vào chuẩn hoá hình ảnh
+def _diem_so(tho):
+    out = []
+    for p in tho or []:
+        x, y = (p[0], p[1]) if isinstance(p, (list, tuple)) and len(p) >= 2 else ((p.get("x"), p.get("y")) if isinstance(p, dict) else (None, None))
+        try:
+            out.append((float(str(x).replace(",", ".")), float(str(y).replace(",", "."))))
+        except (TypeError, ValueError):
+            return []
+    return sorted(out)
+
+
+def _khop_k(xs, ys, k):
+    """Bình phương tối thiểu y ≈ d + a·cos(kx) + b·sin(kx) → (d, a, b, sai số lớn nhất)."""
+    import numpy as np
+    M = np.column_stack([np.ones_like(xs), np.cos(k * xs), np.sin(k * xs)])
+    hs, *_ = np.linalg.lstsq(M, ys, rcond=None)
+    return hs[0], hs[1], hs[2], float(np.max(np.abs(M @ hs - ys)))
+
+
+def khop_hinh_sin(tho, sai_so=0.03):
+    """[23/12/2026] Điểm rời AI đưa cho một đường dao động/sóng → "ham" dạng cos để vẽ đường cong trơn và chia vạch theo chu kì.
+    Chỉ nhận khi: ≥ 5 điểm, có chỗ đổi chiều, phủ ≥ 0,9 chu kì, ≥ 3,5 điểm mỗi chu kì, mọi điểm lệch ≤ 3% biên độ.
+    Đường thẳng, đường gãy khúc thật (v–t của chuyển động biến đổi đều…) không khớp → None, vẽ như cũ."""
+    import numpy as np
+    d0 = _diem_so(tho)
+    if len(d0) < 5 or len({x for x, _ in d0}) < len(d0):
+        return None
+    xs, ys = np.array([x for x, _ in d0]), np.array([y for _, y in d0])
+    rong, bd = xs[-1] - xs[0], (ys.max() - ys.min()) / 2
+    dy = np.sign(np.diff(ys))
+    dy = dy[dy != 0]
+    if rong <= 0 or bd <= 0 or len(dy) < 2 or not np.any(dy[1:] != dy[:-1]):
+        return None
+    cac = []
+    for P in np.geomspace(rong / 8, rong * 2, 600):
+        d, a, b, e = _khop_k(xs, ys, 2 * math.pi / P)
+        cac.append((P, d, a, b, e))
+    e_min = min(c[4] for c in cac)
+    nguong = max(1.5 * e_min, 0.004 * bd)            # điểm lấy thưa thì chu kì ngắn hơn cũng khớp (lấy mẫu chồng) → chọn chu kì DÀI nhất
+    tot = max((c for c in cac if c[4] <= nguong), key=lambda c: c[0])
+    P = tot[0]
+    for P2 in np.linspace(P * 0.97, P * 1.03, 121):
+        d, a, b, e = _khop_k(xs, ys, 2 * math.pi / P2)
+        if e < tot[4]:
+            tot = (P2, d, a, b, e)
+    P, d, a, b, e = tot
+    A = math.hypot(a, b)
+    if A <= 0 or e > sai_so * A or rong / P < 0.9 or len(d0) / (rong / P) < 3.5:
+        return None
+    pha = math.atan2(-b, a)                       # a·cos kx + b·sin kx = A·cos(kx + φ)
+    if len(d0) / (rong / P) < 6 and not all(min(abs(y - d), abs(abs(y - d) - A)) <= sai_so * A for _, y in d0):
+        return None                               # điểm thưa mà không nằm ở đỉnh/đáy/vị trí cân bằng: có thể là đường gãy khúc thật
+
+    def lech(P_, A_, pha_, d_):
+        return max(abs(d_ + A_ * math.cos(2 * math.pi * x / P_ + pha_) - y) for x, y in d0)
+
+    def dep(v):                                   # số đẹp: 2 rồi 3 chữ số có nghĩa
+        for n in (1, 2, 3):
+            r = float("%.*g" % (n, v))
+            if abs(r - v) <= 0.005 * abs(v):
+                return r
+        return v
+    P_, A_ = dep(P), dep(A)
+    pha_ = round(pha / (math.pi / 12)) * (math.pi / 12)
+    for b4 in (math.pi / 2, math.pi / 4, math.pi / 6):
+        thu = round(pha / b4) * b4
+        if lech(P_, A_, thu, d) <= sai_so * A_:
+            pha_ = thu
+            break
+    d_ = 0.0 if abs(d) < 0.03 * A_ else dep(d)
+    if lech(P_, A_, pha_, d_) > 1.5 * sai_so * A_:
+        P_, A_, pha_, d_ = P, A, pha, d
+    pha_ = (pha_ + math.pi) % (2 * math.pi) - math.pi
+    return {"loai": "cos", "bienDo": float(A_), "chuKi": float(P_), "pha": float(pha_), "doiY": float(d_), "tu": float(xs[0]), "den": float(xs[-1])}
+
+
 def mo_rong_du_lieu(ds):
     """ds: danh sách đường thô của AI. Đường có "ham" được đổi thành "diem" (kèm moTaHam).
     → (ds_moi, loi, thong_tin). loi rỗng nếu ổn; thong_tin = {"cacHam": [...]} hoặc None khi không có đường nào có "ham"."""
     ra, loi, cac_ham = [], [], []
     for i, s in enumerate(ds or []):
+        if isinstance(s, dict) and not s.get("ham"):       # [23/12/2026] điểm rời của đường hình sin → công thức (hết gãy khúc)
+            try:
+                ham = khop_hinh_sin(s.get("diem") or s.get("data") or s.get("points"))
+            except Exception:                          # noqa: BLE001 – không khớp được thì vẽ như cũ
+                ham = None
+            if ham:
+                s = dict(s, ham=ham)
         if not isinstance(s, dict) or not s.get("ham"):
             ra.append(s)
             continue
@@ -453,8 +536,17 @@ def truc_qua_goc(ax, nhan_x="", nhan_y="", chi_khi_am=False):
     ax.plot(0, 1, "^", color="black", ms=8, transform=tx_oy, clip_on=False, zorder=10, scalex=False, scaley=False)
     ax.set_xlabel("")
     ax.set_ylabel("")
-    if nhan_x:
-        ax.annotate(nhan_x, xy=(1, 0), xycoords=tx_ox, xytext=(0, -20), textcoords="offset points", ha="right", va="top", clip_on=False)
+    if nhan_x:                                   # [23/12/2026] tên trục hoành ghi về phía KHÔNG có đường ở đoạn cuối trục (khỏi đè lên đồ thị)
+        duoi = True
+        try:
+            y_cuoi = [y for ln in ax.get_lines() for x, y in zip(ln.get_xdata(), ln.get_ydata())
+                      if isinstance(x, (int, float)) and x >= x_hi - 0.18 * (x_hi - x_lo)]
+            if y_cuoi and ox and min(y_cuoi) < -0.04 * (y_hi - y_lo) and not max(y_cuoi) > 0.04 * (y_hi - y_lo):
+                duoi = False
+        except Exception:                        # noqa: BLE001
+            duoi = True
+        ax.annotate(nhan_x, xy=(1, 0), xycoords=tx_ox, xytext=(0, -20 if duoi else 8), textcoords="offset points", ha="right",
+                    va="top" if duoi else "bottom", clip_on=False, bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none"))
     if nhan_y:
         ax.annotate(nhan_y, xy=(0, 1), xycoords=tx_oy, xytext=(9, -2), textcoords="offset points", ha="left", va="top", clip_on=False)
     if ox and oy:

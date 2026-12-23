@@ -323,11 +323,13 @@ def kiem_dinh_cau_sua(goi, de, da_sua, model, cac_model, ph):
             raise
         except Exception as e:
             ph.them_canh_bao("Cổng kiểm định lỗi, bỏ qua: %s" % str(e)[:150])
+            tt = {"boQua": "cổng kiểm định lỗi: %s" % str(e)[:150]}
             break
         sua, canh = TD.phan_loai_bang_chung(bang_chung)
         sua = [(p, ax.get((p, i), 0), ly) for p, i, ly in sua if ax.get((p, i))]
         canh = [re.sub(r"phần (\d) câu (\d+)", lambda m: "phần %s câu %d" % (m.group(1), ax.get((int(m.group(1)), int(m.group(2))), int(m.group(2)))), c) for c in canh]
         ph.ghi_nhat_ky("kiểm định", "%s · lệch %d câu" % (json.dumps(tt, ensure_ascii=False), len(sua)))
+        tt = dict(tt or {}, phamVi="cauSua", canhCon=[c for c in canh if c.startswith("Kiểm định")])   # [23/12/2026] báo cáo theo Bộ quy tắc
         if not sua:
             for c in canh:
                 ph.them_canh_bao(c)
@@ -335,9 +337,19 @@ def kiem_dinh_cau_sua(goi, de, da_sua, model, cac_model, ph):
         if vong == 1:
             for p, so, ly in sua:
                 ph.them_canh_bao("Kiểm định – Phần %s câu %d vẫn lệch sau khi soạn lại: %s" % (LA_MA[p], so, ly[:200]))
+            tt["conLech"] = [[p, so, ly[:220]] for p, so, ly in sua]
             break
         de = TD.chuan(TD.soan_lai_cau_lech(goi, de, sua, cac_model, ph), goi["trangThai0"])
     return de, tt
+
+
+def kiem_dinh_cu(goi, da_sua):
+    """[23/12/2026] Lỗi kiểm định của báo cáo trước (Apps Script gửi kèm phieu.baoCaoTruoc) ở các câu KHÔNG sửa lần này:
+    giữ lại để sửa một câu khác (hoặc chỉ sửa hiển thị) không làm báo cáo thành "ĐẠT" khi câu cũ vẫn chưa đủ hai bằng chứng."""
+    bc = (goi.get("phieu") or {}).get("baoCaoTruoc") or {}
+    vua = {"Phần %s câu %d" % (LA_MA[p], so) for p, so in da_sua}
+    return ["%s: %s" % (l.get("viTri", ""), l.get("moTa", "")) for l in (bc.get("loi") or [])
+            if l.get("kiemDinh") and l.get("viTri") not in vua and l.get("trangThai") != "đã xử lí"][:30]
 
 
 # ============================================================ hình cũ trong file Word
@@ -445,7 +457,7 @@ def main():
         ghi = (["Giáo viên đã duyệt và mở khoá bản HS lúc %s – các lỗi trong bảng dưới do thầy chấp nhận." % (dt.datetime.utcnow() + dt.timedelta(hours=7)).strftime("%H:%M %d/%m/%Y")]
                if mo_khoa else (["Đã sửa theo yêu cầu của giáo viên: " + ", ".join("Câu %d (Phần %s)" % (so, LA_MA[p]) for p, so in da_sua) + "."] if da_sua else []))
         bc = TD.bao_cao_quy_tac(goi, de, kq, tt if isinstance(tt, dict) else {}, bool(ai_sua) and (goi.get("tuyChon") or {}).get("xacMinh") is not False,
-                                loi_truoc, kq.get("loiLatex"), ghi_chu=ghi)
+                                loi_truoc, kq.get("loiLatex"), ghi_chu=ghi, kd_cu=kiem_dinh_cu(goi, da_sua))
         if bc:
             if mo_khoa:
                 bc["khoaHS"] = False

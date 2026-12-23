@@ -211,6 +211,8 @@ def kiem_de(de):
         if len(mau_l) == 1:
             canh.append("Phần II: mọi câu đặt ý định lượng ở cùng vị trí – nên đổi vị trí giữa các câu.")
 
+    for s in kiem_trung_du_kien(de):            # [23/12/2026]
+        them(_vi_tri(s), _mo_ta(s), LON, "đổi số liệu hoặc đổi tình huống để mỗi câu kiểm tra một ý riêng")
     tat_ca = [("Phần %s câu %d" % (["", "I", "II", "III", "IV"][p], i), _s((c or {}).get("cauHoi") if isinstance(c, dict) else c))
               for p in (1, 2, 3, 4) for i, c in enumerate(de.get("phan%d" % p) or [], 1)]
     da_bao = set()
@@ -235,7 +237,36 @@ def chuoi_loi(kq):
 
 
 # ------------------------------------------------------------------ 4. ĐÁNH GIÁ + BÁO CÁO (mục XIII, XIV)
-def danh_gia(de, thong_tin=None, cau_truc=None, lon_them=None, nho_them=None, lech=None, xac_minh=True, da_sua_truoc=0, khoa_bat=True, ghi_chu=None):
+_LA = {"1": "I", "2": "II", "3": "III", "4": "IV"}
+
+
+def van_de_kiem_dinh(tt, de, xac_minh=True):
+    """[23/12/2026] Tóm tắt cổng kiểm định → (lỗi lớn, lỗi nhỏ) dạng chuỗi "Phần X câu n: …".
+    Lớn: cổng bị bỏ qua/không tách được câu, câu chưa có lời giải độc lập, 3 nguồn cho 3 đáp án, máy lệch mà chỉ Groq đồng ý agent.
+    Nhỏ: câu định tính (máy không đối chiếu bằng số), máy không chắc chắn, gợi ý phương án nhiễu."""
+    if not xac_minh:
+        return [], []
+    tt = tt if isinstance(tt, dict) else {}
+    tong_de = sum(len((de or {}).get("phan%d" % p) or []) for p in (1, 2, 3, 4))
+    if tt.get("boQua") or not tt.get("tong"):
+        return ["Toàn đề: chưa giải độc lập được (%s) – đáp án mới chỉ có một nguồn là AI soạn đề" %
+                (tt.get("boQua") or "không tách được danh sách câu hoặc bước kiểm định không chạy")], []
+    lon, nho = [], []
+    if tong_de and tt["tong"] < tong_de and tt.get("phamVi") != "cauSua":
+        lon.append("Toàn đề: chỉ %d/%d câu được giải độc lập" % (tt["tong"], tong_de))
+    for c in tt.get("canhCon") or []:
+        m = re.match(r"Kiểm định – phần (\d) câu (\d+): (.*)", c)
+        if not m:
+            continue
+        chu = "Phần %s câu %s: %s" % (_LA[m.group(1)], m.group(2), m.group(3))
+        if re.search(r"định tính|gợi ý|không chắc chắn", m.group(3)) and not re.search(r"LỆCH|3 nguồn|chưa giải", m.group(3)):
+            nho.append(chu)
+        else:
+            lon.append(chu)
+    return lon, nho
+
+
+def danh_gia(de, thong_tin=None, cau_truc=None, lon_them=None, nho_them=None, lech=None, xac_minh=True, da_sua_truoc=0, khoa_bat=True, ghi_chu=None, kd_lon=None):
     """Kết luận cuối cho một đề.
     cau_truc: lỗi cấu trúc còn lại (thiếu câu/ý/đáp án) → nghiêm trọng; lon_them: lỗi lớn khác (chỉ báo, phiếu TLN…);
     nho_them: lỗi nhỏ (độ dài, công thức, hình); lech: [(phần, câu, lý do)] đáp án còn lệch sau giải độc lập → lớn;
@@ -246,9 +277,13 @@ def danh_gia(de, thong_tin=None, cau_truc=None, lon_them=None, nho_them=None, le
         loi.append({"viTri": _vi_tri(s), "moTa": _mo_ta(s), "mucDo": NGHIEM_TRONG, "deXuat": "bổ sung, sửa theo đúng ma trận/đặc tả"})
     for s in lon_them or []:
         loi.append({"viTri": _vi_tri(s), "moTa": _mo_ta(s), "mucDo": LON, "deXuat": "sửa theo yêu cầu nêu trong mô tả"})
+    for s in kd_lon or []:
+        loi.append({"viTri": _vi_tri(s), "moTa": _mo_ta(s), "mucDo": LON, "deXuat": "thầy kiểm lại lời giải câu này (chưa đủ hai bằng chứng độc lập)",
+                    "kiemDinh": True})
     for p, i, ly in lech or []:
         loi.append({"viTri": "Phần %s câu %s" % (["", "I", "II", "III", "IV"][int(p)] if str(p).isdigit() else p, i),
-                    "moTa": "giải độc lập cho kết quả khác đáp án: " + _s(ly)[:220], "mucDo": LON, "deXuat": "thầy kiểm lại lời giải, sửa câu hoặc đáp án"})
+                    "moTa": "giải độc lập cho kết quả khác đáp án: " + _s(ly)[:220], "mucDo": LON, "deXuat": "thầy kiểm lại lời giải, sửa câu hoặc đáp án",
+                    "kiemDinh": True})
     for s in (nho_them or []) + kq["canh"]:
         loi.append({"viTri": _vi_tri(s), "moTa": _mo_ta(s), "mucDo": NHO, "deXuat": "xem lại khi duyệt"})
     for l in loi:
@@ -267,12 +302,14 @@ def danh_gia(de, thong_tin=None, cau_truc=None, lon_them=None, nho_them=None, le
         return {"ten": ten, "ketQua": "BỎ QUA" if bo_qua else ("CHƯA ĐẠT" if xau else "ĐẠT"), "ghiChu": ghi}
     hang = [
         muc("Ma trận, cấu trúc, số câu (Vòng 1)", bool(cau_truc), ghi="; ".join(_s(x) for x in (cau_truc or [])[:3])),
-        muc("Giải độc lập, đối chiếu đáp án (Vòng 2–3)", bool(lech), bo_qua=not xac_minh,
-            ghi=("đã tắt bước xác minh (chế độ nhanh)" if not xac_minh else ("%d câu còn lệch" % len(lech) if lech else "hai bằng chứng độc lập khớp nhau"))),
+        muc("Giải độc lập, đối chiếu đáp án (Vòng 2–3)", bool(lech or kd_lon), bo_qua=not xac_minh,
+            ghi=("đã tắt bước xác minh (chế độ nhanh)" if not xac_minh else
+                 "; ".join(x for x in (("%d câu còn lệch" % len(lech)) if lech else "", ("%d vấn đề chưa đủ hai bằng chứng" % len(kd_lon)) if kd_lon else "") if x)
+                 or "hai bằng chứng độc lập khớp nhau")),
         muc("Câu Đúng/Sai: 4 ý; 2 định lượng – 2 định tính; 2 Đúng – 2 Sai (mục XII)", so_ds_dat < len(bang),
             bo_qua=not bang, ghi="%d/%d câu đạt" % (so_ds_dat, len(bang)) if bang else "đề không có Phần II"),
         muc("Trùng lặp, phương án nhiễu, quy luật đáp án (mục IV–V)",
-            any(l["mucDo"] == LON and not l["moTa"].startswith("giải độc lập") for l in kq["loi"]) or bool(lon_them)),
+            any(l["mucDo"] == LON for l in kq["loi"]) or bool(lon_them)),
         muc("Công thức, đơn vị, độ dài, hình (mục VII–VIII)", False, ghi=("%d lưu ý nhỏ" % len(nho_them or [])) if nho_them else "không có lưu ý"),
     ]
     can_cu = ("còn %d lỗi nghiêm trọng, %d lỗi lớn chưa xử lí" % (sum(1 for l in nang if l["mucDo"] == NGHIEM_TRONG), sum(1 for l in nang if l["mucDo"] == LON))
@@ -483,3 +520,98 @@ def xuat_ban(drive, GT, dich, kq_xuat, bc, thu_muc):
         GT.ghi_docx_vao_tep(drive, dich["docxHS"], kq_xuat["hs"])
     GT.ghi_docx_vao_tep(drive, dich["docxGV"], kq_xuat["gv"])
     doi_ten_khoa(drive, dich["docxHS"], bc.get("khoaHS"))
+
+
+# ------------------------------------------------------------------ 6. [23/12/2026] CÂN ĐỐI ĐÁP ÁN PHẦN I (mục V: không dồn một chữ cái) – thuần code
+_RE_NHAC_CHU = re.compile(r"(?:phương án|đáp án|câu)\s+[A-D]\b|\b[A-D]\s*(?:và|,)\s*[A-D]\b", re.I)
+
+
+def _so(v):
+    """Phương án dạng số (kèm đơn vị) → giá trị; còn lại → None."""
+    t = re.sub(r"\\text\{([^}]*)\}|\\mathrm\{([^}]*)\}", r"\1\2", _s(v)).replace("$", "").strip()
+    m = re.match(r"^(-?\d+(?:[.,]\d+)?)(?:\s*(?:\\cdot|\.|×)\s*10\^\{?(-?\d+)\}?)?\s*[^\d\s]{0,8}$", t)
+    if not m:
+        return None
+    return float(m.group(1).replace(",", ".")) * (10 ** int(m.group(2)) if m.group(2) else 1)
+
+
+def _doi_duoc(c):
+    """Câu đổi chỗ phương án được: đủ 4 phương án, không nhắc tên phương án khác, không phải dãy số đã xếp tăng/giảm."""
+    pa = [_s(c.get(k)) for k in "ABCD"]
+    if not all(x.strip() for x in pa) or any(_RE_NHAC_CHU.search(x) for x in pa):
+        return False
+    so = [_so(x) for x in pa]
+    if all(x is not None for x in so) and (so == sorted(so) or so == sorted(so, reverse=True)):
+        return False
+    return _s(c.get("dapAn")).strip().upper() in ("A", "B", "C", "D")
+
+
+def can_doi_dap_an_p1(de):
+    """Đổi chỗ NỘI DUNG hai phương án (đáp án đúng ↔ phương án ở chữ cái đang thiếu) cho tới khi mỗi chữ cái A–D
+    xuất hiện trong khoảng [⌊n/4⌋−1, ⌈n/4⌉+1]. Nội dung câu không đổi; lời giải cập nhật chữ cái. → (đề, số câu đã đổi)."""
+    p1 = [c for c in (de or {}).get("phan1") or [] if isinstance(c, dict)]
+    n = len(p1)
+    if n < 4:
+        return de, 0
+    thap, cao = n // 4 - 1, -(-n // 4) + 1
+    dem = {k: 0 for k in "ABCD"}
+    for c in p1:
+        k = _s(c.get("dapAn")).strip().upper()
+        if k in dem:
+            dem[k] += 1
+    doi = 0
+    for _ in range(n):
+        nhieu = max(dem, key=lambda k: dem[k])
+        it = min(dem, key=lambda k: dem[k])
+        if dem[nhieu] <= cao and dem[it] >= thap:
+            break
+        ung = [i for i, c in enumerate(p1) if _s(c.get("dapAn")).strip().upper() == nhieu and _doi_duoc(c) and not c.get("_daDoi")]
+        if not ung:
+            break
+        c = p1[ung[(doi * 7 + n) % len(ung)]]           # rải đều, không luôn lấy câu đầu
+        c[nhieu], c[it] = c[it], c[nhieu]
+        c["dapAn"], c["_daDoi"] = it, True
+        for truong in ("loiGiai", "giaiThich", "huongDan"):
+            if isinstance(c.get(truong), str):
+                c[truong] = re.sub(r"\b(Chọn|chọn|Đáp án|đáp án|phương án|Phương án)\s+" + nhieu + r"\b", lambda m: m.group(1) + " " + it, c[truong])
+        dem[nhieu] -= 1
+        dem[it] += 1
+        doi += 1
+    for c in p1:
+        c.pop("_daDoi", None)
+    return de, doi
+
+
+# ------------------------------------------------------------------ 7. [23/12/2026] CÂU TRÙNG DỮ KIỆN GIỮA CÁC PHẦN (mục IV)
+_RE_SO_DV = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:\\,|~|\s)*(?:\\text\{\s*|\\mathrm\{\s*)?(cm|mm|km|m/s|m|s|Hz|kg|g|N|J|W|V|A|Ω|rad/s|µm|nm)(?![A-Za-zÀ-ỹ])")
+_TU_CHU_DE = ("dao động", "con lắc", "lò xo", "sóng dừng", "giao thoa", "nguồn kết hợp", "cực đại", "cực tiểu", "bước sóng", "tần số", "chu kì",
+              "biên độ", "vận tốc", "gia tốc", "động năng", "thế năng", "cơ năng", "điện trường", "tụ điện", "dòng điện", "khúc xạ", "phản xạ",
+              "nhiệt", "áp suất", "từ trường", "điện tích", "công suất", "khe", "vân sáng")
+
+
+def _dl(c):
+    if not isinstance(c, dict):
+        return _s(c)
+    return " ".join(_s(c.get(k)) for k in ("cauHoi", "A", "B", "C", "D"))
+
+
+def kiem_trung_du_kien(de):
+    """Hai câu KHÁC PHẦN dùng chung ≥ 2 số liệu có đơn vị và ≥ 2 từ chủ đề → câu sau trùng dữ kiện câu trước (vd II.2d và III.3)."""
+    ds = [("Phần %s câu %d" % (_LA[str(p)], i), _dl(c), p) for p in (1, 2, 3, 4) for i, c in enumerate((de or {}).get("phan%d" % p) or [], 1)]
+    dac = []
+    for vt, chu, p in ds:
+        so = {(a.replace(",", "."), b) for a, b in _RE_SO_DV.findall(chu)}
+        tu = {t for t in _TU_CHU_DE if t in chu.lower()}
+        dac.append((vt, so, tu, p))
+    ra, da = [], set()
+    for a in range(len(dac)):
+        for b in range(a + 1, len(dac)):
+            va, sa, ta, pa = dac[a]
+            vb, sb, tb, pb = dac[b]
+            if pa == pb or vb in da:
+                continue
+            if len(sa & sb) >= 2 and len(ta & tb) >= 2:
+                da.add(vb)
+                ra.append("%s: dùng lại số liệu %s và cùng chủ đề với %s – trùng dữ kiện, câu này dễ làm lộ hoặc lặp đáp án câu kia" % (
+                    vb, ", ".join(sorted(x + " " + y for x, y in sa & sb)[:3]), va))
+    return ra

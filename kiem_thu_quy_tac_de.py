@@ -49,7 +49,7 @@ def toan_luong_tao_de(TD, tot, xau):
     TD.X.doc_cau_hinh = lambda kho: ["gemini-thu"]
     TD.soan_phan = lambda goi, p, cm, gc="", ph=None: (copy.deepcopy(xau["phan%d" % p]), "gemini-thu")
     TD.tham_dinh_chi_bao = lambda goi, de, cm, ph: de
-    TD.CCL, TD.KD = types.SimpleNamespace(kiem_dinh=lambda *a: ("", {"khop": 3}, "")), types.SimpleNamespace(goi_gemini=None)
+    TD.CCL, TD.KD = types.SimpleNamespace(kiem_dinh=lambda *a: ("", {"tong": 3, "dat": 3}, "")), types.SimpleNamespace(goi_gemini=None)
     TD.kiem_trung_kho = lambda kho, de, ph: None
     TD.ve_hinh_cho_de = lambda de, cm, ph, tm: {}
     TD.bao_telegram = lambda s: None
@@ -217,6 +217,49 @@ def main():
     kiem(hoi and "2 Đúng – 2 Sai" in hoi[0] and not con and de_sua["phan2"][0]["dapAn"] == "a) Đ, b) S, c) Đ, d) S",
          "vòng tự sửa nhận lỗi Bộ quy tắc, AI sửa xong → hết lỗi")
     kiem(TD.so_loi_nang(xau, t0) >= 1 and TD.so_loi_nang(tot, t0) == 0, "đếm lỗi trước tự sửa (cho ĐẠT SAU KHI SỬA)")
+
+    print("== [23/12/2026] Giải độc lập: không ghi \"khớp\" khi chưa giải")
+    lon, nho = QT.van_de_kiem_dinh({"boQua": "cổng kiểm định lỗi: hết lượt"}, tot)
+    kiem(len(lon) == 1 and "chưa giải độc lập" in lon[0], "cổng bị bỏ qua → lỗi lớn 'chưa giải độc lập'")
+    kiem(QT.van_de_kiem_dinh({}, tot)[0] and QT.van_de_kiem_dinh({"tong": 0}, tot)[0], "không tách được câu / không chạy → lỗi lớn")
+    lon, nho = QT.van_de_kiem_dinh({"tong": 3, "canhCon": ["Kiểm định – phần 2 câu 1: 3 nguồn cho 3 đáp án khác nhau", "Kiểm định – phần 4 câu 1: câu định tính, cần thầy xem",
+                                                         "Kiểm định – phần 1 câu 1: máy chưa giải được"]}, tot)
+    kiem(lon == ["Phần II câu 1: 3 nguồn cho 3 đáp án khác nhau", "Phần I câu 1: máy chưa giải được"] and len(nho) == 1, "3 nguồn khác nhau, máy chưa giải → lớn; định tính → nhỏ")
+    kiem(QT.van_de_kiem_dinh({"tong": 2}, tot)[0] == ["Toàn đề: chỉ 2/3 câu được giải độc lập"] and not QT.van_de_kiem_dinh({"tong": 1, "phamVi": "cauSua"}, tot)[0],
+         "đếm câu chưa được giải (trừ khi chỉ kiểm câu vừa sửa)")
+    bc = QT.danh_gia(tot, kd_lon=lon)
+    hm = [h for h in bc["hangMuc"] if h["ten"].startswith("Giải độc lập")][0]
+    kiem(bc["ketLuan"] == "CHƯA ĐẠT" and bc["khoaHS"] and hm["ketQua"] == "CHƯA ĐẠT" and "khớp" not in hm["ghiChu"], "báo cáo: hạng mục giải độc lập CHƯA ĐẠT, khoá HS")
+    kiem(TD.bao_cao_quy_tac({"trangThai0": t0}, tot, {"hs": "/khong", "gv": "/khong"}, {"boQua": "lỗi"}, True, 0)["ketLuan"] == "CHƯA ĐẠT", "tao_de: cổng lỗi → CHƯA ĐẠT")
+
+    print("== [23/12/2026] Cân đối đáp án Phần I, câu trùng dữ kiện")
+    from collections import Counter
+    p1 = {"phan1": [{"cauHoi": "q%d" % i, "A": "a%d" % i, "B": "b%d" % i, "C": "c%d" % i, "D": "d%d" % i, "dapAn": "B" if i < 10 else "A", "loiGiai": "Chọn %s." % ("B" if i < 10 else "A")} for i in range(16)]}
+    p1["phan1"][0].update({"A": "1 m", "B": "2 m", "C": "3 m", "D": "4 m"})
+    p1["phan1"][1].update({"C": "Cả A và B đều đúng"})
+    goc = copy.deepcopy(p1)
+    d, n = QT.can_doi_dap_an_p1(p1)
+    dem = Counter(c["dapAn"] for c in d["phan1"])
+    kiem(n > 0 and max(dem.values()) <= 5 and min(dem.get(k, 0) for k in "ABCD") >= 3, "Phần I 10B/6A → mỗi chữ cái 3–5 câu: %s" % dict(dem))
+    kiem(all(c[c["dapAn"]] == g[g["dapAn"]] and sorted(c[k] for k in "ABCD") == sorted(g[k] for k in "ABCD") and c["loiGiai"] == "Chọn %s." % c["dapAn"]
+             for c, g in zip(d["phan1"], goc["phan1"])), "nội dung đáp án đúng giữ nguyên, chỉ đổi chỗ; lời giải theo chữ cái mới")
+    kiem(d["phan1"][0]["dapAn"] == "B" and d["phan1"][1]["dapAn"] == "B", "không đổi câu phương án số xếp tăng dần, câu có 'Cả A và B'")
+    tr = {"phan2": [{"cauHoi": "Hai nguồn kết hợp cách nhau 10 cm, bước sóng 2 cm, giao thoa trên mặt nước.", "A": "x", "B": "y", "C": "z", "D": "Có 9 cực đại", "dapAn": "a) Đ, b) S, c) Đ, d) S"}],
+          "phan3": [{"cauHoi": "Hai nguồn kết hợp cách nhau 10 cm, bước sóng $2\\text{ cm}$. Số cực đại giao thoa trên đoạn nối hai nguồn?", "dapAn": "9"}]}
+    kiem(any(l["viTri"] == "Phần III câu 1" and "trùng dữ kiện" in l["moTa"] and l["mucDo"] == QT.LON for l in QT.kiem_de(tr)["loi"]), "II.2d và III.3 dùng chung 10 cm, 2 cm → lỗi lớn")
+    tr["phan3"][0]["cauHoi"] = "Hai nguồn kết hợp cách nhau 9 cm, bước sóng 1,5 cm. Số cực đại giao thoa?"
+    kiem(not QT.kiem_trung_du_kien(tr), "đổi số liệu → hết trùng")
+
+    print("== [23/12/2026] Đồ thị: điểm rời hình sin → đường cong trơn; đường gãy khúc thật giữ nguyên")
+    import math
+    import ham_so_do_thi as HS
+    kiem(HS.khop_hinh_sin([[0, 0], [1, 3], [2, 0], [3, -3], [4, 0], [5, 3], [6, 0], [7, -3], [8, 0]]) == {"loai": "cos", "bienDo": 3.0, "chuKi": 4.0, "pha": -math.pi / 2, "doiY": 0.0, "tu": 0.0, "den": 8.0},
+         "sóng λ = 4 m cho bằng đỉnh và điểm cắt trục → công thức đúng biên độ, bước sóng")
+    kiem(HS.khop_hinh_sin([[0, 0], [1, 2], [2, 4], [3, 4], [4, 2], [5, 0]]) is None and HS.khop_hinh_sin([[0, 0], [2, 4], [4, 4], [6, 0], [8, 0], [10, 4]]) is None
+         and HS.khop_hinh_sin([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]) is None, "đồ thị v–t gãy khúc, đường thẳng: không bị uốn thành hình sin")
+    import chuan_de as CDE
+    k = CDE.chuan_hinh_anh({"loai": "dothi", "nhanTrucX": "x (m)", "nhanTrucY": "u (cm)", "duLieu": [{"diem": [[0, 0], [1, 3], [2, 0], [3, -3], [4, 0], [5, 3], [6, 0], [7, -3], [8, 0]]}]})
+    kiem(k["hopLe"] and k["vachX"]["ds"] == [0.0, 2.0, 4.0, 6.0, 8.0] and len(k["duLieu"][0]["diem"]) > 80, "chuẩn hoá hình: đường trơn, vạch chia đúng điểm cắt trục 2, 4, 6, 8")
 
     if shutil.which("pandoc") is not None:
         toan_luong_tao_de(TD, tot, xau)
