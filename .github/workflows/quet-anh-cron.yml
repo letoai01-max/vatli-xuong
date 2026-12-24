@@ -2,7 +2,7 @@ name: Quet bu hinh anh tu Google Drive
 
 on:
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "0 2,8,14 * * *"   # [24/12] trang xưởng: 09:00 · 15:00 · 21:00 giờ VN
   workflow_dispatch:
 
 permissions:
