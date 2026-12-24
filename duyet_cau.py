@@ -122,6 +122,10 @@ try:
 except Exception:
     Q = None
 try:
+    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
+except Exception:
+    SK = None
+try:
     import cuu_nghi_van as CN   # [22/11] cứu câu "Cần người xem" tự động
 except Exception:
     CN = None
@@ -1186,6 +1190,7 @@ def main():
         nhom.setdefault(r[c["File ID"]] or "khong_ro", []).append(x)
     tong = sum(len(v) for v in nhom.values())
     print("Có %d câu chờ duyệt trong %d file." % (tong, len(nhom)), flush=True)
+    if SK: SK.bat_dau(kho, "duyetCau", "Bắt đầu lượt duyệt: %d câu trong %d file" % (tong, len(nhom)), {"so_cau": tong, "so_file": len(nhom)})
 
     ngay = dt.datetime.now(X.TZ).strftime("%d/%m")
     thong_ke = {"ai": 0, "xem": 0, "loai": 0, "hoan": 0}
@@ -1255,6 +1260,7 @@ def main():
                     ghi_ket_qua(tab, c, c_anh, lo, ngay, thong_ke)
                     print("  ✔ Đã ghi lô %d/%d (tổng: %d AI duyệt, %d cần xem, %d loại, %d hoãn)" % (
                         stt, len(cac_lo), thong_ke["ai"], thong_ke["xem"], thong_ke["loai"], thong_ke["hoan"]), flush=True)
+                    if SK: SK.ghi("progress_updated", "running", "File %s · lô %d/%d · tổng %d AI duyệt, %d cần xem, %d loại" % (fid[:10], stt, len(cac_lo), thong_ke["ai"], thong_ke["xem"], thong_ke["loai"]), dict(thong_ke)); SK.day()
         except X.HetHanMuc as e:
             print("⏸️ Hết hạn mức Gemini – dừng, lượt sau duyệt tiếp:", str(e)[:150], flush=True)
             het_han_muc = True
@@ -1272,6 +1278,7 @@ def main():
         file_rong = 0 if any(x.get("da_ghi") and not x["hoan"] for x in ds) else file_rong + 1
         print("📄 File %s: %d câu (%d AI duyệt) trong %d giây" % (fid[:12], len(ds),
               sum(1 for x in ds if not x["loi_nang"] and not x["nghi_van"] and (not so_lo or x.get("da_xu_li"))), time.time() - t0), flush=True)
+        if SK: SK.ghi("progress_updated", "running", "Xong file %s: %d câu · tổng %d AI duyệt, %d cần xem, %d loại" % (fid[:10], len(ds), thong_ke["ai"], thong_ke["xem"], thong_ke["loai"]), dict(thong_ke)); SK.day()
         if DUNG_SAU_FILE_RONG and file_rong >= DUNG_SAU_FILE_RONG:
             print("⏸️ %d file liên tiếp không ra câu nào – dừng lượt, lượt sau làm tiếp." % file_rong, flush=True); break
 
@@ -1286,6 +1293,7 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     ghi_nhip(kho, tom)
+    if SK: SK.ket_thuc(True, tom, dict(thong_ke), het_han_muc)
 
 
 class LoiGhiSheet(Exception):
@@ -1426,9 +1434,10 @@ def ghi_nhip(kho, ghi_chu):
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
+    except Exception as loi:
         if Q:
             Q.ghi_sheet()
+        if SK: SK.loi_cuoi(loi)
         if _bo_roi["co"]:                                   # [24/11] còn luồng nền đang ngủ chờ → thoát cứng để workflow không bị giữ
             traceback.print_exc(); sys.stdout.flush(); sys.stderr.flush(); os._exit(1)
         raise

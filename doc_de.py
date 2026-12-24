@@ -47,6 +47,10 @@ try:
     import quota_xuong as Q          # ghi lượt dùng Gemini vào tab Quota_SuDung
 except Exception:
     Q = None
+try:
+    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
+except Exception:
+    SK = None
 
 # ---------------- CẤU HÌNH (giống XuLyDe.gs) ----------------
 ID_KHO_CHUNG = "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv8MTSeqdsQc"
@@ -568,6 +572,7 @@ def goi_gemini(payload, ds_model):
         except HetHanMuc:
             kq = _goi_openrouter_du_phong(payload)
             if kq:
+                if SK: SK.ghi("model_switched", "warning", "Gemini hết hạn mức → chuyển sang OpenRouter dự phòng", mot_lan="openrouter")   # [25/12] không chuyển âm thầm
                 return kq
             raise
 
@@ -1129,6 +1134,7 @@ def main():
         return
     so_file = so_cau = 0
     da_lam, het_han_muc = set(), False
+    if SK: SK.bat_dau(kho, "docDe", "Bắt đầu lượt đọc đề (xưởng)")
     try:
         while con_thoi_gian(giay_du_tru=300):
             viec = lay_file_cho(tab_xl, da_lam)
@@ -1137,6 +1143,7 @@ def main():
             da_lam.add(viec["id"])
             so_cau += xu_ly_mot_file(kho, drive, tab_xl, tab_nh, viec, yccd, ds_model)
             so_file += 1
+            if SK: SK.ghi("progress_updated", "running", "Đã đọc %d file, %d câu mới" % (so_file, so_cau), {"so_file": so_file, "so_cau": so_cau}); SK.day()
     except HetHanMuc as e:
         het_han_muc = True
         print("⏸️ Hết hạn mức Gemini, lượt sau làm tiếp:", e)
@@ -1149,6 +1156,7 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     ghi_nhip(kho, True, tom_tat)
+    if SK: SK.ket_thuc(True, tom_tat, {"so_file": so_file, "so_cau": so_cau}, het_han_muc)
 
 
 if __name__ == "__main__":
@@ -1157,6 +1165,7 @@ if __name__ == "__main__":
     except Exception as loi:
         if Q:
             Q.ghi_sheet()
+        if SK: SK.loi_cuoi(loi)
         try:
             gc, _, _ = ket_noi()
             ghi_nhip(gc.open_by_key(ID_KHO_CHUNG), False, "Lỗi: " + str(loi))

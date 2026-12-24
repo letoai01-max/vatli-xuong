@@ -28,6 +28,10 @@ try:
     import quota_xuong as Q
 except Exception:      # module phụ: thiếu thì chạy không ghi số liệu hạn mức
     Q = None
+try:
+    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
+except Exception:
+    SK = None
 
 
 def _so(ten, mac):
@@ -187,6 +191,7 @@ def main():
         print("✅ Đã rà soát xong toàn kho theo chương trình 2018. Có thể tắt lịch Apps Script (tatRaSoatCT2018).", flush=True)
         return
     if TOI_DA: cho = cho[:TOI_DA]
+    if SK: SK.bat_dau(kho, "raSoat", "Bắt đầu rà soát CT 2018 (xưởng): %d câu" % len(cho), {"so_cau": len(cho)})
 
     ngay = dt.datetime.now(X.TZ).strftime("%d/%m")
     tk = {"dat": 0, "sua": 0, "xem": 0, "loai": 0}
@@ -204,15 +209,18 @@ def main():
         if (k // LO + 1) % GHI_MOI == 0:
             da_ghi += ghi(tab, c, cho_ghi, tk); cho_ghi = []
             print("Đã rà %d/%d câu (đã ghi %d)." % (min(k + LO, len(cho)), len(cho), da_ghi), flush=True)
+            if SK: SK.ghi("progress_updated", "running", "Đã rà %d/%d câu" % (min(k + LO, len(cho)), len(cho)), dict(tk)); SK.day()
     da_ghi += ghi(tab, c, cho_ghi, tk)
     print("📊 Rà soát CT 2018: %d thuộc CT 2018, %d sửa mã, %d cần người xem, %d loại (đã ghi %d câu%s)."
           % (tk["dat"], tk["sua"], tk["xem"], tk["loai"], da_ghi, "; dừng do hết hạn mức" if het_han_muc else ""), flush=True)
     if Q: Q.ghi_sheet(kho)
+    if SK: SK.ket_thuc(True, "Rà soát CT 2018: %d thuộc CT, %d sửa mã, %d cần xem, %d loại" % (tk["dat"], tk["sua"], tk["xem"], tk["loai"]), dict(tk), het_han_muc)
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
+    except Exception as loi:
         if Q: Q.ghi_sheet()
+        if SK: SK.loi_cuoi(loi)
         raise

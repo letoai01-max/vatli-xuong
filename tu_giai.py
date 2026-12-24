@@ -34,6 +34,10 @@ try:
     import quota_xuong as Q
 except Exception:
     Q = None
+try:
+    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
+except Exception:
+    SK = None
 
 TAB = "NganHangCauHoi"
 COT_TU_GIAI, COT_LOC_HINH = "Tự giải (AI)", "Lọc hình (AI)"
@@ -499,6 +503,7 @@ def main():
     cho.sort(key=lambda x: 0 if not x["goc"] else 1)          # ưu tiên câu chưa có đáp án gốc
     print("Có %d câu chờ giải; lượt này giải tối đa %d câu." % (len(cho), TOI_DA_CAU), flush=True)
     cho = cho[:TOI_DA_CAU]
+    if SK: SK.bat_dau(kho, "tuGiai", "Bắt đầu lượt tự giải: %d câu" % len(cho), {"so_cau": len(cho)})
 
     tk = {"ghi": 0, "xem": 0, "loi": 0, "hoan": 0}
     het_han_muc = False
@@ -520,6 +525,7 @@ def main():
         print("📄 Lô %d: %d câu → %d ghi lời giải, %d cần thầy xem, %d để lượt sau" % (
             k // LO + 1, len(lo), sum(1 for v in ghi.values() if v.get("ok")),
             sum(1 for v in ghi.values() if not v.get("ok")), len(kq) - len(ghi)), flush=True)
+        if SK: SK.ghi("progress_updated", "running", "Lô %d/%d · đã ghi %d lời giải, %d cần thầy xem" % (k // LO + 1, (len(cho) + LO - 1) // LO, tk["ghi"], tk["xem"]), dict(tk)); SK.day()
 
     tom = "Lượt %s: %d câu ghi lời giải, %d cần thầy xem, %d lỗi, %d để lượt sau%s." % (
         X.bay_gio(), tk["ghi"], tk["xem"], tk["loi"], tk["hoan"], " – dừng vì hết hạn mức" if het_han_muc else "")
@@ -527,6 +533,7 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     nhip(kho, tom)
+    if SK: SK.ket_thuc(True, tom, dict(tk), het_han_muc)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write("da_ghi=%d\n" % tk["ghi"])
@@ -551,7 +558,8 @@ def nhip(kho, ghi_chu):
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
+    except Exception as loi:
         if Q:
             Q.ghi_sheet()
+        if SK: SK.loi_cuoi(loi)
         raise
