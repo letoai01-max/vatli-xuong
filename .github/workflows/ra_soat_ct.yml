@@ -1,0 +1,81 @@
+name: ra_soat_ct
+# [24/12/2026] Rà soát bù câu cũ theo CT 2018 (bản Python của ratSoatCT2018 – ChucNang.gs). Chỉ chạy tay:
+#   GitHub → Actions → ra_soat_ct → Run workflow, hoặc nút ▶ ở thẻ "Rà soát CT 2018" trên trang điều khiển Kho chung.
+# Trước khi chạy: tắt lịch Apps Script (tatRaSoatCT2018) để hai bên không cùng rà.
+on:
+  workflow_dispatch:
+    inputs:
+      phut:
+        description: "Số phút tối đa cho lượt này"
+        required: false
+        default: "100"
+      toi_da:
+        description: "Số câu tối đa (0 = không giới hạn)"
+        required: false
+        default: "0"
+concurrency:
+  group: ngan_hang              # cùng nhóm với doc_de, duyet_cau, cuu_loai…: không ghi NganHangCauHoi cùng lúc
+  cancel-in-progress: false
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  ra_soat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cổng ngân sách phút (rẻ – chưa cài thư viện; hoãn thì bỏ qua các bước sau)
+        id: cong
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+        run: python3 quota_phut.py --cong
+      - uses: actions/setup-python@v5
+        if: steps.cong.outputs.chay != 'false'
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+        if: steps.cong.outputs.chay != 'false'
+      - name: Kiểm thử quy tắc rà soát (không cần khoá)
+        if: steps.cong.outputs.chay != 'false'
+        run: python kiem_thu_ra_soat_ct.py
+      - name: Rà soát CT 2018
+        if: steps.cong.outputs.chay != 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # [01/12/2026] Đẩy số liệu gọi Gemini/Groq sang Meta (không đặt thì xưởng chạy như cũ)
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_TRA_PHI: ${{ secrets.GEMINI_API_KEY_TRA_PHI }}
+          # [30/11/2026] Nạp thêm khoá Gemini còn lại và khoá OpenRouter (tên biến trùng tên secret trên GitHub)
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
+          THOI_GIAN_TOI_DA_PHUT: ${{ inputs.phut || '100' }}
+          RA_SOAT_TOI_DA: ${{ inputs.toi_da || '0' }}
+        run: python trung_tam.py ra_soat_ct.py
