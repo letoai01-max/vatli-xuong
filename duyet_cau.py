@@ -168,6 +168,7 @@ try:
 except ValueError:
     GROQ_HAN_PHUT = 3.0
 GHI_CUON_CHIEU = os.environ.get("GHI_CUON_CHIEU", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [24/11] ghi từng nhóm câu ngay khi xong
+GHI_DAU_CT2018 = os.environ.get("GHI_DAU_CT2018", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [24/12/2026] tầng 2 đã đối chiếu CT 2018 → ghi dấu "[CT2018 dd/mm]" cho Apps Script
 GHI_SO_CAU_MOI_LAN = max(1, _so_nguyen("GHI_SO_CAU_MOI_LAN", 1))
 GHI_GIAN_CACH = 1.1       # giây tối thiểu giữa hai lần ghi (Sheets: ~60 lần ghi/phút/người dùng)
 _ghi = {"lan_cuoi": 0.0, "loi_lien_tiep": 0}
@@ -1291,11 +1292,23 @@ class LoiGhiSheet(Exception):
     """Ghi Google Sheet hỏng liên tiếp – dừng lượt cho Actions báo đỏ (như khi ghi lỗi ở bản cũ)."""
 
 
+def dau_ct2018(x, ngay):
+    """[24/12/2026] Dấu "[CT2018 dd/mm] ✓/✗" khi tầng 2 đã trả lời ngoai_ct2018 (đúng định dạng ChucNang.gs, SangLoc.gs).
+    Chưa có kết quả tầng 2, đã có dấu cũ hoặc tắt công tắc → chuỗi rỗng (hành xử như bản cũ)."""
+    g2 = x.get("g2") or {}
+    if not GHI_DAU_CT2018 or g2.get("ngoai_ct2018") not in (True, False) or "[CT2018" in (x.get("kiem_tra_cu") or ""):
+        return ""
+    if g2["ngoai_ct2018"]:
+        return " | [CT2018 %s] ✗ ngoài chương trình%s" % (ngay, ": " + g2["ly_do_ct"] if g2.get("ly_do_ct") else "")
+    return " | [CT2018 %s] ✓ thuộc chương trình" % ngay
+
+
 def _cap_cho_cau(x, dong, c, c_anh, ngay):
     """Trạng thái + danh sách ô cần ghi của MỘT câu (giữ nguyên cột và cách ghi như bản cũ)."""
     tt = xep_loai(x)
     ghi = "; ".join(x["loi_nang"] + x["nghi_van"] + x["ghi_chu"]) or "Đạt"
     kt = (x["kiem_tra_cu"] + " | " if x["kiem_tra_cu"] else "") + "[5 tầng %s%s] %s" % (ngay, " cứu Loại bậc 2" if x.get("cuu_loai") == "2" else " cứu Loại" if x.get("cuu_loai") else " duyệt lại" if x.get("duyet_lai") else "", ghi)
+    kt += dau_ct2018(x, ngay)
     col = lambda t: gspread_a1(c[t] + 1, dong)
     cap = [{"range": col("Trạng thái duyệt"), "values": [[tt]]}, {"range": col("Kiểm tra"), "values": [[kt[:45000]]]}]
     if "dap_an" in x["sua"]: cap.append({"range": col("Đáp án"), "values": [[x["sua"]["dap_an"]]]})
