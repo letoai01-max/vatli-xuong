@@ -11,7 +11,7 @@ Chạy (trong repo xưởng, có GROQ_API_KEY + GOOGLE_CREDENTIALS):
     python do_chat_luong.py --n 150 --ra bao_cao_chat_luong.md
 Chạy thử không mạng:  python do_chat_luong.py --thu
 """
-import argparse, collections, random, re, sys
+import argparse, collections, os, random, re, sys
 
 TAB_NH = "NganHangCauHoi"
 TT_AI = "AI duyệt"
@@ -112,6 +112,33 @@ def thu():
     print(bao_cao(tk, lech, bo, len(mau), "giả")); print("\n✅ Tự kiểm tra đạt.")
 
 
+def do_openrouter(a, mau, bo, D):
+    """[25/12/2026] Cho TỪNG model qua OpenRouter giải cùng một bộ câu, không xem đáp án → bảng so độ khớp, chi phí, thời gian."""
+    import openrouter_xuong as OR
+    ds = [m for m in re.split(r"[,;\s]+", a.model) if m] or OR.ds_model("giai_doc_lap")
+    gan = lambda d, x, y: d in ("TLN", "TL") and D.khop(d, x, y, sai_so=0.03)
+    dong = ["## So model OpenRouter trên %d câu đã duyệt" % len(mau), "",
+            "| Model | Câu trả lời được | Khớp đáp án kho | Chi phí (USD) | USD / câu khớp | Giây |", "|---|---|---|---|---|---|"]
+    chi_tiet = []
+    import time
+    for m in ds:
+        os.environ["OPENROUTER_MODEL_GIAI_DOC_LAP"] = m
+        t0, truoc = time.time(), OR._TT["da_tieu"]
+        kq, ten = OR.giai_lo(bo)
+        tien = OR._TT["da_tieu"] - truoc
+        if not kq:
+            dong.append("| %s | 0 | – | %.4f | – | %d |" % (m, tien, time.time() - t0)); continue
+        tk, lech, boqua = so_sanh(mau, kq, lambda d, x, y: D.khop(d, x, y), gan)
+        tong, dung = tk["TỔNG"][0], tk["TỔNG"][1]
+        dong.append("| %s | %d | %d/%d (%.0f%%) | %.4f | %s | %d |" % (m, len(kq), dung, tong, 100.0 * dung / max(1, tong), tien,
+                                                                "%.5f" % (tien / dung) if dung else "–", time.time() - t0))
+        chi_tiet.append(bao_cao(tk, lech, boqua, len(mau), ten or m))
+    dong += ["", "Đổi model đang dùng: sửa tac_vu.giai_doc_lap trong openrouter_cau_hinh.json.", ""]
+    s = "\n".join(dong + chi_tiet)
+    print(s)
+    if a.ra: open(a.ra, "w", encoding="utf-8").write(s)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=150); ap.add_argument("--model", default="", help="để trống = tự chọn model đang hoạt động, ưu tiên model chưa bỏ phiếu")
@@ -119,16 +146,18 @@ def main():
     ap.add_argument("--lo", type=int, default=5, help="số câu mỗi lượt hỏi (nhỏ để khỏi vượt token/phút của Groq)")
     ap.add_argument("--nghi", type=float, default=8, help="giây nghỉ giữa các lượt")
     ap.add_argument("--phut", type=float, default=15, help="tối đa bao nhiêu phút")
+    ap.add_argument("--nguon", default="groq", choices=["groq", "openrouter"], help="[25/12] openrouter = chấm điểm từng model qua OpenRouter")
     a = ap.parse_args()
     if a.thu: return thu()
     import doc_de as X, duyet_cau as D, groq_xuong as G
-    if not G.co_khoa(): sys.exit("Thiếu GROQ_API_KEY.")
+    if a.nguon == "groq" and not G.co_khoa(): sys.exit("Thiếu GROQ_API_KEY.")
     gc, _d, _s = X.ket_noi()
     v = gc.open_by_key(X.ID_KHO_CHUNG).worksheet(TAB_NH).get_all_values()
     td = [t.strip() for t in v[0]]
     mau = chon_mau(v[1:], td, a.n)
     print("Mẫu %d câu ..." % len(mau), flush=True)
     bo = [{"ma": x["ma"], "dang": x["dang"], "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]} for x in mau]
+    if a.nguon == "openrouter": return do_openrouter(a, mau, bo, D)
     song = [m for m in model_dang_chay() if "allam" not in m]         # allam-2-7b: yếu và giới hạn 4096 token → bỏ
     print("Model Groq dùng được:", ", ".join(song) or "(không lấy được)", flush=True)
     uu_tien = {"openai/gpt-oss-120b": 0, "openai/gpt-oss-20b": 1}

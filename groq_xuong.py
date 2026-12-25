@@ -45,8 +45,10 @@ except ValueError:
 def _ds_khoa():
     """[22/11] Danh sách khoá (bỏ rỗng, bỏ trùng): GROQ_API_KEY, GROQ_API_KEY_<số> (mọi số)."""
     ds = []
-    for _, ten in sorted((-1 if m.group(1) is None else int(m.group(1)), t) for t in os.environ
-                         for m in [re.fullmatch(r"GROQ_API_KEY(?:_(\d+))?", t)] if m):   # [30/11] nhận mọi GROQ_API_KEY_<số>
+    def _thu_tu(t):                                         # khoá gốc, rồi _<số>, rồi tên chữ
+        d = t[len("GROQ_API_KEY"):].lstrip("_")
+        return (0, 0, "") if not d else (1, int(d), "") if d.isdigit() else (2, 0, d)
+    for ten in sorted((t for t in os.environ if re.fullmatch(r"GROQ_API_KEY(?:_\w+)?", t)), key=_thu_tu):   # [25/12] nhận cả GROQ_API_KEY_<chữ> (đã khai báo trong .yml)
         v = os.environ.get(ten, "").strip()
         if v and v not in ds:
             ds.append(v)
@@ -93,7 +95,7 @@ def san_sang():
 def _ten_khoa(key):
     """[30/11] Tên biến môi trường (GROQ_API_KEY_7...) đang chứa khoá này; không thấy thì ''. Chỉ dùng tên, không lộ giá trị khoá."""
     for t in os.environ:
-        if re.fullmatch(r"GROQ_API_KEY(?:_\d+)?", t) and os.environ.get(t, "").strip() == key:
+        if re.fullmatch(r"GROQ_API_KEY(?:_\w+)?", t) and os.environ.get(t, "").strip() == key:
             return t
     return ""
 

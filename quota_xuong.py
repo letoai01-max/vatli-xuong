@@ -207,6 +207,10 @@ def ghi_sheet(kho=None):
             import doc_de as X
             gc, _, _ = X.ket_noi()
             kho = gc.open_by_key(X.ID_KHO_CHUNG)
+        import sys as _sys
+        _or = _sys.modules.get("openrouter_xuong")           # [25/12/2026] nhật kí quyết định OpenRouter (nếu lượt này có gọi)
+        if _or:
+            _or.ghi_nhat_ky(kho)
         import gspread
         try:
             ws = kho.worksheet(TAB)

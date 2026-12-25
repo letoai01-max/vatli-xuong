@@ -523,7 +523,20 @@ def sua_loi_cau_truc(noi_dung, loi, cac_model=None, hinh=False, anh_sgk=False):
     return noi_dung
 
 
-def kiem_tra_cheo_groq(noi_dung_giao_an):
+NHAC_RA_SOAT = (
+    "Bạn là chuyên gia thẩm định chất lượng giáo án môn Vật lí. "
+    "Hãy rà soát kỹ lưỡng nội dung kế hoạch bài dạy được cung cấp, phát hiện và sửa ngay "
+    "các lỗi sai về mặt khoa học vật lí, logic hoạt động hoặc cấu trúc Công văn 5512. "
+    "GIỮ NGUYÊN: toàn bộ cấu trúc, định dạng Markdown, công thức LaTeX, các BẢNG 2 cột ở mục d) "
+    "(| HOẠT ĐỘNG CỦA GIÁO VIÊN | HOẠT ĐỘNG CỦA HỌC SINH |, dùng <br> để xuống dòng trong ô), "
+    "dòng 'Tích hợp NLS – AI: Có/Không' của từng hoạt động và dòng 'Năng lực số và năng lực AI' ở mục tiêu, "
+    "các dòng [[HINH: {...}]], [[DO_THI: {...}]] và [[ANH_SGK: {...}]] (giữ nguyên từng kí tự), mọi bảng số liệu, gạch đầu dòng '-' và cách viết chỗ trống '$m$ = ........ kg'. "
+    "Chỉ sửa chỗ sai, không xoá nội dung tích hợp năng lực số – AI. "
+    "Trả về nội dung giáo án hoàn chỉnh sau khi đã được tinh chỉnh tối ưu, không thêm lời dẫn."
+)
+
+
+def _kiem_tra_cheo_groq_goc(noi_dung_giao_an):
     """
     Bước 2 (Dual-AI): Dùng Groq làm vòng kiểm tra thứ 2 để rà soát tính logic, chuẩn xác kiến thức vật lí và
     định hướng sư phạm. Chỉ nhận bản rà soát khi Groq trả về ĐẦY ĐỦ (kết thúc bình thường, không ngắn hơn 80% bản gốc)
@@ -543,17 +556,7 @@ def kiem_tra_cheo_groq(noi_dung_giao_an):
     cac_model = list(getattr(G, "MODELS", []) or []) or [GROQ_MODEL_MAC_DINH]
     loi_goc = len(kiem_cau_truc(noi_dung_giao_an))
 
-    system_prompt = (
-        "Bạn là chuyên gia thẩm định chất lượng giáo án môn Vật lí. "
-        "Hãy rà soát kỹ lưỡng nội dung kế hoạch bài dạy được cung cấp, phát hiện và sửa ngay "
-        "các lỗi sai về mặt khoa học vật lí, logic hoạt động hoặc cấu trúc Công văn 5512. "
-        "GIỮ NGUYÊN: toàn bộ cấu trúc, định dạng Markdown, công thức LaTeX, các BẢNG 2 cột ở mục d) "
-        "(| HOẠT ĐỘNG CỦA GIÁO VIÊN | HOẠT ĐỘNG CỦA HỌC SINH |, dùng <br> để xuống dòng trong ô), "
-        "dòng 'Tích hợp NLS – AI: Có/Không' của từng hoạt động và dòng 'Năng lực số và năng lực AI' ở mục tiêu, "
-        "các dòng [[HINH: {...}]], [[DO_THI: {...}]] và [[ANH_SGK: {...}]] (giữ nguyên từng kí tự), mọi bảng số liệu, gạch đầu dòng '-' và cách viết chỗ trống '$m$ = ........ kg'. "
-        "Chỉ sửa chỗ sai, không xoá nội dung tích hợp năng lực số – AI. "
-        "Trả về nội dung giáo án hoàn chỉnh sau khi đã được tinh chỉnh tối ưu, không thêm lời dẫn."
-    )
+    system_prompt = NHAC_RA_SOAT
     print("🔍 Đang chạy vòng kiểm tra chéo Dual-AI (Groq)...")
     for model in cac_model[:3]:
         payload = {"model": model, "temperature": 0.2, "max_tokens": 16000,
@@ -582,6 +585,34 @@ def kiem_tra_cheo_groq(noi_dung_giao_an):
             print(f"✅ Kiểm tra chéo hoàn tất ({model}).")
             return moi, True
         print(f"⚠️ Bản rà soát của {model} không đầy đủ ({ch.get('finish_reason')}, {len(moi)}/{len(noi_dung_giao_an)} kí tự) – giữ bản gốc.")
+    return noi_dung_giao_an, False
+
+
+def kiem_tra_cheo_groq(noi_dung_giao_an):
+    """[25/12/2026] Groq rà soát như cũ; Groq không cho được bản dùng được thì nhờ OpenRouter, với đúng các điều kiện nhận như trên."""
+    moi, da = _kiem_tra_cheo_groq_goc(noi_dung_giao_an)
+    if da:
+        return moi, da
+    try:
+        import openrouter_xuong as OR
+        if G is not None and not G.cong_tac_bat():           # thầy đã tắt vòng kiểm tra chéo
+            return noi_dung_giao_an, False
+        dem_ma = lambda t: len(re.findall(r"\[\[(?:HINH|DO_THI|ANH_SGK):", t))
+        loi_goc = len(kiem_cau_truc(noi_dung_giao_an))
+
+        def kiem(t):
+            t = t.strip()
+            if len(t) < 0.8 * len(noi_dung_giao_an):
+                return "bản rà soát ngắn hơn 80% bản gốc"
+            if dem_ma(t) < dem_ma(noi_dung_giao_an):
+                return "mất hình / đồ thị đã chèn"
+            return "mất cấu trúc yêu cầu" if len(kiem_cau_truc(t)) > loi_goc else ""
+        t, model = OR.ra_soat(NHAC_RA_SOAT, noi_dung_giao_an, kiem)
+        if t:
+            print(f"✅ Kiểm tra chéo hoàn tất qua OpenRouter ({model}).")
+            return t, True
+    except Exception as e:
+        print(f"⚠️ Vòng rà soát OpenRouter lỗi, bỏ qua: {type(e).__name__}")
     return noi_dung_giao_an, False
 
 

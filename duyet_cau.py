@@ -118,13 +118,14 @@ try:
 except Exception:
     G = None
 try:
+    import openrouter_xuong as OR   # [25/12/2026] bù lời giải độc lập khi Groq không trả lời được câu khó
+except Exception:
+    OR = None
+_NGUON_PHIEU = {}                    # mã câu → tên model OpenRouter đã giải câu đó
+try:
     import quota_xuong as Q
 except Exception:
     Q = None
-try:
-    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
-except Exception:
-    SK = None
 try:
     import cuu_nghi_van as CN   # [22/11] cứu câu "Cần người xem" tự động
 except Exception:
@@ -172,7 +173,6 @@ try:
 except ValueError:
     GROQ_HAN_PHUT = 3.0
 GHI_CUON_CHIEU = os.environ.get("GHI_CUON_CHIEU", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [24/11] ghi từng nhóm câu ngay khi xong
-GHI_DAU_CT2018 = os.environ.get("GHI_DAU_CT2018", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [24/12/2026] tầng 2 đã đối chiếu CT 2018 → ghi dấu "[CT2018 dd/mm]" cho Apps Script
 GHI_SO_CAU_MOI_LAN = max(1, _so_nguyen("GHI_SO_CAU_MOI_LAN", 1))
 GHI_GIAN_CACH = 1.1       # giây tối thiểu giữa hai lần ghi (Sheets: ~60 lần ghi/phút/người dùng)
 _ghi = {"lan_cuoi": 0.0, "loi_lien_tiep": 0}
@@ -754,7 +754,7 @@ def _groq_giai(bo, models=None, buoc=None):
     return dict(kq), tt["model"]
 
 
-def tang4_groq(ds):
+def _tang4_groq_goc(ds):
     """Groq (khác hãng) giải độc lập, không xem đáp án. Trả ({mã câu: đáp án}, model); không có khoá / lỗi → ({}, \"\").
     [24/11] Gọi theo lô nhỏ GROQ_CHUNK câu, có hạn GROQ_HAN_PHUT phút (xem _groq_giai)."""
     if not G or not G.co_khoa():
@@ -768,6 +768,25 @@ def tang4_groq(ds):
     if GROQ_NGAT_SAU:
         _groq_rong["lien_tiep"] = 0 if (kq and kq[0]) else _groq_rong["lien_tiep"] + 1
     return kq
+
+
+def tang4_groq(ds):
+    """[25/12/2026] Groq như cũ; câu Vận dụng / Vận dụng cao mà Groq không trả lời được thì nhờ OpenRouter (có trần tiền)."""
+    kq, model = _tang4_groq_goc(ds)
+    if OR is None or not OR.san_sang():
+        return kq, model
+    thieu = [x for x in ds if x["ma"] not in kq and re.search(r"(?i)vận dụng|^\s*vdc?\b", str(x.get("muc_do") or ""))]
+    if not thieu:
+        return kq, model
+    try:
+        them, m2 = OR.giai_lo([{"ma": x["ma"], "dang": loai_dang(x["dang"]), "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]} for x in thieu],
+                              models_dung=_NGUON_PHIEU)
+    except Exception as e:
+        print("  OpenRouter lỗi (bỏ qua): %s" % str(e)[:100], flush=True)
+        return kq, model
+    if them:
+        print("  🧭 OpenRouter (%s) giải thêm %d/%d câu khó Groq chưa trả lời." % (m2, len(them), len(thieu)), flush=True)
+    return dict(kq, **them), model or m2
 
 
 def dap_an_may(loai, g):
@@ -790,6 +809,9 @@ def quyet_dinh(x, g2, so_lieu, g4, model2, model4, yccd, g5="", model5=""):
     x["g2"], x["g4"] = g2, g4                                              # [24/11] giữ kết quả thô (có đơn vị) cho các bậc cứu
     gq = chuan(loai, g5) if g5 else ""                                     # đáp án Groq (khác hãng)
     ten_g = (model5 or "groq").split("/")[-1]
+    hang_g = "Groq"                                                        # [25/12] ghi đúng nơi đã giải: Groq hay OpenRouter
+    if gq and x["ma"] in _NGUON_PHIEU:
+        hang_g, ten_g = "OpenRouter", _NGUON_PHIEU[x["ma"]].split("/")[-1]
     if not g2:
         if MOI:                                                            # [21/11] chưa đánh giá được ≠ bất đồng → làm lại lượt sau
             x["hoan"] = True; return
@@ -828,11 +850,11 @@ def quyet_dinh(x, g2, so_lieu, g4, model2, model4, yccd, g5="", model5=""):
     def groq_lech(ref): return bool(gq and ref and not khop(loai, gq, ref, ss))
     def ghi_groq(ref):          # gọi khi kết luận đã có đủ bằng chứng; trả False nếu chế độ "chan" phải dừng
         if groq_khop(ref):
-            x["ghi_chu"].append("Groq (%s, khác hãng) cũng ra %s" % (ten_g, ref)); return True
+            x["ghi_chu"].append("%s (%s, khác hãng) cũng ra %s" % (hang_g, ten_g, ref)); return True
         if groq_lech(ref):
             if GROQ_CHE_DO == "chan":
-                bat_dong(x, "Groq (%s, khác hãng) giải %s, khác %s" % (ten_g, gq, ref)); return False
-            x["ghi_chu"].append("Groq (%s) giải %s – chỉ ghi chú" % (ten_g, gq))
+                bat_dong(x, "%s (%s, khác hãng) giải %s, khác %s" % (hang_g, ten_g, gq, ref)); return False
+            x["ghi_chu"].append("%s (%s) giải %s – chỉ ghi chú" % (hang_g, ten_g, gq))
         return True
     lss0 = "TLN" if loai == "TL" else loai                                   # [22/11] lưu các phiếu để tầng 6 bỏ phiếu
     x["bc"] = {"hdc": hdc, "tu": chuan(lss0, g2.get("tu_giai")) if g2.get("tu_giai") else "", "may": may, "gq": gq}
@@ -840,9 +862,9 @@ def quyet_dinh(x, g2, so_lieu, g4, model2, model4, yccd, g5="", model5=""):
         if not hdc: x["nghi_van"].append("Câu tự luận không có hướng dẫn chấm gốc"); return
         if may and khop("TLN", may, hdc, ss):
             if ghi_groq(hdc): x["ghi_chu"].append("HDC gốc và máy giải bằng code cùng đáp số" + ten2)
-        elif may: bat_dong(x, "Đáp số HDC %s, máy giải %s" % (hdc, may) + (", Groq %s" % gq if gq else ""))
-        elif gq and khop("TLN", gq, hdc, ss): x["ghi_chu"].append("HDC gốc và Groq (%s, khác hãng) cùng đáp số" % ten_g)
-        else: bat_dong(x, "Chỉ có HDC gốc, máy chưa giải được để đối chiếu" + (" (Groq ra %s)" % gq if gq else ""))
+        elif may: bat_dong(x, "Đáp số HDC %s, máy giải %s" % (hdc, may) + (", %s %s" % (hang_g, gq) if gq else ""))
+        elif gq and khop("TLN", gq, hdc, ss): x["ghi_chu"].append("HDC gốc và %s (%s, khác hãng) cùng đáp số" % (hang_g, ten_g))
+        else: bat_dong(x, "Chỉ có HDC gốc, máy chưa giải được để đối chiếu" + (" (%s ra %s)" % (hang_g, gq) if gq else ""))
         return
     if hdc:                                    # bằng chứng 1 = HDC gốc; bằng chứng 2 = máy giải bằng code
         if may and khop(loai, may, hdc, ss):
@@ -853,15 +875,15 @@ def quyet_dinh(x, g2, so_lieu, g4, model2, model4, yccd, g5="", model5=""):
             else:
                 x["ghi_chu"].append("Đáp án khớp HDC gốc và máy giải bằng code" + ten2)
         elif may:
-            bat_dong(x, "HDC gốc %s, máy giải %s – cần xem" % (hdc, may) + (" (Groq ra %s)" % gq if gq else ""))
+            bat_dong(x, "HDC gốc %s, máy giải %s – cần xem" % (hdc, may) + (" (%s ra %s)" % (hang_g, gq) if gq else ""))
         elif groq_khop(hdc):                    # máy Gemini chưa giải được: Groq khác hãng là bằng chứng thứ hai
             if not khop(loai, hdc, x["dap_an"]):
                 x["sua"]["dap_an"] = hdc
-                x["ghi_chu"].append('Sửa đáp án "%s" → "%s": HDC gốc và Groq (%s) cùng ra' % (x["dap_an"], hdc, ten_g))
+                x["ghi_chu"].append('Sửa đáp án "%s" → "%s": HDC gốc và %s (%s) cùng ra' % (x["dap_an"], hdc, hang_g, ten_g))
             else:
-                x["ghi_chu"].append("Đáp án khớp HDC gốc và Groq (%s, khác hãng)" % ten_g)
+                x["ghi_chu"].append("Đáp án khớp HDC gốc và %s (%s, khác hãng)" % (hang_g, ten_g))
         else:
-            bat_dong(x, "Chỉ có HDC gốc (%s), máy chưa giải được để đối chiếu" % hdc + (" (Groq ra %s)" % gq if gq else ""))
+            bat_dong(x, "Chỉ có HDC gốc (%s), máy chưa giải được để đối chiếu" % hdc + (" (%s ra %s)" % (hang_g, gq) if gq else ""))
         return
     # không có HDC: bằng chứng 1 = model tầng 2 tự giải (lập luận); bằng chứng 2 = máy giải bằng code (tầng 4)
     # [21/11] chế độ mới: hai cách giải khớp nhau là đủ, kể cả cùng một model Gemini; áp dụng cả tự luận
@@ -874,9 +896,9 @@ def quyet_dinh(x, g2, so_lieu, g4, model2, model4, yccd, g5="", model5=""):
         if cung_model: ten2 = " (%s: lập luận + chạy code)" % model2.replace("gemini-", "")
         if not ghi_groq(tu): return
     elif tu_va_groq:                            # Gemini tầng 2 + Groq khác hãng cùng ra (máy giải trống hoặc cùng model)
-        ten2 = " (%s + groq %s)" % (model2.replace("gemini-", ""), ten_g)
+        ten2 = " (%s + %s %s)" % (model2.replace("gemini-", ""), hang_g.lower(), ten_g)
     elif not (tu and may and khop(lss, tu, may, ss)):
-        bat_dong(x, 'Không có HDC; hai lời giải độc lập chưa thống nhất (%s / %s%s)' % (tu or "?", may or "?", " / Groq " + gq if gq else "")); return
+        bat_dong(x, 'Không có HDC; hai lời giải độc lập chưa thống nhất (%s / %s%s)' % (tu or "?", may or "?", " / %s %s" % (hang_g, gq) if gq else "")); return
     else:
         bat_dong(x, "Không có HDC; chỉ kiểm được bằng một model"); return
     if not x["dap_an"]:
@@ -1190,7 +1212,6 @@ def main():
         nhom.setdefault(r[c["File ID"]] or "khong_ro", []).append(x)
     tong = sum(len(v) for v in nhom.values())
     print("Có %d câu chờ duyệt trong %d file." % (tong, len(nhom)), flush=True)
-    if SK: SK.bat_dau(kho, "duyetCau", "Bắt đầu lượt duyệt: %d câu trong %d file" % (tong, len(nhom)), {"so_cau": tong, "so_file": len(nhom)})
 
     ngay = dt.datetime.now(X.TZ).strftime("%d/%m")
     thong_ke = {"ai": 0, "xem": 0, "loai": 0, "hoan": 0}
@@ -1260,7 +1281,6 @@ def main():
                     ghi_ket_qua(tab, c, c_anh, lo, ngay, thong_ke)
                     print("  ✔ Đã ghi lô %d/%d (tổng: %d AI duyệt, %d cần xem, %d loại, %d hoãn)" % (
                         stt, len(cac_lo), thong_ke["ai"], thong_ke["xem"], thong_ke["loai"], thong_ke["hoan"]), flush=True)
-                    if SK: SK.ghi("progress_updated", "running", "File %s · lô %d/%d · tổng %d AI duyệt, %d cần xem, %d loại" % (fid[:10], stt, len(cac_lo), thong_ke["ai"], thong_ke["xem"], thong_ke["loai"]), dict(thong_ke)); SK.day()
         except X.HetHanMuc as e:
             print("⏸️ Hết hạn mức Gemini – dừng, lượt sau duyệt tiếp:", str(e)[:150], flush=True)
             het_han_muc = True
@@ -1278,7 +1298,6 @@ def main():
         file_rong = 0 if any(x.get("da_ghi") and not x["hoan"] for x in ds) else file_rong + 1
         print("📄 File %s: %d câu (%d AI duyệt) trong %d giây" % (fid[:12], len(ds),
               sum(1 for x in ds if not x["loi_nang"] and not x["nghi_van"] and (not so_lo or x.get("da_xu_li"))), time.time() - t0), flush=True)
-        if SK: SK.ghi("progress_updated", "running", "Xong file %s: %d câu · tổng %d AI duyệt, %d cần xem, %d loại" % (fid[:10], len(ds), thong_ke["ai"], thong_ke["xem"], thong_ke["loai"]), dict(thong_ke)); SK.day()
         if DUNG_SAU_FILE_RONG and file_rong >= DUNG_SAU_FILE_RONG:
             print("⏸️ %d file liên tiếp không ra câu nào – dừng lượt, lượt sau làm tiếp." % file_rong, flush=True); break
 
@@ -1293,22 +1312,10 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     ghi_nhip(kho, tom)
-    if SK: SK.ket_thuc(True, tom, dict(thong_ke), het_han_muc)
 
 
 class LoiGhiSheet(Exception):
     """Ghi Google Sheet hỏng liên tiếp – dừng lượt cho Actions báo đỏ (như khi ghi lỗi ở bản cũ)."""
-
-
-def dau_ct2018(x, ngay):
-    """[24/12/2026] Dấu "[CT2018 dd/mm] ✓/✗" khi tầng 2 đã trả lời ngoai_ct2018 (đúng định dạng ChucNang.gs, SangLoc.gs).
-    Chưa có kết quả tầng 2, đã có dấu cũ hoặc tắt công tắc → chuỗi rỗng (hành xử như bản cũ)."""
-    g2 = x.get("g2") or {}
-    if not GHI_DAU_CT2018 or g2.get("ngoai_ct2018") not in (True, False) or "[CT2018" in (x.get("kiem_tra_cu") or ""):
-        return ""
-    if g2["ngoai_ct2018"]:
-        return " | [CT2018 %s] ✗ ngoài chương trình%s" % (ngay, ": " + g2["ly_do_ct"] if g2.get("ly_do_ct") else "")
-    return " | [CT2018 %s] ✓ thuộc chương trình" % ngay
 
 
 def _cap_cho_cau(x, dong, c, c_anh, ngay):
@@ -1316,7 +1323,6 @@ def _cap_cho_cau(x, dong, c, c_anh, ngay):
     tt = xep_loai(x)
     ghi = "; ".join(x["loi_nang"] + x["nghi_van"] + x["ghi_chu"]) or "Đạt"
     kt = (x["kiem_tra_cu"] + " | " if x["kiem_tra_cu"] else "") + "[5 tầng %s%s] %s" % (ngay, " cứu Loại bậc 2" if x.get("cuu_loai") == "2" else " cứu Loại" if x.get("cuu_loai") else " duyệt lại" if x.get("duyet_lai") else "", ghi)
-    kt += dau_ct2018(x, ngay)
     col = lambda t: gspread_a1(c[t] + 1, dong)
     cap = [{"range": col("Trạng thái duyệt"), "values": [[tt]]}, {"range": col("Kiểm tra"), "values": [[kt[:45000]]]}]
     if "dap_an" in x["sua"]: cap.append({"range": col("Đáp án"), "values": [[x["sua"]["dap_an"]]]})
@@ -1434,10 +1440,9 @@ def ghi_nhip(kho, ghi_chu):
 if __name__ == "__main__":
     try:
         main()
-    except Exception as loi:
+    except Exception:
         if Q:
             Q.ghi_sheet()
-        if SK: SK.loi_cuoi(loi)
         if _bo_roi["co"]:                                   # [24/11] còn luồng nền đang ngủ chờ → thoát cứng để workflow không bị giữ
             traceback.print_exc(); sys.stdout.flush(); sys.stderr.flush(); os._exit(1)
         raise

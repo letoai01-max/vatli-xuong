@@ -47,6 +47,10 @@ try:
     import quota_xuong as Q          # ghi lượt dùng Gemini vào tab Quota_SuDung
 except Exception:
     Q = None
+try:
+    import openrouter_xuong as OR   # [25/12/2026] cổng OpenRouter dùng chung
+except Exception:
+    OR = None
 
 # ---------------- CẤU HÌNH (giống XuLyDe.gs) ----------------
 ID_KHO_CHUNG = "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv8MTSeqdsQc"
@@ -434,7 +438,7 @@ def doc_cau_hinh(kho):
 # ---------------- [02/12/2026] DỰ PHÒNG OPENROUTER ----------------
 # Chỉ chạy khi Gemini báo HetHanMuc (mọi khoá, kể cả trả phí) VÀ yêu cầu chỉ có chữ (không tệp/ảnh đính kèm).
 # Khoá lấy từ mọi biến môi trường tên bắt đầu OPENROUTER có giá trị bắt đầu "sk-or-" (GitHub Secrets, khai báo trong .yml).
-# Model: biến OPENROUTER_MODELS (cách nhau dấu phẩy), mặc định "openrouter/free" (OpenRouter tự chọn model miễn phí đang chạy).
+# Model: openrouter_cau_hinh.json, mục tac_vu.du_phong (hoặc biến OPENROUTER_MODELS, cách nhau dấu phẩy). Trần tiền: xem openrouter_xuong.py.
 # Tắt: đặt OPENROUTER_DU_PHONG = 0.
 # KHÔNG dùng OpenRouter khi: có tệp/ảnh đính kèm, có công cụ (chạy code, tìm kiếm Google), đòi sinh ảnh, hoặc đang chạy tệp thuộc
 # danh sách loại trừ (mặc định: các tệp CHẤM/DUYỆT – duyet_cau, kiem_dinh_de, cuu_loai, tu_giai – vì model free không đáng tin để làm "bằng chứng").
@@ -458,13 +462,7 @@ def _bi_loai_tru_openrouter():
 
 
 def ds_khoa_openrouter():
-    ds, thay = [], set()
-    for ten in sorted(os.environ):
-        if re.match(r"OPENROUTER", ten, re.I) and ten.upper() not in ("OPENROUTER_MODELS", "OPENROUTER_DU_PHONG"):
-            k = os.environ.get(ten, "").strip()
-            if k.startswith("sk-or-") and k not in thay:
-                thay.add(k); ds.append((ten, k))
-    return ds
+    return OR.ds_khoa("du_phong") if OR else []
 
 
 def _payload_sang_openrouter(payload):
@@ -506,146 +504,46 @@ def _them_schema_vao_tin_nhan(msgs, schema):
     return msgs
 
 
-def _go_rao_json(chu):
-    """[04/12/2026] Model miễn phí hay bọc JSON trong ```json … ```; Gemini (responseMimeType) thì không → gỡ rào để nơi gọi đọc như cũ."""
-    m = re.match(r"^\s*```(?:json)?[ \t]*\n?(.*?)\n?```\s*$", chu, re.S | re.I)
-    return m.group(1) if m else chu
-
-
-# ---------------- [23/12/2026] DỰ PHÒNG OPENAI ----------------
-# Gemini báo HetHanMuc → thử OpenAI TRƯỚC, không được mới tới OpenRouter. Cùng điều kiện với OpenRouter (chỉ chữ, không công cụ,
-# không phải tệp CHẤM/DUYỆT). OpenAI TÍNH TIỀN theo lượt dùng → có trần TOI_DA_LUOT_OPENAI mỗi lượt chạy.
-# Khoá: OPENAI_API_KEY, OPENAI_API_KEY_<bất kì> (GitHub Secrets, khai báo trong .yml). Model: OPENAI_MODELS (cách nhau dấu phẩy).
-# Tắt: OPENAI_DU_PHONG = 0.
-OPENAI_MODELS_MAC_DINH = "gpt-5.6-luna"
-TRANG_THAI_OPENAI = {"da_goi": 0, "hong": set()}
-
-
-def ds_khoa_openai():
-    ds, thay = [], set()
-    for ten in sorted(os.environ):
-        if re.fullmatch(r"OPENAI_API_KEY(?:_\w+)?", ten):
-            k = os.environ.get(ten, "").strip()
-            if k.startswith("sk-") and not k.startswith("sk-or-") and k not in thay:
-                thay.add(k); ds.append((ten, k))
-    return ds
-
-
-def _goi_openai_du_phong(payload):
-    """Trả (data kiểu Gemini, 'openai:<model>') hoặc None nếu không dùng được. Không bao giờ ném lỗi, không in giá trị khoá."""
-    if os.environ.get("OPENAI_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter():
-        return None
-    khoa = ds_khoa_openai()
-    if not khoa:
-        print("ℹ️ Chưa có khoá OpenAI (secret OPENAI_API_KEY trống hoặc chưa khai báo trong .yml).", flush=True)
-        return None
-    msgs = _payload_sang_openrouter(payload)
-    if not msgs:
-        return None
-    gc = payload.get("generationConfig") or {}
-    cho_json = gc.get("responseMimeType") == "application/json"
-    if cho_json and gc.get("responseSchema"):
-        msgs = _them_schema_vao_tin_nhan(msgs, gc["responseSchema"])
-    tran = int(os.environ.get("TOI_DA_LUOT_OPENAI", "").strip() or 40)
-    cac_model = [m for m in re.split(r"[,;\s]+", os.environ.get("OPENAI_MODELS", "").strip() or OPENAI_MODELS_MAC_DINH) if m]
-    for ten, k in khoa:
-        if ten in TRANG_THAI_OPENAI["hong"]:
-            continue
-        for model in cac_model:
-            with _KHOA:
-                if TRANG_THAI_OPENAI["da_goi"] >= tran:
-                    print("⚠️ OpenAI: đã đủ %d lượt cho một lượt chạy (TOI_DA_LUOT_OPENAI)." % tran, flush=True)
-                    return None
-                TRANG_THAI_OPENAI["da_goi"] += 1
-            body = {"model": model, "messages": msgs, "max_completion_tokens": max(int(gc.get("maxOutputTokens") or 0), 16000)}
-            if cho_json:
-                body["response_format"] = {"type": "json_object"}
-            try:
-                r = requests.post("https://api.openai.com/v1/chat/completions",
-                                  headers={"Authorization": "Bearer " + k, "Content-Type": "application/json"},
-                                  data=json.dumps(body), timeout=600)
-            except requests.RequestException as e:
-                print("⚠️ OpenAI %s lỗi mạng: %s" % (ten, type(e).__name__), flush=True)
-                break
-            if Q:                                  # [25/12/2026] đếm lượt OpenAI để bản đồ khoá của Meta hiện được
-                try:
-                    Q.ghi_luot("xưởng openai-%s [%s]" % (model, ten), r.status_code)
-                except Exception:
-                    pass
-            if r.status_code != 200:
-                try:
-                    loi = r.json().get("error") or {}
-                except ValueError:
-                    loi = {}
-                # thông báo 401 của OpenAI có kèm một phần khoá → chỉ in mã lỗi
-                print("⚠️ OpenAI %s / %s: HTTP %d %s" % (ten, model, r.status_code, str(loi.get("code") or loi.get("type") or "")[:60]), flush=True)
-                if r.status_code in (401, 403) or loi.get("code") == "insufficient_quota":
-                    if r.status_code != 403:                    # 403 có thể chỉ là model này không được phép
-                        with _KHOA:
-                            TRANG_THAI_OPENAI["hong"].add(ten)
-                        break
-                if r.status_code == 429:
-                    break
-                continue
-            try:
-                j = r.json()
-                ch0 = (j.get("choices") or [{}])[0]
-                chu = (ch0.get("message") or {}).get("content") or ""
-                ket = "MAX_TOKENS" if ch0.get("finish_reason") == "length" else "STOP"
-            except ValueError:
-                chu, ket = "", "STOP"
-            if chu.strip():
-                if cho_json:
-                    chu = _go_rao_json(chu)
-                print("🛟 Gemini hết lượt → dùng OpenAI (%s, %s)." % (ten, model), flush=True)
-                return {"candidates": [{"content": {"parts": [{"text": chu}]}, "finishReason": ket}]}, "openai:" + model
-    return None
+def _anh_trong_payload(payload):
+    """[25/12/2026] Tách ảnh đính kèm: (payload chỉ còn chữ, [{mime, data}]). Có tệp không phải ảnh → (payload gốc, None)."""
+    anh, noi = [], []
+    for c in payload.get("contents") or []:
+        ph = []
+        for p in c.get("parts") or []:
+            d = p.get("inline_data") or p.get("inlineData")
+            if d:
+                mime = str(d.get("mime_type") or d.get("mimeType") or "")
+                if not mime.startswith("image/"):
+                    return payload, None
+                anh.append({"mime": mime, "data": d.get("data") or ""})
+            else:
+                ph.append(p)
+        noi.append(dict(c, parts=ph))
+    return dict(payload, contents=noi), anh
 
 
 def _goi_openrouter_du_phong(payload):
-    """Trả (data kiểu Gemini, tên model) hoặc None nếu không dùng được (không có khoá, có tệp đính kèm, mọi khoá lỗi)."""
-    if os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter():
+    """Trả (data kiểu Gemini, tên model) hoặc None nếu không dùng được (không có khoá, có tệp đính kèm, mọi khoá lỗi, hết ngân sách).
+    [25/12/2026] Gọi qua openrouter_xuong.call_model: model GPT trả phí trong trần tiền trước, hết trần thì model miễn phí. Bỏ hẳn nhánh gọi OpenAI trực tiếp.
+    Ảnh đính kèm: chỉ khi đặt OPENROUTER_DOC_ANH = 1 và model đọc được ảnh."""
+    if OR is None or os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter() or not ds_khoa_openrouter():
         return None
-    khoa = ds_khoa_openrouter()
-    msgs = _payload_sang_openrouter(payload) if khoa else None
+    anh = []
+    if os.environ.get("OPENROUTER_DOC_ANH", "").strip() == "1":
+        payload, anh = _anh_trong_payload(payload)
+    msgs = _payload_sang_openrouter(payload)
     if not msgs:
         return None
     gc = payload.get("generationConfig") or {}
     cho_json = gc.get("responseMimeType") == "application/json"          # [04/12/2026]
     if cho_json and gc.get("responseSchema"):
         msgs = _them_schema_vao_tin_nhan(msgs, gc["responseSchema"])
-    cac_model = [m.strip() for m in re.split(r"[,;\s]+", os.environ.get("OPENROUTER_MODELS", "")) if m.strip()] or ["openrouter/free"]
-    for ten, k in khoa:
-        for model in cac_model:
-            body = {"model": model, "messages": msgs, "temperature": gc.get("temperature", 0.2),
-                    "max_tokens": min(int(gc.get("maxOutputTokens") or 8192), 16000)}
-            if gc.get("responseMimeType") == "application/json":
-                body["response_format"] = {"type": "json_object"}
-            try:
-                r = requests.post("https://openrouter.ai/api/v1/chat/completions",
-                                  headers={"Authorization": "Bearer " + k, "Content-Type": "application/json"},
-                                  data=json.dumps(body), timeout=300)
-            except requests.RequestException as e:
-                print("⚠️ OpenRouter %s lỗi mạng: %s" % (ten, str(e)[:100]), flush=True)
-                break
-            if r.status_code != 200:
-                print("⚠️ OpenRouter %s / %s: HTTP %d %s" % (ten, model, r.status_code, r.text[:120].replace("\n", " ")), flush=True)
-                if r.status_code in (401, 402, 403, 429):
-                    break                       # khoá hỏng hoặc hết lượt: sang khoá kế
-                continue
-            try:
-                j = r.json()
-                ch0 = (j.get("choices") or [{}])[0]
-                chu = (ch0.get("message") or {}).get("content") or ""
-                ket = "MAX_TOKENS" if ch0.get("finish_reason") == "length" else "STOP"
-            except ValueError:
-                chu, ket = "", "STOP"
-            if chu.strip():
-                if cho_json:
-                    chu = _go_rao_json(chu)                              # [04/12/2026]
-                print("🛟 Gemini hết lượt → dùng OpenRouter (%s, %s)." % (ten, j.get("model") or model), flush=True)
-                return {"candidates": [{"content": {"parts": [{"text": chu}]}, "finishReason": ket}]}, "openrouter:" + str(j.get("model") or model)
-    return None
+    kq = OR.call_model("du_phong", msgs, attachments=anh or None, json_mode=cho_json, response_schema=gc.get("responseSchema") if cho_json else None,
+                       max_tokens=min(int(gc.get("maxOutputTokens") or 8192), 16000), temperature=gc.get("temperature", 0.2))
+    if not kq["ok"]:
+        return None
+    print("🛟 Gemini hết lượt → dùng OpenRouter (%s, %.4f USD)." % (kq["model"], kq["chi_phi"]), flush=True)
+    return {"candidates": [{"content": {"parts": [{"text": kq["noi_dung"]}]}, "finishReason": kq["ket_thuc"]}]}, "openrouter:" + kq["model"]
 
 
 def goi_gemini(payload, ds_model):
@@ -655,7 +553,7 @@ def goi_gemini(payload, ds_model):
         try:
             return _goi_gemini_theo_khoa(payload, ds_model)
         except HetHanMuc:
-            kq = _goi_openai_du_phong(payload) or _goi_openrouter_du_phong(payload)      # [23/12/2026] thêm OpenAI
+            kq = _goi_openrouter_du_phong(payload)
             if kq:
                 return kq
             raise

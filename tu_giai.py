@@ -31,13 +31,18 @@ try:
 except Exception:
     G = None
 try:
+    import openrouter_xuong as OR   # [25/12/2026] thay Groq làm lời giải khác hãng khi Groq không trả lời
+except Exception:
+    OR = None
+
+
+def co_khac_hang():
+    """Có ít nhất một nguồn giải khác hãng (Groq hoặc OpenRouter)."""
+    return bool((G and G.co_khoa()) or (OR and OR.san_sang()))
+try:
     import quota_xuong as Q
 except Exception:
     Q = None
-try:
-    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
-except Exception:
-    SK = None
 
 TAB = "NganHangCauHoi"
 COT_TU_GIAI, COT_LOC_HINH = "Tự giải (AI)", "Lọc hình (AI)"
@@ -335,7 +340,8 @@ def giai_lo(lo, ds_model, drive):
     con = [de for de in lo if de["ma"] not in ra]
     # 2. Câu không hình, không có đáp án gốc: giải bằng code (Gemini) và Groq theo lô
     can_hai = [de for de in con if not de["goc"] and not de["anh"] and not de["k"][0].get("boQua")]
-    may, groq, model_may, model_groq = {}, {}, "", ""
+    may, groq, model_may, model_groq, tu_or = {}, {}, "", "", {}
+    hang = lambda ma: "OpenRouter" if ma in tu_or else "Groq"
     if can_hai:
         ds = [{"ma": de["ma"], "dang": {"tn": "Nhiều lựa chọn", "ds": "Đúng/sai", "ngan": "Trả lời ngắn", "tuluan": "Tự luận"}[de["dang"]],
                "noi_dung": de["noi_dung"], "phuong_an": de["phuong_an"]} for de in can_hai]
@@ -350,6 +356,12 @@ def giai_lo(lo, ds_model, drive):
         if G and G.co_khoa():
             groq, model_groq = G.giai_lo([{"ma": x["ma"], "dang": LOAI[d["dang"]], "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]}
                                           for x, d in zip(ds, can_hai)])
+        # [25/12] câu Groq chưa trả lời → OpenRouter (có trần tiền)
+        if OR and OR.san_sang():
+            thieu = [{"ma": x["ma"], "dang": LOAI[d["dang"]], "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]}
+                     for x, d in zip(ds, can_hai) if x["ma"] not in groq]
+            them, m2 = OR.giai_lo(thieu, models_dung=tu_or) if thieu else ({}, "")
+            groq, model_groq = dict(groq, **them), model_groq or m2
     # 3. Quyết định từng câu
     for de in con:
         dang, k1 = de["dang"], de["k"][0]
@@ -363,7 +375,7 @@ def giai_lo(lo, ds_model, drive):
             n = so_luot.get(de["ma"], 1)
             return {"ok": True, "loiGiai": ghep_loi_giai(dang, kq), "dapAn": "" if de["goc"] else dap_an_ghi_cot(dang, kq),
                     "ghiChu": ghi_chu + " (%d lượt Gemini%s%s)" % (n, ", có xem hình" if de["anh"] else "",
-                                                                  ", máy giải bằng code + Groq" if de in can_hai else "")}
+                                                                  ", máy giải bằng code + " + hang(de["ma"]) if de in can_hai else "")}
         try:
             if de["goc"]:                                   # Bằng chứng 1: đáp án gốc
                 goc = chuan_so_sanh(dang, de["goc"])
@@ -390,22 +402,22 @@ def giai_lo(lo, ds_model, drive):
                     hien(dang, x) for x in [k1["so"], k2["so"], "?" if k3.get("boQua") else k3["so"]])}
                 continue
             # Câu không hình, chưa có đáp án gốc: giải bằng code và Groq phải khớp
-            if not may.get("__chay") or not (G and G.co_khoa()) or (not groq and model_groq == ""):
+            if not may.get("__chay") or not co_khac_hang() or (not groq and model_groq == ""):
                 ra[de["ma"]] = {"tam_hoan": "chưa có đủ máy giải bằng code và Groq"}; continue
             m, g = chuan_so_sanh(dang, may.get(de["ma"])), chuan_so_sanh(dang, groq.get(de["ma"]))
             if not m or not g:
-                ra[de["ma"]] = {"ghiChu": "Chưa đủ 2 lời giải độc lập: máy giải bằng code %s, Groq %s." % (
-                    hien(dang, m) or "chưa giải được", hien(dang, g) or "chưa giải được")}; continue
+                ra[de["ma"]] = {"ghiChu": "Chưa đủ 2 lời giải độc lập: máy giải bằng code %s, %s %s." % (
+                    hien(dang, m) or "chưa giải được", hang(de["ma"]), hien(dang, g) or "chưa giải được")}; continue
             if not khop(dang, m, g):
-                ra[de["ma"]] = {"ghiChu": "Hai lời giải độc lập chưa thống nhất (máy giải bằng code %s / Groq %s / lời giải %s). Cần thầy giải." % (
-                    hien(dang, m), hien(dang, g), hien(dang, k1["so"]))}; continue
+                ra[de["ma"]] = {"ghiChu": "Hai lời giải độc lập chưa thống nhất (máy giải bằng code %s / %s %s / lời giải %s). Cần thầy giải." % (
+                    hien(dang, m), hang(de["ma"]), hien(dang, g), hien(dang, k1["so"]))}; continue
             if khop(dang, k1["so"], m):
-                ra[de["ma"]] = xong(k1, "Máy giải bằng code và Groq (khác hãng) cùng ra %s, lời giải khớp" % hien(dang, m)); continue
+                ra[de["ma"]] = xong(k1, "Máy giải bằng code và %s (khác hãng) cùng ra %s, lời giải khớp" % (hang(de["ma"]), hien(dang, m))); continue
             k2 = them_lan(1)
             if not k2.get("boQua") and khop(dang, k2["so"], m):
-                ra[de["ma"]] = xong(k2, "Máy giải bằng code và Groq cùng ra %s, lời giải lần 2 khớp" % hien(dang, m)); continue
-            ra[de["ma"]] = {"ghiChu": "Máy giải bằng code và Groq cùng ra %s nhưng lời giải trình bày ra %s – không ghi lời giải." % (
-                hien(dang, m), hien(dang, k1["so"]))}
+                ra[de["ma"]] = xong(k2, "Máy giải bằng code và %s cùng ra %s, lời giải lần 2 khớp" % (hang(de["ma"]), hien(dang, m))); continue
+            ra[de["ma"]] = {"ghiChu": "Máy giải bằng code và %s cùng ra %s nhưng lời giải trình bày ra %s – không ghi lời giải." % (
+                hang(de["ma"]), hien(dang, m), hien(dang, k1["so"]))}
         except X.HetHanMuc:
             raise
         except Exception as e:
@@ -495,7 +507,7 @@ def main():
         cho.append({"ma": o(r, C, "maCau"), "noi_dung": o(r, C, "noiDung"), "phuong_an": o(r, C, "phuongAn"),
                     "goc": o(r, C, "dapAn"), "yccd": o(r, C, "yccd"), "dang": dang_tg(o(r, C, "dang"), o(r, C, "phuongAn")),
                     "link": tach_link(o(r, C, "linkAnh")), "anh": [], "k": []})
-    if not (G and G.co_khoa()):                                # chưa có Groq: câu không hình, không đáp án gốc để lượt sau (không tốn lượt Gemini)
+    if not co_khac_hang():                                # chưa có Groq: câu không hình, không đáp án gốc để lượt sau (không tốn lượt Gemini)
         bo = [x for x in cho if not x["goc"] and not x["link"]]
         cho = [x for x in cho if x["goc"] or x["link"]]
         if bo:
@@ -503,7 +515,6 @@ def main():
     cho.sort(key=lambda x: 0 if not x["goc"] else 1)          # ưu tiên câu chưa có đáp án gốc
     print("Có %d câu chờ giải; lượt này giải tối đa %d câu." % (len(cho), TOI_DA_CAU), flush=True)
     cho = cho[:TOI_DA_CAU]
-    if SK: SK.bat_dau(kho, "tuGiai", "Bắt đầu lượt tự giải: %d câu" % len(cho), {"so_cau": len(cho)})
 
     tk = {"ghi": 0, "xem": 0, "loi": 0, "hoan": 0}
     het_han_muc = False
@@ -525,7 +536,6 @@ def main():
         print("📄 Lô %d: %d câu → %d ghi lời giải, %d cần thầy xem, %d để lượt sau" % (
             k // LO + 1, len(lo), sum(1 for v in ghi.values() if v.get("ok")),
             sum(1 for v in ghi.values() if not v.get("ok")), len(kq) - len(ghi)), flush=True)
-        if SK: SK.ghi("progress_updated", "running", "Lô %d/%d · đã ghi %d lời giải, %d cần thầy xem" % (k // LO + 1, (len(cho) + LO - 1) // LO, tk["ghi"], tk["xem"]), dict(tk)); SK.day()
 
     tom = "Lượt %s: %d câu ghi lời giải, %d cần thầy xem, %d lỗi, %d để lượt sau%s." % (
         X.bay_gio(), tk["ghi"], tk["xem"], tk["loi"], tk["hoan"], " – dừng vì hết hạn mức" if het_han_muc else "")
@@ -533,7 +543,6 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     nhip(kho, tom)
-    if SK: SK.ket_thuc(True, tom, dict(tk), het_han_muc)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write("da_ghi=%d\n" % tk["ghi"])
@@ -558,8 +567,7 @@ def nhip(kho, ghi_chu):
 if __name__ == "__main__":
     try:
         main()
-    except Exception as loi:
+    except Exception:
         if Q:
             Q.ghi_sheet()
-        if SK: SK.loi_cuoi(loi)
         raise

@@ -112,7 +112,7 @@ def goi_ai_parts_json(parts, he_thong="", nhiet_do=0.3, phien=None, max_tokens=6
     return boc_json(chu), model
 
 
-def giai_doc_lap_groq(ds):
+def _giai_groq(ds):
     """ds: [{ma, dang TN|DS|TLN, noi_dung, phuong_an}] -> ({ma: đáp án chữ}, model). Không có Groq -> ({}, '')."""
     try:
         import groq_xuong as G
@@ -122,6 +122,21 @@ def giai_doc_lap_groq(ds):
     if not G.san_sang():
         return {}, ""
     return G.giai_lo(ds)
+
+
+def giai_doc_lap_groq(ds):
+    """[25/12/2026] Groq như cũ; câu Groq chưa trả lời thì nhờ OpenRouter (có trần tiền). Cùng dạng kết quả ({ma: đáp án}, model)."""
+    kq, model = _giai_groq(ds)
+    thieu = [x for x in ds if x["ma"] not in kq]
+    if not thieu:
+        return kq, model
+    try:
+        import openrouter_xuong as OR
+        them, m2 = OR.giai_lo(thieu)
+    except Exception as e:  # noqa: BLE001 – vòng phụ lỗi thì giữ kết quả Groq
+        print(f"[cảnh báo] OpenRouter lỗi, bỏ qua ({type(e).__name__}).", flush=True)
+        return kq, model
+    return dict(kq, **them), " + ".join(x for x in (model, m2) if x)
 
 
 MODEL_TAO_ANH = [m.strip() for m in os.environ.get("MODEL_TAO_ANH", "gemini-2.5-flash-image").split(",") if m.strip()]

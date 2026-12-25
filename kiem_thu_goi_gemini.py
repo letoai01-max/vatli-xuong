@@ -152,6 +152,8 @@ def chay_or(ten, payload, tep="tao_de", loai_tru=None, tra_loi=None):
             return R(200, {"model": "x/free", "choices": [{"message": {"content": tra_loi}, "finish_reason": "stop"}]})
         return e429("PerDay")
     requests.post = post
+    requests.get = lambda *a, **k: R(500, {})                          # [25/12] bảng model và hạn mức OpenRouter: không gọi mạng khi kiểm thử
+    X.OR.dat_lai()
     sys.argv = ["trung_tam.py", tep + ".py"]
     try:
         kq, loi = X.goi_gemini(payload, ["m1"]), None
@@ -191,7 +193,7 @@ kq, loi, gui = chay_or("19. Tệp chấm/duyệt (duyet_cau) bị loại trừ m
                        payload_json(), tep="duyet_cau", tra_loi="{}")
 assert isinstance(loi, X.HetHanMuc) and not gui, (repr(loi), gui)
 kq, loi, gui = chay_or("19b. OPENROUTER_LOAI_TRU=- → duyet_cau cũng dùng được OpenRouter",
-                       payload_json(), tep="duyet_cau", loai_tru="-", tra_loi="{}")
+                       payload_json(), tep="duyet_cau", loai_tru="-", tra_loi='{"ds": []}')
 assert loi is None and gui, (repr(loi), gui)
 
 print("\nTẤT CẢ ĐẠT (15 kịch bản gọi Gemini + 6 kịch bản dự phòng OpenRouter)")

@@ -295,6 +295,15 @@ def main():
             if m and tong_sai:
                 rs = rs[:m.start(1)] + str(int(m.group(1)) + tong_sai) + rs[m.end(1):]
             ra[cuoi] = rs.rstrip() + "\n\n" + "\n\n".join(cac_bang)
+        try:                                                 # [25/12/2026] phản biện độc lập qua OpenRouter: chỉ nêu ý kiến ở phần cuối, không sửa bài
+            import openrouter_xuong as OR
+            if cac_buoc and time.time() - T_BAT_DAU < (HAN_TONG_PHUT - 7) * 60:
+                y_kien = OR.phan_bien(str(goi.get("ten") or goi.get("ma") or ""), "\n\n".join(ban_tho[k] for k in sorted(ban_tho, key=int)))
+                if y_kien:
+                    cuoi = str(cac_buoc[-1]["so"])
+                    ra[cuoi] = ra.get(cuoi, "").rstrip() + "\n\n" + y_kien
+        except Exception as e:
+            print("Vòng phản biện OpenRouter lỗi, bỏ qua:", str(e)[:100], flush=True)
         kiem = ("%d đáp số, %d lệch" % (tong_dem, tong_sai)) if tong_dem else ""
         ghi_tep(drive, kq_id, {"trangThai": "XONG", "model": model_dung, "kiemTraSo": kiem, "tieuDe": tieu_de,
                                "buoc": ra, "luc": dt.datetime.now(TZ).isoformat()})

@@ -20,6 +20,10 @@ try:
     import groq_xuong as G
 except Exception:                       # thiếu groq_xuong: cổng vẫn chạy như cũ
     G = None
+try:
+    import openrouter_xuong as OR       # [25/12/2026] thêm một ý kiến độc lập qua OpenRouter
+except Exception:
+    OR = None
 
 LO = 12
 SAI_SO = 0.02
@@ -107,6 +111,21 @@ def phan_xu_groq(goi_gemini, de_md, tranh_chap, cac_model):
         return {}, ""
 
 
+def phan_xu_openrouter(goi_gemini, de_md, tranh_chap, cac_model, model_groq=""):
+    """[25/12/2026] Ý kiến độc lập thứ hai cho câu tranh chấp: model qua OpenRouter, ưu tiên khác họ với model Groq đã dùng.
+    → ({so: đáp án}, tên model). Tắt / hết ngân sách / lỗi → ({}, '')."""
+    if not tranh_chap or OR is None or not OR.san_sang():
+        return {}, ""
+    try:
+        nd = lay_noi_dung_cau(goi_gemini, de_md, [t["so"] for t in tranh_chap], cac_model)
+        ds = [{"ma": t["so"], "dang": t["loai"], "noi_dung": nd[t["so"]]["noi_dung"], "phuong_an": nd[t["so"]].get("phuong_an") or ""}
+              for t in tranh_chap if t["so"] in nd and str(nd[t["so"]].get("noi_dung") or "").strip()]
+        return OR.giai_lo(ds, tranh_ho={OR.ho(model_groq)} if model_groq else ())
+    except Exception as e:
+        print("  [Cổng chất lượng] Vòng OpenRouter lỗi, bỏ qua: %s" % str(e)[:100], flush=True)
+        return {}, ""
+
+
 def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
     """Chạy cổng. Trả về (bao_cao_md, tom_tat dict, bang_chung_cho_ra_soat str)."""
     loi_chung = []
@@ -128,6 +147,7 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
         if not m_ or not khop(loai_, m_, da_, SAI_SO):
             tranh_chap.append({"so": so_, "loai": loai_})
     groq_kq, model_groq = phan_xu_groq(goi_gemini, de_md, tranh_chap[:MAX_TRANH_CHAP], cac_model)
+    or_kq, model_or = phan_xu_openrouter(goi_gemini, de_md, tranh_chap[:MAX_TRANH_CHAP], cac_model, model_groq)   # [25/12]
     dong = ["### Báo cáo kiểm định (cổng chất lượng)", "",
             "Mỗi câu được một model khác (%s), không xem đáp án, giải lại bằng code. Câu **đạt** khi đáp án của agent và lời giải "
             "bằng code khớp nhau, đúng một phương án đúng, đơn vị cùng thứ nguyên." % model_giai.replace("gemini-", ""), "",
@@ -178,25 +198,32 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
         if loai in ("TLN", "TL") and g and g.get("don_vi") and c.get("don_vi"):
             if cung_thu_nguyen(g["don_vi"], c["don_vi"]) is False:
                 van_de.append("đơn vị không cùng thứ nguyên (%s / %s)" % (c["don_vi"], g["don_vi"]))
-        # [Hàng 5] vòng 2: Groq (khác hãng, không xem đáp án) phân xử khi agent và máy lệch / máy chưa giải
-        if so in groq_kq and da:
-            gd = chuan(loai, groq_kq[so])
-            if khop(loai, gd, da, SAI_SO):                       # Groq cùng ý agent
+        # [Hàng 5] vòng 2: các model khác hãng (không xem đáp án) phân xử khi agent và máy lệch / máy chưa giải
+        # [25/12] có thể có hai ý kiến: Groq và OpenRouter. Hai ý kiến trái nhau → không tự kết luận, gắn cờ cho thầy.
+        phieu = [(ten, chuan(loai, kq_[so])) for ten, kq_ in (("Groq", groq_kq), ("OpenRouter", or_kq)) if so in kq_] if da else []
+        if phieu:
+            cung_agent = [ten for ten, d in phieu if khop(loai, d, da, SAI_SO)]
+            cung_may = [ten for ten, d in phieu if m and khop(loai, d, m, SAI_SO)]
+            khac = [(ten, d) for ten, d in phieu if ten not in cung_agent and ten not in cung_may]
+            if cung_agent and len(cung_agent) == len(phieu):     # mọi ý kiến cùng ý agent
+                ai = " và ".join(cung_agent)
                 if not m:
                     van_de = [v for v in van_de if v != "máy chưa giải được"]
                     tt["chua_giai"] -= 1
                     tt["groq_xac_nhan"] += 1
-                    goi_y = (goi_y + " · " if goi_y else "") + "ℹ️ Groq xác nhận (Groq không chạy code, thầy lưu ý)"
+                    goi_y = (goi_y + " · " if goi_y else "") + "ℹ️ %s xác nhận (%s không chạy code, thầy lưu ý)" % (ai, ai)
                 else:
                     van_de = [v for v in van_de if not v.startswith("nếu máy đúng")]
-                    van_de.append("Groq đồng ý với agent, máy lệch → giữ đáp án, thầy xem")
-            elif m and khop(loai, gd, m, SAI_SO):                # Groq cùng ý máy → 2/3 khác agent
+                    van_de.append("%s đồng ý với agent, máy lệch → giữ đáp án, thầy xem" % ai)
+            elif cung_may and len(cung_may) == len(phieu):       # mọi ý kiến cùng ý máy → đa số khác agent
                 tt["nen_sua"] += 1
-                van_de.append("NÊN SỬA: Groq và máy cùng đáp án %s (agent %s)" % (m, da))
-                bang_chung.append("- Câu %s: SỬA đáp án từ %s thành %s (2/3 nguồn độc lập đồng ý); "
-                                  "sửa kèm lời giải và nếu là Đúng/Sai thì giữ 2Đ–2S" % (so, da, m))
+                van_de.append("NÊN SỬA: %s và máy cùng đáp án %s (agent %s)" % (" và ".join(cung_may), m, da))
+                bang_chung.append("- Câu %s: SỬA đáp án từ %s thành %s (%d/%d nguồn độc lập đồng ý); "
+                                  "sửa kèm lời giải và nếu là Đúng/Sai thì giữ 2Đ–2S" % (so, da, m, len(phieu) + 1, len(phieu) + 2))
+            elif len(phieu) == 1:
+                van_de.append("3 nguồn cho 3 đáp án khác nhau (agent %s, máy %s, %s %s) → thầy xem" % (da, m or "–", khac[0][0], khac[0][1]))
             else:
-                van_de.append("3 nguồn cho 3 đáp án khác nhau (agent %s, máy %s, Groq %s) → thầy xem" % (da, m or "–", gd))
+                van_de.append("các model bất đồng (agent %s, máy %s, %s) → thầy xem" % (da, m or "–", ", ".join("%s %s" % p for p in phieu)))
         if g and str(g.get("tu_tin", "")).lower().startswith("thấp"):
             van_de.append("máy không chắc chắn")
         dat = not van_de
@@ -210,7 +237,8 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
                                                                        tt["chua_giai"], tt["luat"],
                                                                        (", %d câu định tính (thầy xem)" % tt["dinh_tinh"] if tt["dinh_tinh"] else "") +
                                                                        (", %d gợi ý về phương án nhiễu" % tt["goi_y"] if tt["goi_y"] else ""))]
-    if model_groq:
-        dong.append("Vòng 2 (%s): %d câu được Groq xác nhận, %d câu nên sửa đáp án." % (model_groq, tt["groq_xac_nhan"], tt["nen_sua"]))
+    if model_groq or model_or:
+        ten_v2 = " + ".join(x for x in (model_groq, "OpenRouter: " + model_or if model_or else "") if x)
+        dong.append("Vòng 2 (%s): %d câu được xác nhận, %d câu nên sửa đáp án." % (ten_v2, tt["groq_xac_nhan"], tt["nen_sua"]))
     if loi_chung: dong.append("Lưu ý chung: " + "; ".join(loi_chung))
     return "\n".join(dong) + "\n", tt, "\n".join(bang_chung)
