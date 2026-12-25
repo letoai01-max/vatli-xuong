@@ -47,10 +47,6 @@ try:
     import quota_xuong as Q          # ghi lượt dùng Gemini vào tab Quota_SuDung
 except Exception:
     Q = None
-try:
-    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
-except Exception:
-    SK = None
 
 # ---------------- CẤU HÌNH (giống XuLyDe.gs) ----------------
 ID_KHO_CHUNG = "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv8MTSeqdsQc"
@@ -66,7 +62,6 @@ SO_CAU_MOI_LO = int(os.environ.get("SO_CAU_MOI_LO", "40"))
 SO_LO_TOI_DA = int(os.environ.get("SO_LO_TOI_DA", "10"))          # mỗi phần tối đa 10 lô (≈400 câu)
 GIOI_HAN_TAI_VE = 300 * 1024 * 1024                                # file quá lớn mới bỏ qua hẳn
 CHO_PHEP_DOC_NEN = os.environ.get("CHO_PHEP_DOC_NEN", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [20/11/2026] công tắc đọc .zip/.rar
-GHI_DAU_CT2018 = os.environ.get("GHI_DAU_CT2018", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [24/12/2026] ghi dấu "[CT2018 dd/mm]" để Rà soát CT 2018 (Apps Script) không kiểm lại câu đã kiểm
 TZ = dt.timezone(dt.timedelta(hours=7))
 
 COT_XL = ["File ID", "Tên file", "Link", "Chủ đề tải", "Trạng thái", "Số câu", "Số lần thử",
@@ -517,6 +512,96 @@ def _go_rao_json(chu):
     return m.group(1) if m else chu
 
 
+# ---------------- [23/12/2026] DỰ PHÒNG OPENAI ----------------
+# Gemini báo HetHanMuc → thử OpenAI TRƯỚC, không được mới tới OpenRouter. Cùng điều kiện với OpenRouter (chỉ chữ, không công cụ,
+# không phải tệp CHẤM/DUYỆT). OpenAI TÍNH TIỀN theo lượt dùng → có trần TOI_DA_LUOT_OPENAI mỗi lượt chạy.
+# Khoá: OPENAI_API_KEY, OPENAI_API_KEY_<bất kì> (GitHub Secrets, khai báo trong .yml). Model: OPENAI_MODELS (cách nhau dấu phẩy).
+# Tắt: OPENAI_DU_PHONG = 0.
+OPENAI_MODELS_MAC_DINH = "gpt-5.6-luna"
+TRANG_THAI_OPENAI = {"da_goi": 0, "hong": set()}
+
+
+def ds_khoa_openai():
+    ds, thay = [], set()
+    for ten in sorted(os.environ):
+        if re.fullmatch(r"OPENAI_API_KEY(?:_\w+)?", ten):
+            k = os.environ.get(ten, "").strip()
+            if k.startswith("sk-") and not k.startswith("sk-or-") and k not in thay:
+                thay.add(k); ds.append((ten, k))
+    return ds
+
+
+def _goi_openai_du_phong(payload):
+    """Trả (data kiểu Gemini, 'openai:<model>') hoặc None nếu không dùng được. Không bao giờ ném lỗi, không in giá trị khoá."""
+    if os.environ.get("OPENAI_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter():
+        return None
+    khoa = ds_khoa_openai()
+    if not khoa:
+        print("ℹ️ Chưa có khoá OpenAI (secret OPENAI_API_KEY trống hoặc chưa khai báo trong .yml).", flush=True)
+        return None
+    msgs = _payload_sang_openrouter(payload)
+    if not msgs:
+        return None
+    gc = payload.get("generationConfig") or {}
+    cho_json = gc.get("responseMimeType") == "application/json"
+    if cho_json and gc.get("responseSchema"):
+        msgs = _them_schema_vao_tin_nhan(msgs, gc["responseSchema"])
+    tran = int(os.environ.get("TOI_DA_LUOT_OPENAI", "").strip() or 40)
+    cac_model = [m for m in re.split(r"[,;\s]+", os.environ.get("OPENAI_MODELS", "").strip() or OPENAI_MODELS_MAC_DINH) if m]
+    for ten, k in khoa:
+        if ten in TRANG_THAI_OPENAI["hong"]:
+            continue
+        for model in cac_model:
+            with _KHOA:
+                if TRANG_THAI_OPENAI["da_goi"] >= tran:
+                    print("⚠️ OpenAI: đã đủ %d lượt cho một lượt chạy (TOI_DA_LUOT_OPENAI)." % tran, flush=True)
+                    return None
+                TRANG_THAI_OPENAI["da_goi"] += 1
+            body = {"model": model, "messages": msgs, "max_completion_tokens": max(int(gc.get("maxOutputTokens") or 0), 16000)}
+            if cho_json:
+                body["response_format"] = {"type": "json_object"}
+            try:
+                r = requests.post("https://api.openai.com/v1/chat/completions",
+                                  headers={"Authorization": "Bearer " + k, "Content-Type": "application/json"},
+                                  data=json.dumps(body), timeout=600)
+            except requests.RequestException as e:
+                print("⚠️ OpenAI %s lỗi mạng: %s" % (ten, type(e).__name__), flush=True)
+                break
+            if Q:                                  # [25/12/2026] đếm lượt OpenAI để bản đồ khoá của Meta hiện được
+                try:
+                    Q.ghi_luot("xưởng openai-%s [%s]" % (model, ten), r.status_code)
+                except Exception:
+                    pass
+            if r.status_code != 200:
+                try:
+                    loi = r.json().get("error") or {}
+                except ValueError:
+                    loi = {}
+                # thông báo 401 của OpenAI có kèm một phần khoá → chỉ in mã lỗi
+                print("⚠️ OpenAI %s / %s: HTTP %d %s" % (ten, model, r.status_code, str(loi.get("code") or loi.get("type") or "")[:60]), flush=True)
+                if r.status_code in (401, 403) or loi.get("code") == "insufficient_quota":
+                    if r.status_code != 403:                    # 403 có thể chỉ là model này không được phép
+                        with _KHOA:
+                            TRANG_THAI_OPENAI["hong"].add(ten)
+                        break
+                if r.status_code == 429:
+                    break
+                continue
+            try:
+                j = r.json()
+                ch0 = (j.get("choices") or [{}])[0]
+                chu = (ch0.get("message") or {}).get("content") or ""
+                ket = "MAX_TOKENS" if ch0.get("finish_reason") == "length" else "STOP"
+            except ValueError:
+                chu, ket = "", "STOP"
+            if chu.strip():
+                if cho_json:
+                    chu = _go_rao_json(chu)
+                print("🛟 Gemini hết lượt → dùng OpenAI (%s, %s)." % (ten, model), flush=True)
+                return {"candidates": [{"content": {"parts": [{"text": chu}]}, "finishReason": ket}]}, "openai:" + model
+    return None
+
+
 def _goi_openrouter_du_phong(payload):
     """Trả (data kiểu Gemini, tên model) hoặc None nếu không dùng được (không có khoá, có tệp đính kèm, mọi khoá lỗi)."""
     if os.environ.get("OPENROUTER_DU_PHONG", "1").strip() == "0" or _bi_loai_tru_openrouter():
@@ -570,9 +655,8 @@ def goi_gemini(payload, ds_model):
         try:
             return _goi_gemini_theo_khoa(payload, ds_model)
         except HetHanMuc:
-            kq = _goi_openrouter_du_phong(payload)
+            kq = _goi_openai_du_phong(payload) or _goi_openrouter_du_phong(payload)      # [23/12/2026] thêm OpenAI
             if kq:
-                if SK: SK.ghi("model_switched", "warning", "Gemini hết hạn mức → chuyển sang OpenRouter dự phòng", mot_lan="openrouter")   # [25/12] không chuyển âm thầm
                 return kq
             raise
 
@@ -948,8 +1032,6 @@ def tao_dong_cau_hoi(c, i, d, viec, yccd, luc):
     tk = "" if ngoai else tu_khoa_ct_cu(c.get("noi_dung"), " ".join(pa))
     if tk:
         kiem_tra.append("Có từ khoá nội dung chương trình cũ (\"%s\") – cần xác nhận" % tk)
-    if GHI_DAU_CT2018 and c.get("ngoai_ct2018") in (True, False):     # [24/12/2026] cùng định dạng ChucNang.gs (CT_DAU) và SangLoc.gs
-        kiem_tra.append("[CT2018 %s] %s" % (str(luc)[:5], ("✗ ngoài chương trình" + (": " + c["ly_do_ngoai_ct"] if c.get("ly_do_ngoai_ct") else "")) if ngoai else "✓ thuộc chương trình"))
     if c.get("dang") == "TN" and len(pa) < 2:
         kiem_tra.append("Thiếu phương án")
     ma_bai = "-".join(hop_le[0].split("-")[:2]) if hop_le else ""
@@ -1134,7 +1216,6 @@ def main():
         return
     so_file = so_cau = 0
     da_lam, het_han_muc = set(), False
-    if SK: SK.bat_dau(kho, "docDe", "Bắt đầu lượt đọc đề (xưởng)")
     try:
         while con_thoi_gian(giay_du_tru=300):
             viec = lay_file_cho(tab_xl, da_lam)
@@ -1143,7 +1224,6 @@ def main():
             da_lam.add(viec["id"])
             so_cau += xu_ly_mot_file(kho, drive, tab_xl, tab_nh, viec, yccd, ds_model)
             so_file += 1
-            if SK: SK.ghi("progress_updated", "running", "Đã đọc %d file, %d câu mới" % (so_file, so_cau), {"so_file": so_file, "so_cau": so_cau}); SK.day()
     except HetHanMuc as e:
         het_han_muc = True
         print("⏸️ Hết hạn mức Gemini, lượt sau làm tiếp:", e)
@@ -1156,7 +1236,6 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     ghi_nhip(kho, True, tom_tat)
-    if SK: SK.ket_thuc(True, tom_tat, {"so_file": so_file, "so_cau": so_cau}, het_han_muc)
 
 
 if __name__ == "__main__":
@@ -1165,7 +1244,6 @@ if __name__ == "__main__":
     except Exception as loi:
         if Q:
             Q.ghi_sheet()
-        if SK: SK.loi_cuoi(loi)
         try:
             gc, _, _ = ket_noi()
             ghi_nhip(gc.open_by_key(ID_KHO_CHUNG), False, "Lỗi: " + str(loi))
