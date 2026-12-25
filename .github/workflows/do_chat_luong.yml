@@ -6,17 +6,17 @@ on:
       n:
         description: "Số câu AI duyệt lấy mẫu để đo"
         required: false
-        default: "150"
+        default: "20"
       model:
         description: "Model làm người kiểm (để TRỐNG = tự chọn). OpenRouter: nhiều model cách nhau dấu phẩy"
         required: false
         default: ""
       nguon:
-        description: "groq, hoặc openrouter để so các model qua OpenRouter (tốn tiền trong trần)"
+        description: "openrouter = so các model miễn phí qua OpenRouter; groq = như cũ"
         required: false
         type: choice
-        options: [groq, openrouter]
-        default: groq
+        options: [openrouter, groq]
+        default: openrouter
 concurrency:
   group: ngan_hang
   cancel-in-progress: false
