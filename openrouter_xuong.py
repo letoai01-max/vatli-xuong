@@ -456,6 +456,23 @@ def loi_schema(du_lieu, schema, noi="$"):
 
 
 # ---------------- GỌI MODEL ----------------
+def _gui(k, body, han):
+    """POST có hạn TỔNG. timeout của requests chỉ tính khoảng lặng giữa hai lần nhận dữ liệu; máy chủ giữ kết nối bằng khoảng trắng thì có thể treo rất lâu."""
+    t0 = time.time()
+    r = requests.post(GOC + "/chat/completions", headers={"Authorization": "Bearer " + k, "Content-Type": "application/json", "X-Title": "Xuong Vat li"},
+                      data=json.dumps(body), timeout=(20, han), stream=True)
+    if hasattr(r, "iter_content"):
+        phan = []
+        for c in r.iter_content(4096):
+            phan.append(c)
+            if time.time() - t0 > han:
+                r.close()
+                raise requests.ReadTimeout("quá %d giây" % han)
+        r._content = b"".join(phan)
+        r.encoding = "utf-8"
+    return r
+
+
 def _kq(trang_thai, loi="", **k):
     r = {"ok": trang_thai == "OK", "noi_dung": "", "json": None, "provider": "openrouter", "model": "", "yeu_cau": "", "usage": {"vao": 0, "ra": 0},
          "chi_phi": 0.0, "giay": 0.0, "ket_thuc": "", "trang_thai": trang_thai, "loi": loi, "vet": ""}
@@ -571,8 +588,8 @@ def _goi_mot_model(tac_vu, model, tt, khoa, messages, attachments, can_json, sch
                 _giu_nhip(ten)
             t0, that, ma, j, treo, r = time.time(), 0.0, 0, {}, "", None
             try:
-                r = requests.post(GOC + "/chat/completions", headers={"Authorization": "Bearer " + k, "Content-Type": "application/json",
-                                  "X-Title": "Xuong Vat li"}, data=json.dumps(body), timeout=timeout)
+                print("🧭 OpenRouter [%s]: đang hỏi %s (%s), chờ tối đa %d giây…" % (tac_vu, model, ten, timeout), flush=True)
+                r = _gui(k, body, timeout)
                 ma = r.status_code
                 try:
                     j = r.json()
@@ -624,6 +641,7 @@ def _goi_mot_model(tac_vu, model, tt, khoa, messages, attachments, can_json, sch
                 with _LUONG:
                     _TT["loi_lien_tiep"][model] = 0
                 if not sai:
+                    print("   ✔ %s trả lời sau %.0f giây (%d token)." % (model, giay, tk[1]), flush=True)
                     _ghi(tac_vu, model_that, ten, "OK", "", tk, giay, that, vet)
                     return _kq("OK", noi_dung=chu, json=du_lieu, model=model_that, yeu_cau=model, usage={"vao": tk[0], "ra": tk[1]}, chi_phi=that, giay=giay,
                                ket_thuc=ket, vet=vet)
@@ -635,6 +653,11 @@ def _goi_mot_model(tac_vu, model, tt, khoa, messages, attachments, can_json, sch
                                                {"role": "user", "content": "Kết quả trên chưa dùng được: %s. Trả lại TOÀN BỘ kết quả, chỉ một JSON hợp lệ." % sai}]
                     continue
                 return cuoi
+            if treo == "ReadTimeout" and chu_dong:                                 # model miễn phí quá chậm: thử lại chỉ tốn phút GitHub
+                with _LUONG:
+                    _TT["model_hong"][model] = "quá chậm trong lượt chạy này"
+                _ghi(tac_vu, model, ten, "LOI_MANG", "không trả lời trong %d giây" % timeout, tk, giay, that, vet)
+                return _kq("LOI_MANG", "quá chậm", model=model, vet=vet)
             loi = treo or str(loi_j.get("message") or "HTTP %d" % ma)[:200]
             cuoi = _kq("LOI_%s" % (ma or "MANG"), loi, model=model, vet=vet)
             _ghi(tac_vu, model, ten, cuoi["trang_thai"], loi, tk, giay, that, vet)

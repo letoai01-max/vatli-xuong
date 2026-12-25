@@ -121,6 +121,11 @@ def do_openrouter(a, mau, bo, D):
             "| Model | Câu trả lời được | Khớp đáp án kho | Chi phí (USD) | USD / câu khớp | Giây |", "|---|---|---|---|---|---|"]
     chi_tiet = []
     import time
+    print("NGUỒN: OpenRouter · chế độ %s · %d khoá · %d câu mẫu · model: %s" % (
+        "miễn phí" if OR.mien_phi() else "có trả phí", len(OR.ds_khoa()), len(bo), ", ".join(ds) or "(không có model nào)"), flush=True)
+    if not OR.ds_khoa(): sys.exit("Không thấy khoá OpenRouter nào: kiểm tra tên secret OPENROUTER… trong do_chat_luong.yml.")
+    if not OR.san_sang(): sys.exit("OpenRouter đang tắt: kiểm tra openrouter_cau_hinh.json (chu_dong.do_chat_luong) và biến OPENROUTER_CHU_DONG.")
+    if not ds: sys.exit("Hiện không tìm được model miễn phí nào phù hợp.")
     for m in ds:
         os.environ["OPENROUTER_MODEL_GIAI_DOC_LAP"] = m
         t0, truoc = time.time(), OR._TT["da_tieu"]
@@ -158,6 +163,7 @@ def main():
     print("Mẫu %d câu ..." % len(mau), flush=True)
     bo = [{"ma": x["ma"], "dang": x["dang"], "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]} for x in mau]
     if a.nguon == "openrouter": return do_openrouter(a, mau, bo, D)
+    print("NGUỒN: Groq (muốn thử OpenRouter thì chọn nguon = openrouter khi bấm Run workflow)", flush=True)
     song = [m for m in model_dang_chay() if "allam" not in m]         # allam-2-7b: yếu và giới hạn 4096 token → bỏ
     print("Model Groq dùng được:", ", ".join(song) or "(không lấy được)", flush=True)
     uu_tien = {"openai/gpt-oss-120b": 0, "openai/gpt-oss-20b": 1}

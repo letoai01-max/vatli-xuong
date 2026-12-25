@@ -186,6 +186,17 @@ mp(); kich[:] = [ok(json.dumps({"ket_qua": []}))] * 3; goi_im(OR.giai_lo, [{"ma"
 mp(bang={"data": BANG["data"] + [F(GEMMA)]}); r = cm("giai_doc_lap", TN); kt("chỉ còn model cùng họ Gemini: không nhận làm ý kiến độc lập", r["trang_thai"] == "KHONG_CO_MODEL" and not goi)
 mp(bang={}); kt("không tải được bảng model: dùng danh sách dự phòng", OR.ds_model("giai_doc_lap") == [ULTRA])
 mp(khoa=K3); kich[:] = [loi(404, "No endpoints found matching your data policy")]; r = cm("giai_doc_lap", TN); kt("tài khoản chặn model miễn phí: chỉ cách mở, thử tài khoản khác", r["ok"] and goi[1][0] == "sk-or-B" and "settings/privacy" in buf.getvalue())
+class Cham:                                                            # máy chủ nhỏ giọt khoảng trắng mãi không xong
+    status_code, headers = 200, {}
+    def iter_content(s, n):
+        while True: dong_ho[0] += 50; yield b" "
+    def close(s): pass
+class Nhanh(Cham):
+    def iter_content(s, n): yield '{"choices":[{"message":{"content":"{\\"a\\":'.encode(); yield '\\"đúng\\"}"}}]}'.encode()
+    def json(s): return json.loads(s._content)
+dong_ho = [1000.0]; that_time = OR.time.time
+mp(); OR.time.time = lambda: dong_ho[0]; kich[:] = [lambda b: Cham(), lambda b: Nhanh()]; r = cm("giai_doc_lap", TN, json_mode=True); OR.time.time = that_time
+kt("model nhỏ giọt: cắt đúng hạn tổng, sang model kế, không thử lại", r["ok"] and r["json"] == {"a": "đúng"} and [g[1]["model"] for g in goi] == [GLM, ULTRA] and dong_ho[0] < 1400, (r, dong_ho))
 VL = "nvidia/nemotron-3.5-super-vl:free"
 MP2 = {"data": MP["data"] + [F(VL, 1000000, anh=True)]}
 mp(bang=MP2); kt("sở trường: suy luận / văn bản dài / đọc ảnh", OR.ds_model("giai_doc_lap")[:2] == [GLM, ULTRA] and OR.ds_model("phan_bien_chuyen_de")[0] == GLM and OR.ds_model("doc_anh") == [VL, GEMMA], OR.ds_model("doc_anh"))

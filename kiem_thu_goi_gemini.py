@@ -146,7 +146,7 @@ def chay_or(ten, payload, tep="tao_de", loai_tru=None, tra_loi=None):
     if loai_tru is not None: os.environ["OPENROUTER_LOAI_TRU"] = loai_tru
     X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False, "model_het": set()})   # [19/12] mỗi kịch bản là một lượt chạy mới
     gui = []
-    def post(url, headers=None, data=None, timeout=0):
+    def post(url, headers=None, data=None, timeout=0, **k):
         if "openrouter.ai" in url:
             gui.append(json.loads(data))
             return R(200, {"model": "x/free", "choices": [{"message": {"content": tra_loi}, "finish_reason": "stop"}]})
