@@ -77,6 +77,12 @@ def nap_cau_hinh_dong():
         except gspread.WorksheetNotFound:
             print("ℹ️ [Trung tâm]: Chưa có tab CauHinhDong ở Kho chung, dùng cấu hình tĩnh.", flush=True)
             return
+        try:                                                 # [25/12/2026] điểm giải Vật lí của từng model OpenRouter → chọn model theo năng lực thật
+            diem = {r[0].strip(): [r[1].replace(",", "."), r[2].replace(",", ".")] for r in ws.spreadsheet.worksheet("NangLuc_Model").get_all_values()[1:] if len(r) >= 3 and r[0].strip() and r[2].strip()}
+            if diem:
+                os.environ["CFG_OPENROUTER_DIEM"] = json.dumps(diem, ensure_ascii=False)
+        except Exception:
+            pass                                             # chưa có tab: dùng thứ tự trong openrouter_cau_hinh.json
         du_lieu = {}
         for dong in ws.get_all_values()[1:]:
             if len(dong) >= 2 and dong[0].strip():
@@ -167,6 +173,19 @@ def _dat_dong_ho_cung(giay):
         return False
 
 
+def _ghi_not_openrouter():
+    """[25/12/2026] Việc nào không tự gọi quota_xuong.ghi_sheet thì ghi nốt nhật kí định tuyến OpenRouter ở đây. Lỗi thì bỏ qua."""
+    try:
+        OR = sys.modules.get("openrouter_xuong")
+        if not (OR and CRED_OK and OR.con_nhat_ky()):
+            return
+        import doc_de as X
+        gc, _, _ = X.ket_noi()
+        OR.ghi_nhat_ky(gc.open_by_key(X.ID_KHO_CHUNG))
+    except Exception as e:
+        print(f"⚠️ [Trung tâm]: Không ghi được nhật kí OpenRouter ({type(e).__name__}).", flush=True)
+
+
 def chay_viec(ten_tep, muc_tieu):
     QP = _nap_dieu_phoi() if ten_tep != "quota_phut.py" else None      # quota_phut.py tự ghi số liệu, không bị giới hạn
     q = None
@@ -212,6 +231,7 @@ def chay_viec(ten_tep, muc_tieu):
         finally:
             if co_dong_ho:
                 signal.setitimer(signal.ITIMER_REAL, 0)
+            _ghi_not_openrouter()
     finally:
         if QP:
             try:

@@ -340,8 +340,8 @@ def giai_lo(lo, ds_model, drive):
     con = [de for de in lo if de["ma"] not in ra]
     # 2. Câu không hình, không có đáp án gốc: giải bằng code (Gemini) và Groq theo lô
     can_hai = [de for de in con if not de["goc"] and not de["anh"] and not de["k"][0].get("boQua")]
-    may, groq, model_may, model_groq, tu_or = {}, {}, "", "", {}
-    hang = lambda ma: "OpenRouter" if ma in tu_or else "Groq"
+    may, groq, model_may, model_groq, tu_or, groq_lech = {}, {}, "", "", {}, {}
+    hang = lambda ma: ("OpenRouter, Groq ra khác (%s)," % groq_lech[ma] if ma in groq_lech else "OpenRouter") if ma in tu_or else "Groq"
     if can_hai:
         ds = [{"ma": de["ma"], "dang": {"tn": "Nhiều lựa chọn", "ds": "Đúng/sai", "ngan": "Trả lời ngắn", "tuluan": "Tự luận"}[de["dang"]],
                "noi_dung": de["noi_dung"], "phuong_an": de["phuong_an"]} for de in can_hai]
@@ -362,6 +362,17 @@ def giai_lo(lo, ds_model, drive):
                      for x, d in zip(ds, can_hai) if x["ma"] not in groq]
             them, m2 = OR.giai_lo(thieu, models_dung=tu_or) if thieu else ({}, "")
             groq, model_groq = dict(groq, **them), model_groq or m2
+            # [25/12] máy giải bằng code và Groq lệch nhau: OpenRouter (khác họ) giải độc lập làm trọng tài. Chỉ nhận khi cùng ý với máy giải bằng code.
+            loai = {d["ma"]: d["dang"] for d in can_hai}
+            ss = lambda ma, v: chuan_so_sanh(loai[ma], v)
+            lech = [x for x in ds if x["ma"] not in tu_or and ss(x["ma"], may.get(x["ma"])) and ss(x["ma"], groq.get(x["ma"]))
+                    and not khop(loai[x["ma"]], ss(x["ma"], may.get(x["ma"])), ss(x["ma"], groq.get(x["ma"])))]
+            nguon = {}
+            y3, _ = OR.giai_lo([{"ma": x["ma"], "dang": LOAI[loai[x["ma"]]], "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]} for x in lech],
+                               tranh_ho={OR.ho(model_groq)}, models_dung=nguon) if lech else ({}, "")
+            for ma, v in y3.items():
+                if khop(loai[ma], ss(ma, v), ss(ma, may.get(ma))):
+                    groq_lech[ma], groq[ma], tu_or[ma] = groq[ma], v, nguon.get(ma)
     # 3. Quyết định từng câu
     for de in con:
         dang, k1 = de["dang"], de["k"][0]

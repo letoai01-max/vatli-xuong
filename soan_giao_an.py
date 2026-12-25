@@ -590,9 +590,11 @@ def _kiem_tra_cheo_groq_goc(noi_dung_giao_an):
 
 def kiem_tra_cheo_groq(noi_dung_giao_an):
     """[25/12/2026] Groq rà soát như cũ; Groq không cho được bản dùng được thì nhờ OpenRouter, với đúng các điều kiện nhận như trên."""
-    moi, da = _kiem_tra_cheo_groq_goc(noi_dung_giao_an)
-    if da:
-        return moi, da
+    dai = len(noi_dung_giao_an) > 12000                      # Groq miễn phí chỉ cho 8.000 token/phút: bài dài là sở trường của model ngữ cảnh 1 triệu token
+    if not dai:
+        moi, da = _kiem_tra_cheo_groq_goc(noi_dung_giao_an)
+        if da:
+            return moi, da
     try:
         import openrouter_xuong as OR
         if G is not None and not G.cong_tac_bat():           # thầy đã tắt vòng kiểm tra chéo
@@ -613,7 +615,7 @@ def kiem_tra_cheo_groq(noi_dung_giao_an):
             return t, True
     except Exception as e:
         print(f"⚠️ Vòng rà soát OpenRouter lỗi, bỏ qua: {type(e).__name__}")
-    return noi_dung_giao_an, False
+    return _kiem_tra_cheo_groq_goc(noi_dung_giao_an) if dai else (noi_dung_giao_an, False)
 
 
 # ---------------- CHUẨN DẤU $ (lỗi "$m = $ ........") ----------------

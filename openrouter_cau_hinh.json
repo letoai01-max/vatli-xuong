@@ -2,11 +2,16 @@
   "_huong_dan": "Cấu hình OpenRouter cho xưởng [25/12/2026]. che_do: mien_phi = chỉ dùng model 0 đồng (mặc định, không bao giờ tốn tiền); co_tra_phi = dùng mục tra_phi trong trần tiền. Ghi đè bằng tab CauHinhDong hoặc biến môi trường, xem đầu tệp openrouter_xuong.py.",
   "che_do": "mien_phi",
   "mien_phi": {
-    "_ghi_chu": "Danh sách model miễn phí được đọc trực tiếp từ OpenRouter mỗi lượt chạy. uu_tien: đầu tên model, tốt đứng trước; chỉ các model này được giải độc lập và phản biện. bo: không bao giờ dùng. Danh sách dự phòng chỉ dùng khi không tải được bảng model.",
-    "uu_tien": ["meta/muse", "deepseek/", "z-ai/glm", "openai/gpt", "qwen/qwen3", "nvidia/nemotron-3-ultra", "nvidia/nemotron-3.5", "nvidia/nemotron-3-super"],
+    "_ghi_chu": "Danh sách model miễn phí được đọc trực tiếp từ OpenRouter mỗi lượt chạy. uu_tien: đầu tên model theo SỞ TRƯỜNG, tốt đứng trước (giai = suy luận, giải bài; dai = đọc và viết văn bản dài; anh = đọc ảnh). Chỉ các model này được làm việc hằng ngày. Khi đã có đủ điểm trong tab NangLuc_Model thì thứ tự 'giai' xếp theo điểm thật. bo: không bao giờ dùng.",
+    "uu_tien": {
+      "giai": ["z-ai/glm", "meta/muse", "deepseek/", "nvidia/nemotron-3-ultra", "openai/gpt", "qwen/qwen3", "nvidia/nemotron-3.5-super", "nvidia/nemotron-3-super"],
+      "dai": ["z-ai/glm", "meta/muse", "nvidia/nemotron-3-ultra", "deepseek/", "nvidia/nemotron-3.5"],
+      "anh": ["nvidia/nemotron-3.5-super-vl", "z-ai/glm", "google/gemma-4-31b", "google/gemma-4"]
+    },
+    "cham_nang_luc": ["duyet_cau"],
     "bo": ["lfm", "toolcall", "code", "coder", "laguna", "guard", "safety", "nano", "embed"],
     "khong_tai_duoc_bang": ["nvidia/nemotron-3-ultra-550b-a55b:free"],
-    "luot_chu_dong_toi_da": { "mac_dinh": 20, "duyet_cau": 15, "tu_giai": 15, "do_chat_luong": 60 },
+    "luot_chu_dong_toi_da": { "mac_dinh": 20, "duyet_cau": 15, "tu_giai": 15, "gan_mo_ta_anh": 15, "do_chat_luong": 60 },
     "phut_chu_dong_toi_da": { "mac_dinh": 8, "do_chat_luong": 22 }
   },
   "tra_phi": {
@@ -18,7 +23,7 @@
       "phan_bien_chuyen_de": ["openai/gpt-5.6-luna", "deepseek/deepseek-v4.1-flash"]
     }
   },
-  "chu_dong": { "tao_de": true, "kiem_dinh_de": true, "tu_giai": true, "duyet_cau": true, "soan_giao_an": true, "chuyen_de": true, "elearning": true, "do_chat_luong": true },
+  "chu_dong": { "tao_de": true, "kiem_dinh_de": true, "tu_giai": true, "duyet_cau": true, "soan_giao_an": true, "chuyen_de": true, "elearning": true, "gan_mo_ta_anh": true, "do_chat_luong": true },
   "model": {
     "openai/gpt-5.6-luna": { "gia": [0.20, 1.20], "ngu_canh": 1050000, "anh": true },
     "deepseek/deepseek-v4.1-flash": { "gia": [0.13, 0.59], "ngu_canh": 1050000, "anh": false }

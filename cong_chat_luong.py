@@ -111,16 +111,14 @@ def phan_xu_groq(goi_gemini, de_md, tranh_chap, cac_model):
         return {}, ""
 
 
-def phan_xu_openrouter(goi_gemini, de_md, tranh_chap, cac_model, model_groq=""):
-    """[25/12/2026] Ý kiến độc lập thứ hai cho câu tranh chấp: model qua OpenRouter, ưu tiên khác họ với model Groq đã dùng.
-    → ({so: đáp án}, tên model). Tắt / hết ngân sách / lỗi → ({}, '')."""
-    if not tranh_chap or OR is None or not OR.san_sang():
+def giai_openrouter(de_md, dap_an_md, cac_cau, model_groq=""):
+    """[25/12/2026] Lời giải độc lập thứ ba, HẰNG NGÀY cho mọi đề: model mạnh nhất qua OpenRouter (khác họ Gemini và Groq) giải cả đề trong một lượt gọi.
+    → ({so: đáp án}, model). Tắt / hết lượt / lỗi / đề không tách được khỏi đáp án → ({}, '')."""
+    if OR is None or not OR.san_sang() or de_md.strip() == dap_an_md.strip():
         return {}, ""
     try:
-        nd = lay_noi_dung_cau(goi_gemini, de_md, [t["so"] for t in tranh_chap], cac_model)
-        ds = [{"ma": t["so"], "dang": t["loai"], "noi_dung": nd[t["so"]]["noi_dung"], "phuong_an": nd[t["so"]].get("phuong_an") or ""}
-              for t in tranh_chap if t["so"] in nd and str(nd[t["so"]].get("noi_dung") or "").strip()]
-        return OR.giai_lo(ds, tranh_ho={OR.ho(model_groq)} if model_groq else ())
+        ds = [{"so": str(c["so"]).strip(), "loai": loai_dang(c.get("dang"))} for c in cac_cau]
+        return OR.giai_de(de_md, ds, tranh_ho={OR.ho(model_groq)} if model_groq else ())
     except Exception as e:
         print("  [Cổng chất lượng] Vòng OpenRouter lỗi, bỏ qua: %s" % str(e)[:100], flush=True)
         return {}, ""
@@ -147,7 +145,8 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
         if not m_ or not khop(loai_, m_, da_, SAI_SO):
             tranh_chap.append({"so": so_, "loai": loai_})
     groq_kq, model_groq = phan_xu_groq(goi_gemini, de_md, tranh_chap[:MAX_TRANH_CHAP], cac_model)
-    or_kq, model_or = phan_xu_openrouter(goi_gemini, de_md, tranh_chap[:MAX_TRANH_CHAP], cac_model, model_groq)   # [25/12]
+    or_kq, model_or = giai_openrouter(de_md, dap_an_md, cac_cau, model_groq)   # [25/12]
+    dang_tranh_chap = {t["so"] for t in tranh_chap}
     dong = ["### Báo cáo kiểm định (cổng chất lượng)", "",
             "Mỗi câu được một model khác (%s), không xem đáp án, giải lại bằng code. Câu **đạt** khi đáp án của agent và lời giải "
             "bằng code khớp nhau, đúng một phương án đúng, đơn vị cùng thứ nguyên." % model_giai.replace("gemini-", ""), "",
@@ -200,7 +199,13 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
                 van_de.append("đơn vị không cùng thứ nguyên (%s / %s)" % (c["don_vi"], g["don_vi"]))
         # [Hàng 5] vòng 2: các model khác hãng (không xem đáp án) phân xử khi agent và máy lệch / máy chưa giải
         # [25/12] có thể có hai ý kiến: Groq và OpenRouter. Hai ý kiến trái nhau → không tự kết luận, gắn cờ cho thầy.
-        phieu = [(ten, chuan(loai, kq_[so])) for ten, kq_ in (("Groq", groq_kq), ("OpenRouter", or_kq)) if so in kq_] if da else []
+        phieu = [(ten, chuan(loai, kq_[so])) for ten, kq_ in (("Groq", groq_kq), ("OpenRouter", or_kq)) if so in kq_] if da and so in dang_tranh_chap else []
+        if da and so in or_kq and so not in dang_tranh_chap and m and khop(loai, m, da, SAI_SO):      # agent và máy đã khớp: chấm điểm model, lệch thì nhắc thầy
+            dor = chuan(loai, or_kq[so])
+            OR.ghi_diem(model_or, bool(khop(loai, dor, da, SAI_SO)))
+            if not khop(loai, dor, da, SAI_SO):
+                goi_y = (goi_y + " · " if goi_y else "") + "ℹ️ OpenRouter ra %s, khác – thầy liếc lại" % dor
+                tt["or_khac"] = tt.get("or_khac", 0) + 1
         if phieu:
             cung_agent = [ten for ten, d in phieu if khop(loai, d, da, SAI_SO)]
             cung_may = [ten for ten, d in phieu if m and khop(loai, d, m, SAI_SO)]
@@ -239,6 +244,7 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
                                                                        (", %d gợi ý về phương án nhiễu" % tt["goi_y"] if tt["goi_y"] else ""))]
     if model_groq or model_or:
         ten_v2 = " + ".join(x for x in (model_groq, "OpenRouter: " + model_or if model_or else "") if x)
-        dong.append("Vòng 2 (%s): %d câu được xác nhận, %d câu nên sửa đáp án." % (ten_v2, tt["groq_xac_nhan"], tt["nen_sua"]))
+        dong.append("Vòng 2 (%s): %d câu được xác nhận, %d câu nên sửa đáp án." % (ten_v2, tt["groq_xac_nhan"], tt["nen_sua"]) +
+                    (" OpenRouter giải %d câu, %d câu khác đáp án đã khớp." % (len(or_kq), tt.get("or_khac", 0)) if or_kq else ""))
     if loi_chung: dong.append("Lưu ý chung: " + "; ".join(loi_chung))
     return "\n".join(dong) + "\n", tt, "\n".join(bang_chung)

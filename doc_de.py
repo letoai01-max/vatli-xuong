@@ -538,7 +538,7 @@ def _goi_openrouter_du_phong(payload):
     cho_json = gc.get("responseMimeType") == "application/json"          # [04/12/2026]
     if cho_json and gc.get("responseSchema"):
         msgs = _them_schema_vao_tin_nhan(msgs, gc["responseSchema"])
-    kq = OR.call_model("du_phong", msgs, attachments=anh or None, json_mode=cho_json, response_schema=gc.get("responseSchema") if cho_json else None,
+    kq = OR.call_model("doc_anh" if anh and OR.mien_phi() else "du_phong", msgs, attachments=anh or None, json_mode=cho_json, response_schema=gc.get("responseSchema") if cho_json else None,
                        max_tokens=min(int(gc.get("maxOutputTokens") or 8192), 16000), temperature=gc.get("temperature", 0.2))
     if not kq["ok"]:
         return None

@@ -121,6 +121,7 @@ try:
     import openrouter_xuong as OR   # [25/12/2026] bù lời giải độc lập khi Groq không trả lời được câu khó
 except Exception:
     OR = None
+_PHIEU_OR = {}                       # mã câu → (đáp án, model) của lời giải OpenRouter
 _NGUON_PHIEU = {}                    # mã câu → tên model OpenRouter đã giải câu đó
 try:
     import quota_xuong as Q
@@ -771,22 +772,47 @@ def _tang4_groq_goc(ds):
 
 
 def tang4_groq(ds):
-    """[25/12/2026] Groq như cũ; câu Vận dụng / Vận dụng cao mà Groq không trả lời được thì nhờ OpenRouter (có trần tiền)."""
+    """[25/12/2026] Groq như cũ. Thêm sở trường của OpenRouter: MỌI câu Vận dụng / Vận dụng cao không hình được một model suy luận mạnh giải độc lập.
+    Câu Groq bỏ trống → dùng làm lời giải khác hãng; câu Groq đã giải → thành một phiếu riêng (gq_or)."""
     kq, model = _tang4_groq_goc(ds)
     if OR is None or not OR.san_sang():
         return kq, model
-    thieu = [x for x in ds if x["ma"] not in kq and re.search(r"(?i)vận dụng|^\s*vdc?\b", str(x.get("muc_do") or ""))]
-    if not thieu:
+    kho = [x for x in ds if not x.get("co_hinh") and re.search(r"(?i)vận dụng|^\s*vdc?\b", str(x.get("muc_do") or ""))]
+    kho.sort(key=lambda x: (x["ma"] in kq, not re.search(r"(?i)cao|vdc", str(x.get("muc_do") or ""))))      # câu Groq bỏ trống và câu vận dụng cao trước
+    if not kho:
         return kq, model
+    nguon = {}
     try:
-        them, m2 = OR.giai_lo([{"ma": x["ma"], "dang": loai_dang(x["dang"]), "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]} for x in thieu],
-                              models_dung=_NGUON_PHIEU)
+        them, m2 = OR.giai_lo([{"ma": x["ma"], "dang": loai_dang(x["dang"]), "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]} for x in kho],
+                              tranh_ho={OR.ho(model)} if model else (), models_dung=nguon)
     except Exception as e:
         print("  OpenRouter lỗi (bỏ qua): %s" % str(e)[:100], flush=True)
         return kq, model
+    for ma, d in them.items():
+        _PHIEU_OR[ma] = (d, nguon.get(ma) or m2)
+        if ma not in kq:
+            _NGUON_PHIEU[ma] = nguon.get(ma) or m2
     if them:
-        print("  🧭 OpenRouter (%s) giải thêm %d/%d câu khó Groq chưa trả lời." % (m2, len(them), len(thieu)), flush=True)
-    return dict(kq, **them), model or m2
+        print("  🧭 OpenRouter giải độc lập %d/%d câu khó (%s)." % (len(them), len(kho), ", ".join(sorted(set(nguon.values())))), flush=True)
+    return dict(them, **kq), model or m2
+
+
+def cham_openrouter(ds):
+    """Chấm điểm model OpenRouter trên câu có đáp án xác minh từ NGUỒN KHÁC: hai trong ba nguồn HDC gốc / lập luận / máy giải code khớp nhau."""
+    if OR is None:
+        return
+    for x in ds:
+        if x["ma"] not in _PHIEU_OR:
+            continue
+        d, model = _PHIEU_OR.pop(x["ma"])
+        bc, loai = x.get("bc") or {}, loai_dang(x["dang"])
+        if x["loi_nang"] or x["hoan"] or not bc:
+            continue
+        lss = "TLN" if loai == "TL" else loai
+        for a, b in (("hdc", "may"), ("tu", "may"), ("hdc", "tu")):
+            if bc.get(a) and bc.get(b) and khop(lss, bc[a], bc[b], SAI_SO_MAY_GIAI):
+                OR.ghi_diem(model, bool(khop(lss, chuan(lss, d), bc[a], SAI_SO_MAY_GIAI)))
+                break
 
 
 def dap_an_may(loai, g):
@@ -858,6 +884,9 @@ def quyet_dinh(x, g2, so_lieu, g4, model2, model4, yccd, g5="", model5=""):
         return True
     lss0 = "TLN" if loai == "TL" else loai                                   # [22/11] lưu các phiếu để tầng 6 bỏ phiếu
     x["bc"] = {"hdc": hdc, "tu": chuan(lss0, g2.get("tu_giai")) if g2.get("tu_giai") else "", "may": may, "gq": gq}
+    if x["ma"] in _PHIEU_OR and x["ma"] not in _NGUON_PHIEU:                  # [25/12] phiếu thứ hai khác hãng, khác họ với Groq
+        x["bc"]["gq_or"] = chuan(lss0, _PHIEU_OR[x["ma"]][0])
+        x["ghi_chu"].append("OpenRouter (%s) giải ra %s" % (_PHIEU_OR[x["ma"]][1].split("/")[-1], _PHIEU_OR[x["ma"]][0]))
     if loai == "TL" and (hdc or not MOI):      # [21/11] chế độ mới: tự luận không HDC đi tiếp xuống nhánh "máy tự giải" như các dạng khác
         if not hdc: x["nghi_van"].append("Câu tự luận không có hướng dẫn chấm gốc"); return
         if may and khop("TLN", may, hdc, ss):
@@ -1119,6 +1148,7 @@ def do_chinh_xac(kho, d, c, yccd, cac_model):
             for x in can_ai:
                 quyet_dinh(x, g2.get(x["ma"]), so_lieu.get(x["ma"], []), g4.get(x["ma"]), model2, model4, yccd, g5.get(x["ma"], ""), model5)
             if PHIEU_BA: phieu_ba_file(can_ai, (model5 or "").strip())
+            cham_openrouter(can_ai)
             cuu_them_file(can_ai, None, yccd, cac_model)
     except Exception as e:
         print("  Đo độ chính xác lỗi (bỏ qua, không ghi):", str(e)[:150], flush=True)
@@ -1273,6 +1303,7 @@ def main():
                     quyet_dinh(x, g2.get(x["ma"]), so_lieu.get(x["ma"], []), g4.get(x["ma"]), model2, model4, yccd,
                                g5.get(x["ma"], ""), model5)
                 if PHIEU_BA: phieu_ba_file(lo, (model5 or "").strip())   # [22/11] bước 2: thêm phiếu Groq khác họ cho câu không hình
+                cham_openrouter(lo)                                    # [25/12] chấm năng lực model OpenRouter
                 if CUU_HINH: cuu_hinh_file(lo, drive, cac_model)       # [22/11] tầng 6: câu có hình mà máy chưa thống nhất
                 cuu_them_file(lo, tep, yccd, cac_model)                # [24/11] các bậc cứu thêm (mặc định tắt)
                 so_da_duyet += len(lo)

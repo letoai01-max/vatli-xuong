@@ -43,6 +43,10 @@ except Exception:
 GOC = "https://openrouter.ai/api/v1"
 TEP_CAU_HINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "openrouter_cau_hinh.json")
 TAB_NHAT_KY = "DinhTuyen_AI"
+TAB_NANG_LUC = "NangLuc_Model"
+COT_NANG_LUC = ["Model", "Số câu đúng", "Số câu đã đối chiếu", "Tỉ lệ đúng", "Cập nhật"]
+DU_CAU = 15                # đủ chừng này câu đối chiếu thì xếp hạng theo điểm thật
+DIEM_SAN = 0.6             # đã đủ câu mà đúng dưới mức này thì thôi không cho giải độc lập
 COT_NHAT_KY = ["Lúc", "Mã lượt chạy", "Việc", "Tác vụ", "Nhà cung cấp", "Model", "Khoá (tên)", "Trạng thái", "Lí do",
                "Token vào", "Token ra", "Giây", "Chi phí (USD)", "Mã vết"]
 SO_LAN_THU = 2              # số lần thử tối đa cho một (model, khoá) khi lỗi tạm
@@ -60,7 +64,7 @@ def dat_lai():
     with _LUONG:
         _TT.clear()
         _TT.update({"khoa_hong": set(), "khoa_het_tien": set(), "model_hong": {}, "loi_lien_tiep": {}, "da_tieu": 0.0, "giu_cho": 0.0,
-                    "ngay_goc": None, "con_lai": {}, "bang_model": None, "da_bao": set(), "khoa_het_ngay": set(), "lan_cuoi": {}, "luot_cd": 0, "giay_cd": 0.0})
+                    "ngay_goc": None, "con_lai": {}, "bang_model": None, "da_bao": set(), "khoa_het_ngay": set(), "lan_cuoi": {}, "luot_cd": 0, "giay_cd": 0.0, "diem": {}, "xoay": 0})
         _NHAT_KY.clear()
 
 
@@ -122,6 +126,27 @@ def viec_dang_chay():
     return ""
 
 
+SO_TRUONG = {"giai_doc_lap": "giai", "du_phong": "giai", "ra_soat_giao_an": "dai", "phan_bien_chuyen_de": "dai", "doc_anh": "anh"}
+
+
+def diem_da_co():
+    """{model: [đúng, tổng]} từ tab NangLuc_Model (trung_tam.py nạp vào biến CFG_OPENROUTER_DIEM đầu lượt chạy)."""
+    try:
+        d = json.loads(_bien("OPENROUTER_DIEM", "{}"))
+        return {str(m): [float(v[0]), float(v[1])] for m, v in d.items() if float(v[1]) > 0}
+    except Exception:
+        return {}
+
+
+def ghi_diem(model, dung):
+    """Một câu đã có đáp án xác minh từ nguồn khác: model này giải đúng hay sai."""
+    if model:
+        with _LUONG:
+            d = _TT["diem"].setdefault(model, [0, 0])
+            d[0] += 1 if dung else 0
+            d[1] += 1
+
+
 def la_mien_phi(model):
     return model == "openrouter/free" or model.endswith(":free")
 
@@ -130,14 +155,21 @@ def ds_mien_phi(tac_vu):
     """Model miễn phí ĐANG CÓ trên OpenRouter, xếp theo ưu tiên trong cấu hình.
     Giải độc lập / phản biện / rà soát: chỉ model trong danh sách ưu tiên, bỏ họ Google (cùng họ với Gemini đã soạn bài), không dùng bộ chọn ngẫu nhiên."""
     c = cau_hinh().get("mien_phi") or {}
-    uu, bo = [x.lower() for x in c.get("uu_tien") or []], [x.lower() for x in c.get("bo") or []]
+    loai = SO_TRUONG.get(tac_vu, "giai")
+    uu, bo = [x.lower() for x in (c.get("uu_tien") or {}).get(loai) or []], [x.lower() for x in c.get("bo") or []]
     bang = bang_model()
     ds = [m for m, t in bang.items() if m.endswith(":free") and max(t["gia"]) == 0 and not m.startswith("~")] if bang else list(c.get("khong_tai_duoc_bang") or [])
     ds = [m for m in ds if not any(b in m.lower() for b in bo)]
     hang = lambda m: next((i for i, u in enumerate(uu) if m.lower().startswith(u)), 99)
     ds.sort(key=lambda m: (hang(m), -(bang.get(m) or {}).get("ngu_canh", 0), m))
+    if loai == "anh":
+        return [m for m in ds if hang(m) < 99 and (not bang or bang[m]["anh"])][:3]
     if tac_vu == "du_phong":
         return ds[:4] + ["openrouter/free"]
+    if loai == "giai":                                       # có điểm thật thì xếp theo điểm; chưa có thì coi như 0,75 và giữ thứ tự cấu hình
+        diem = diem_da_co()
+        du = {m: diem[m][0] / diem[m][1] for m in ds if m in diem and diem[m][1] >= DU_CAU}
+        ds = sorted((m for m in ds if du.get(m, 1) >= DIEM_SAN), key=lambda m: (-round(du.get(m, 0.75), 2), hang(m)))
     return [m for m in ds if hang(m) < 99 and ho(m) != "google"][:4]
 
 
@@ -330,6 +362,10 @@ def _ghi(tac_vu, model, ten_khoa, trang_thai, li_do="", tk=(0, 0), giay=0.0, tie
             print("ℹ️ OpenRouter [%s] %s: %s%s" % (tac_vu, model, trang_thai, " – " + li_do if li_do else ""), flush=True)
 
 
+def con_nhat_ky():
+    return bool(_NHAT_KY)
+
+
 def ghi_nhat_ky(kho):
     """quota_xuong.ghi_sheet gọi ở cuối lượt: thêm các quyết định vào tab DinhTuyen_AI. Lỗi thì cảnh báo, không ném."""
     with _LUONG:
@@ -348,9 +384,40 @@ def ghi_nhat_ky(kho):
         n = len(ws.col_values(1))
         if n > 3001:
             ws.delete_rows(2, n - 2500)
+        _ghi_nang_luc(kho)
         print("🧭 Đã ghi %d quyết định định tuyến vào tab %s (chi phí lượt này %.4f USD)." % (len(dong), TAB_NHAT_KY, _TT["da_tieu"]), flush=True)
     except Exception as e:
         print("⚠️ Không ghi được tab %s (bỏ qua): %s" % (TAB_NHAT_KY, str(e)[:120]), flush=True)
+
+
+def _ghi_nang_luc(kho):
+    """Cộng điểm của lượt này vào tab NangLuc_Model. Quá 200 câu thì giảm nửa số cũ, để điểm phản ánh thời gian gần đây."""
+    with _LUONG:
+        moi = {m: list(v) for m, v in _TT["diem"].items()}
+        _TT["diem"].clear()
+    if not moi:
+        return
+    import gspread
+    try:
+        ws = kho.worksheet(TAB_NANG_LUC)
+        cu = {r[0]: [_so_o(r[1]), _so_o(r[2])] for r in ws.get_all_values()[1:] if len(r) >= 3 and r[0]}
+    except gspread.WorksheetNotFound:
+        ws, cu = kho.add_worksheet(TAB_NANG_LUC, rows=60, cols=len(COT_NANG_LUC)), {}
+    for m, (d, t) in moi.items():
+        c = cu.get(m, [0, 0])
+        he = 0.5 if c[1] > 200 else 1
+        cu[m] = [round(c[0] * he) + d, round(c[1] * he) + t]
+    luc = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).strftime("%d/%m/%Y %H:%M")
+    dong = [[m, d, t, "%d%%" % round(100 * d / t) if t else "", luc if m in moi else ""] for m, (d, t) in sorted(cu.items(), key=lambda x: -x[1][0] / max(1, x[1][1]))]
+    ws.update(range_name="A1", values=[COT_NANG_LUC] + dong, value_input_option="RAW")
+    print("🎯 Điểm giải Vật lí: " + "; ".join("%s %d/%d" % (m, d, t) for m, (d, t) in moi.items()), flush=True)
+
+
+def _so_o(x):
+    try:
+        return float(str(x).replace(",", "."))
+    except ValueError:
+        return 0.0
 
 
 # ---------------- KIỂM ĐẦU RA ----------------
@@ -390,7 +457,7 @@ def loi_schema(du_lieu, schema, noi="$"):
 
 # ---------------- GỌI MODEL ----------------
 def _kq(trang_thai, loi="", **k):
-    r = {"ok": trang_thai == "OK", "noi_dung": "", "json": None, "provider": "openrouter", "model": "", "usage": {"vao": 0, "ra": 0},
+    r = {"ok": trang_thai == "OK", "noi_dung": "", "json": None, "provider": "openrouter", "model": "", "yeu_cau": "", "usage": {"vao": 0, "ra": 0},
          "chi_phi": 0.0, "giay": 0.0, "ket_thuc": "", "trang_thai": trang_thai, "loi": loi, "vet": ""}
     r.update(k)
     return r
@@ -406,7 +473,7 @@ def _them_anh(messages, attachments):
 
 
 def call_model(task_type, messages, attachments=None, response_schema=None, budget=None, json_mode=False, max_tokens=8192,
-               temperature=0.2, tranh_ho=(), timeout=300, kiem=None):
+               temperature=0.2, tranh_ho=(), timeout=300, kiem=None, xoay=False):
     """Gọi model theo tác vụ. Luôn trả dict (xem _kq), không ném lỗi.
     attachments: [{mime, data(base64)}], chỉ nhận ảnh. budget: trần USD cho RIÊNG một lượt gọi. tranh_ho: họ model đã cho ý kiến, cần model khác họ.
     kiem(chữ) -> '' nếu đạt, ngược lại là lí do không nhận (sang model kế)."""
@@ -422,6 +489,11 @@ def call_model(task_type, messages, attachments=None, response_schema=None, budg
     if not models:
         _ghi(task_type, "-", "", "KHONG_CO_MODEL", "hiện không có model miễn phí đủ tốt cho việc này")
         return _kq("KHONG_CO_MODEL", "Hiện không có model miễn phí đủ tốt cho việc này")
+    if xoay and len(models) > 1:                             # việc nền: luân phiên các model để model nào cũng có điểm
+        with _LUONG:
+            i = _TT["xoay"] % len(models)
+            _TT["xoay"] += 1
+        models = models[i:] + models[:i]
     if tranh_ho:                                             # model khác họ lên trước; hết lựa chọn mới dùng model cùng họ
         models.sort(key=lambda m: ho(m) in set(tranh_ho))
     cuoi = _kq("KHONG_CO_MODEL", "Không model nào phù hợp")
@@ -470,7 +542,7 @@ def _goi_mot_model(tac_vu, model, tt, khoa, messages, attachments, can_json, sch
         max_tokens = min(max_tokens, tt["ra"])
     chu_dong = tac_vu != "du_phong" and mien_phi()
     if chu_dong:
-        timeout = min(timeout, 180)
+        timeout = min(timeout, 420 if SO_TRUONG.get(tac_vu) == "dai" else 240)
     if not tra_tien:
         khoa = _khoa_mien_phi(khoa)
         if not khoa:
@@ -553,7 +625,7 @@ def _goi_mot_model(tac_vu, model, tt, khoa, messages, attachments, can_json, sch
                     _TT["loi_lien_tiep"][model] = 0
                 if not sai:
                     _ghi(tac_vu, model_that, ten, "OK", "", tk, giay, that, vet)
-                    return _kq("OK", noi_dung=chu, json=du_lieu, model=model_that, usage={"vao": tk[0], "ra": tk[1]}, chi_phi=that, giay=giay,
+                    return _kq("OK", noi_dung=chu, json=du_lieu, model=model_that, yeu_cau=model, usage={"vao": tk[0], "ra": tk[1]}, chi_phi=that, giay=giay,
                                ket_thuc=ket, vet=vet)
                 _ghi(tac_vu, model_that, ten, "SAI_DAU_RA", sai, tk, giay, that, vet)
                 cuoi = _kq("SAI_DAU_RA", sai, model=model_that, chi_phi=that, vet=vet)
@@ -624,6 +696,7 @@ def giai_lo(ds, tranh_ho=(), models_dung=None):
     if not ds or not san_sang():
         return kq, ten
     co = LO_CAU_MIEN_PHI if mien_phi() else LO_CAU
+    xoay = viec_dang_chay() in ((cau_hinh().get("mien_phi") or {}).get("cham_nang_luc") or [])
     for i in range(0, len(ds), co):
         lo = ds[i:i + co]
         du_lieu = [{"ma_cau": x["ma"], "dang": x["dang"], "noi_dung": str(x["noi_dung"])[:3000], "phuong_an": str(x.get("phuong_an") or "")[:800]} for x in lo]
@@ -632,7 +705,7 @@ def giai_lo(ds, tranh_ho=(), models_dung=None):
             "nhiều lựa chọn là MỘT chữ A-D; đúng/sai dạng \"a) Đ, b) S, c) Đ, d) S\"; trả lời ngắn và tự luận là MỘT con số "
             "(đáp số cuối, dấu chấm thập phân, không kèm đơn vị). Câu không giải chắc chắn được, hoặc cần hình mà không có hình, thì dap_an để rỗng.\n"
             "CHỈ trả về JSON đúng mẫu: {\"ket_qua\":[{\"ma_cau\":\"...\",\"dap_an\":\"...\"}]}, mỗi câu một phần tử.\nCÁC CÂU:\n"
-            + json.dumps(du_lieu, ensure_ascii=False)}], response_schema=SCHEMA_GIAI, max_tokens=16000, tranh_ho=tranh_ho)
+            + json.dumps(du_lieu, ensure_ascii=False)}], response_schema=SCHEMA_GIAI, max_tokens=16000, tranh_ho=tranh_ho, xoay=xoay)
         if not r["ok"]:
             if r["trang_thai"] in ("VUOT_NGAN_SACH", "THIEU_KHOA", "KHONG_CO_KHOA", "VUOT_SO_LUOT", "HET_LUOT_NGAY", "KHONG_CO_MODEL"):
                 break
@@ -643,9 +716,35 @@ def giai_lo(ds, tranh_ho=(), models_dung=None):
             if m in hop_le and d:
                 kq[m] = d
                 if models_dung is not None:
-                    models_dung[m] = r["model"]
-        ten = r["model"]
+                    models_dung[m] = r["yeu_cau"]
+        ten = r["yeu_cau"]
     return kq, ten
+
+
+def giai_de(de_md, cac_cau, tranh_ho=()):
+    """Giải độc lập TOÀN BỘ đề trong một lượt gọi (tận dụng ngữ cảnh dài, tiết kiệm lượt). de_md: đề KHÔNG kèm đáp án.
+    cac_cau: [{so, loai}]. → ({so: đáp án}, model)."""
+    if not cac_cau or not san_sang():
+        return {}, ""
+    r = call_model("giai_doc_lap", [{"role": "user", "content":
+        "Bạn là học sinh giỏi Vật lí. Tự giải ĐỘC LẬP, cẩn thận, tính toán chính xác các câu sau của ĐỀ bên dưới: " + ", ".join(c["so"] for c in cac_cau) + ".\n"
+        "Ghi đáp án: nhiều lựa chọn là MỘT chữ A-D; đúng/sai dạng \"a) Đ, b) S, c) Đ, d) S\"; trả lời ngắn và tự luận là MỘT con số (đáp số cuối, đúng đơn vị "
+        "đề yêu cầu, dấu chấm thập phân, không kèm đơn vị). Câu không giải chắc chắn được, hoặc cần hình mà không có hình, thì dap_an để rỗng.\n"
+        "CHỈ trả về JSON đúng mẫu: {\"ket_qua\":[{\"ma_cau\":\"I.3\",\"dap_an\":\"...\"}]}, mỗi câu một phần tử.\n\n=== ĐỀ ===\n" + de_md[:120000]}],
+        response_schema=SCHEMA_GIAI, max_tokens=32000, tranh_ho=tranh_ho)
+    if not r["ok"]:
+        return {}, ""
+    hop_le = {c["so"] for c in cac_cau}
+    return {str(g["ma_cau"]).strip(): str(g["dap_an"]).strip() for g in r["json"]["ket_qua"]
+            if str(g["ma_cau"]).strip() in hop_le and str(g["dap_an"] if g["dap_an"] is not None else "").strip()}, r["yeu_cau"]
+
+
+def mo_ta_anh(loi_nhac, b64, mime="image/jpeg"):
+    """Đọc ảnh bằng model thị giác miễn phí. Trả dict JSON hoặc None (nơi gọi dùng Gemini như cũ)."""
+    if not san_sang():
+        return None
+    r = call_model("doc_anh", [{"role": "user", "content": loi_nhac}], attachments=[{"mime": mime, "data": b64}], json_mode=True, max_tokens=4000)
+    return r["json"] if r["ok"] and isinstance(r["json"], dict) else None
 
 
 def phan_bien(chu_de, van_ban):

@@ -117,15 +117,21 @@ bc, tt, bb = kd("B", "B", "B"); kt("   cả hai cùng ý máy: 3/4 nguồn", "(3
 bc, tt, bb = kd("", "A", "A"); kt("   máy chưa giải, hai model xác nhận", tt["dat"] == 1 and tt["chua_giai"] == 0, bc)
 bc, tt, bb = kd("", "A", "C"); kt("   máy chưa giải, hai model trái nhau: không đạt", tt["dat"] == 0 and tt["chua_giai"] == 1, bc)
 bc, tt, bb = kd("B", "B", "C", OPENROUTER_CHU_DONG="0"); kt("   tắt OpenRouter: đúng như bản cũ", "NÊN SỬA: Groq và máy" in bc and "(2/3" in bb and not goi, bc)
-bc, tt, bb = kd("A", "", "C"); kt("   câu đã khớp thì không gọi thêm (không tốn tiền)", tt["dat"] == 1 and not goi)
+bc, tt, bb = kd("A", "", "C"); kt("   câu đã khớp mà OpenRouter ra khác: vẫn đạt, chỉ nhắc thầy, trừ điểm model", tt["dat"] == 1 and "thầy liếc lại" in bc and not bb and OR._TT["diem"] == {LUNA: [0, 1]}, bc)
+bc, tt, bb = kd("A", "", "A"); kt("   một lượt gọi cho cả đề, cộng điểm model", len(goi) == 1 and OR._TT["diem"] == {LUNA: [1, 1]} and tt["dat"] == 1)
+moi(viec="kiem_dinh_de"); kt("   đề lẫn đáp án thì không nhờ giải", C.giai_openrouter("x", "x", [{"so": "I.1", "dang": "TN"}]) == ({}, "") and not goi)
 
 # Duyệt câu: chỉ bù câu khó Groq bỏ trống
 import duyet_cau as D
 D._tang4_groq_goc = lambda ds: ({"c1": "A"}, "openai/gpt-oss-120b")
-moi(viec="duyet_cau"); kich[:] = [ok(dap(c2="B"))]
+moi(viec="duyet_cau"); kich[:] = [ok(dap(c1="C", c2="B"))]
 bo = [{"ma": m, "dang": "TN", "muc_do": md, "noi_dung": "n", "phuong_an": "A. B."} for m, md in (("c1", "Vận dụng"), ("c2", "Vận dụng cao"), ("c3", "Nhận biết"))]
 kq, _ = goi_im(D.tang4_groq, bo)
-kt("duyệt câu: bù đúng câu khó còn thiếu, nhớ nguồn", kq == {"c1": "A", "c2": "B"} and D._NGUON_PHIEU == {"c2": LUNA} and "c3" not in goi[0][1]["messages"][0]["content"], kq)
+kt("duyệt câu: bù đúng câu khó còn thiếu, nhớ nguồn", kq == {"c1": "A", "c2": "B"} and D._NGUON_PHIEU == {"c2": DS} and "c3" not in goi[0][1]["messages"][0]["content"], kq)
+
+kt("   câu Groq đã giải: thành phiếu riêng, không ghi đè", D._PHIEU_OR["c1"] == ("C", DS) and "c1" not in D._NGUON_PHIEU)
+X1 = dict(bo[0], loi_nang=[], hoan=False, bc={"tu": "A", "may": "A"}); X2 = dict(bo[1], loi_nang=[], hoan=False, bc={"tu": "B", "may": "D"})
+D.cham_openrouter([X1, X2]); kt("   chỉ chấm điểm khi hai nguồn khác đã khớp", OR._TT["diem"] == {DS: [0, 1]} and not D._PHIEU_OR, OR._TT["diem"])
 
 # Dự phòng: Gemini hết lượt; việc chấm/duyệt vẫn không được thay model
 import doc_de as X
@@ -180,6 +186,43 @@ mp(); kich[:] = [ok(json.dumps({"ket_qua": []}))] * 3; goi_im(OR.giai_lo, [{"ma"
 mp(bang={"data": BANG["data"] + [F(GEMMA)]}); r = cm("giai_doc_lap", TN); kt("chỉ còn model cùng họ Gemini: không nhận làm ý kiến độc lập", r["trang_thai"] == "KHONG_CO_MODEL" and not goi)
 mp(bang={}); kt("không tải được bảng model: dùng danh sách dự phòng", OR.ds_model("giai_doc_lap") == [ULTRA])
 mp(khoa=K3); kich[:] = [loi(404, "No endpoints found matching your data policy")]; r = cm("giai_doc_lap", TN); kt("tài khoản chặn model miễn phí: chỉ cách mở, thử tài khoản khác", r["ok"] and goi[1][0] == "sk-or-B" and "settings/privacy" in buf.getvalue())
+VL = "nvidia/nemotron-3.5-super-vl:free"
+MP2 = {"data": MP["data"] + [F(VL, 1000000, anh=True)]}
+mp(bang=MP2); kt("sở trường: suy luận / văn bản dài / đọc ảnh", OR.ds_model("giai_doc_lap")[:2] == [GLM, ULTRA] and OR.ds_model("phan_bien_chuyen_de")[0] == GLM and OR.ds_model("doc_anh") == [VL, GEMMA], OR.ds_model("doc_anh"))
+mp(bang=MP2, CFG_OPENROUTER_DIEM=json.dumps({GLM: [10, 20], ULTRA: ["18", "20"]})); kt("xếp theo điểm thật; model dưới 60% bị loại khỏi việc giải", OR.ds_model("giai_doc_lap")[0] == ULTRA and GLM not in OR.ds_model("giai_doc_lap"), OR.ds_model("giai_doc_lap"))
+mp(bang=MP2, CFG_OPENROUTER_DIEM=json.dumps({GLM: [2, 10]})); kt("   chưa đủ 15 câu thì chưa kết luận", OR.ds_model("giai_doc_lap")[0] == GLM)
+mp(CFG_OPENROUTER_DIEM="hỏng"); kt("   điểm hỏng thì bỏ qua", OR.ds_model("giai_doc_lap")[0] == GLM)
+cau = [{"ma": str(i), "dang": "TN", "noi_dung": "x"} for i in range(20)]
+mp(viec="duyet_cau"); kich[:] = [ok('{"ket_qua": []}')] * 2; goi_im(OR.giai_lo, cau); kt("việc nền luân phiên model để chấm điểm", [g[1]["model"] for g in goi] == [GLM, ULTRA])
+mp(viec="tu_giai"); kich[:] = [ok('{"ket_qua": []}')] * 2; goi_im(OR.giai_lo, cau); kt("   việc chính luôn dùng model tốt nhất", [g[1]["model"] for g in goi] == [GLM, GLM])
+class WS2:
+    def __init__(s): s.v = [["h"] * 5, [GLM, "150", "240", "", ""]]
+    def get_all_values(s): return s.v
+    def update(s, range_name, values, **k): s.v = values
+class Kho2:
+    ws, nk = WS2(), WS()
+    def worksheet(s, t): return s.ws if t == OR.TAB_NANG_LUC else s.nk
+mp(); cm("giai_doc_lap", TN); [OR.ghi_diem(GLM, i < 4) for i in range(5)]; goi_im(OR.ghi_nhat_ky, Kho2()); kt("cộng dồn điểm vào tab, giảm số cũ khi đã nhiều", Kho2.ws.v[1][:3] == [GLM, 79, 125], Kho2.ws.v)
+mp(viec="gan_mo_ta_anh", bang=MP2); kich[:] = [ok('{"moTa": "xe lăn"}')]; k = goi_im(OR.mo_ta_anh, "mô tả", "AA"); kt("mô tả ảnh hằng đêm bằng model thị giác", k == {"moTa": "xe lăn"} and goi[0][1]["model"] == VL)
+mp(viec="gan_mo_ta_anh"); kich[:] = [ok("không phải json")] * 9; kt("   không được thì trả None để dùng Gemini", goi_im(OR.mo_ta_anh, "mô tả", "AA") is None)
+thu = []; S._kiem_tra_cheo_groq_goc = lambda t: (thu.append(1), (t, False))[1]
+dai = "Nội dung. " * 1500; mp(viec="soan_giao_an"); kich[:] = [ok(dai.strip() + " ĐÃ SỬA")]; t, da = goi_im(S.kiem_tra_cheo_groq, dai); kt("giáo án dài: OpenRouter trước, khỏi thử Groq", da and "ĐÃ SỬA" in t and not thu)
+mp(viec="soan_giao_an"); kich[:] = [loi(429, "Provider")] * 9; t, da = goi_im(S.kiem_tra_cheo_groq, dai); kt("   không được thì quay về Groq", not da and t == dai and thu == [1])
+
+# Tự giải: máy và Groq lệch → OpenRouter làm trọng tài
+import tu_giai as TG
+class GG2:
+    co_khoa = staticmethod(lambda: True)
+    giai_lo = staticmethod(lambda ds: ({"T1": "C", "T2": "C"}, "openai/gpt-oss-120b"))
+TG.G = GG2
+TG.con_gio = lambda *a: True; TG.giai_trinh_bay = lambda *a, **k: {"so": "B", "_model": "gemini-x"}; TG.ghep_loi_giai = lambda *a: "lời giải"; TG.dap_an_ghi_cot = lambda *a: "B"
+TG.D.tang4 = lambda ds, *a: ({"T1": {"phuong_an_dung": ["B"]}, "T2": {"phuong_an_dung": ["B"]}}, "gemini-x")
+def tg(**env):
+    mp(viec="tu_giai", **env); kich[:] = [ok(dap(T1="B", T2="D"))]
+    return goi_im(TG.giai_lo, [{"ma": m, "dang": "tn", "noi_dung": "đề", "phuong_an": "A. B. C. D.", "goc": "", "link": []} for m in ("T1", "T2")], ["m"], None)
+kq = tg(); kt("tự giải: OpenRouter cùng ý máy giải code thì nhận, ghi rõ Groq khác", kq["T1"].get("ok") and "OpenRouter, Groq ra khác (C)" in kq["T1"]["ghiChu"], kq)
+kt("   ba nguồn ba đáp án: vẫn để thầy giải", not kq["T2"].get("ok") and "Cần thầy giải" in kq["T2"]["ghiChu"], kq["T2"])
+kq = tg(OPENROUTER_CHU_DONG="0"); kt("   tắt OpenRouter: như cũ", not kq["T1"].get("ok") and not goi, kq["T1"])
 import groq_xuong
 for k in list(os.environ):
     if k.startswith("GROQ"): del os.environ[k]

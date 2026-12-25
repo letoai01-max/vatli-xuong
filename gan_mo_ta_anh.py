@@ -97,8 +97,17 @@ def main():
             tam = os.path.join(thu, "a.png")
             try:
                 b64 = SG._tai_anh(drive, f, tam)
-                kq, _ = VH.goi_json([{"text": LOI_NHAC % (f["duong"] or "(gốc)", f["ten"])},
-                                     {"inline_data": {"mime_type": "image/jpeg", "data": b64}}], cac_model, 0.1)
+                kq = None
+                try:                                          # [25/12/2026] đọc ảnh bằng model thị giác miễn phí của OpenRouter trước, để dành lượt Gemini
+                    import openrouter_xuong as OR
+                    kq = OR.mo_ta_anh(LOI_NHAC % (f["duong"] or "(gốc)", f["ten"]) + "\nChỉ trả về một đối tượng JSON.", b64)
+                    if kq is not None and not tao_mo_ta(kq):
+                        kq = None
+                except Exception as e:
+                    print("ℹ️ OpenRouter lỗi, dùng Gemini: %s" % type(e).__name__, flush=True)
+                if kq is None:
+                    kq, _ = VH.goi_json([{"text": LOI_NHAC % (f["duong"] or "(gốc)", f["ten"])},
+                                         {"inline_data": {"mime_type": "image/jpeg", "data": b64}}], cac_model, 0.1)
                 mo_ta = tao_mo_ta(kq if isinstance(kq, dict) else {})
                 if not mo_ta:
                     raise ValueError("Gemini không trả nội dung dùng được")
