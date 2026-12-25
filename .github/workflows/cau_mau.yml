@@ -75,6 +75,7 @@ jobs:
           GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
           GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
           GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER_PROD_KEY: ${{ secrets.OPENROUTER_PROD_KEY }}
           OPENROUTER1: ${{ secrets.OPENROUTER1 }}
           OPENROUTER3: ${{ secrets.OPENROUTER3 }}
           OPENROUTER4: ${{ secrets.OPENROUTER4 }}

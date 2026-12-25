@@ -2,7 +2,7 @@
 name: tai-tai-lieu
 on:
   schedule:
-    - cron: '17 0 * * *'   # [24/12] trang xưởng: 07:17 giờ VN
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       chu_de:
@@ -59,6 +59,7 @@ jobs:
           GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
           GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
           GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          OPENROUTER_PROD_KEY: ${{ secrets.OPENROUTER_PROD_KEY }}
           OPENROUTER1: ${{ secrets.OPENROUTER1 }}
           OPENROUTER3: ${{ secrets.OPENROUTER3 }}
           OPENROUTER4: ${{ secrets.OPENROUTER4 }}

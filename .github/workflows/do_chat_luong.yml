@@ -8,9 +8,15 @@ on:
         required: false
         default: "150"
       model:
-        description: "Model Groq làm người kiểm (để TRỐNG = tự chọn model đang hoạt động)"
+        description: "Model làm người kiểm (để TRỐNG = tự chọn). OpenRouter: nhiều model cách nhau dấu phẩy"
         required: false
         default: ""
+      nguon:
+        description: "groq, hoặc openrouter để so các model qua OpenRouter (tốn tiền trong trần)"
+        required: false
+        type: choice
+        options: [groq, openrouter]
+        default: groq
 concurrency:
   group: ngan_hang
   cancel-in-progress: false
@@ -55,8 +61,21 @@ jobs:
           GROQ_API_KEY_HAPHUONG8888888: ${{ secrets.GROQ_API_KEY_HAPHUONG8888888 }}
           GROQ_API_KEY_HAPHUONG888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG888888888 }}
           GROQ_API_KEY_HAPHUONG88888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG88888888888 }}
+          # [25/12/2026] Khoá OpenRouter và trần tiền riêng cho lượt đo
+          OPENROUTER_PROD_KEY: ${{ secrets.OPENROUTER_PROD_KEY }}
+          OPENROUTER1: ${{ secrets.OPENROUTER1 }}
+          OPENROUTER3: ${{ secrets.OPENROUTER3 }}
+          OPENROUTER4: ${{ secrets.OPENROUTER4 }}
+          OPENROUTER5: ${{ secrets.OPENROUTER5 }}
+          OPENROUTER1010: ${{ secrets.OPENROUTER1010 }}
+          OPENROUTER2026: ${{ secrets.OPENROUTER2026 }}
+          OPENROUTER04831: ${{ secrets.OPENROUTER04831 }}
+          OPENROUTERHAPHUONG8888888: ${{ secrets.OPENROUTERHAPHUONG8888888 }}
+          OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
+          OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
+          OPENROUTER_NGAN_SACH_LUOT: "0.30"
         run: |
-          python do_chat_luong.py --n "${{ inputs.n }}" --model "${{ inputs.model }}" --ra bao_cao_chat_luong.md
+          python do_chat_luong.py --nguon "${{ inputs.nguon }}" --n "${{ inputs.n }}" --model "${{ inputs.model }}" --ra bao_cao_chat_luong.md
           cat bao_cao_chat_luong.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

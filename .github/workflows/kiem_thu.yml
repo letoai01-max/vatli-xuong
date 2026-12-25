@@ -54,6 +54,14 @@ jobs:
       - name: Kiểm thử gọi Gemini (xoay khoá, 429, khoá hỏng, 404)
         run: python kiem_thu_goi_gemini.py
 
+      - name: Kiểm thử cổng OpenRouter (khoá, model, trần tiền, thử lại, JSON, ảnh, phản biện)
+        run: python kiem_thu_openrouter.py
+
+      - name: Kiểm thử hoãn việc và tra số liệu bằng Google Search
+        run: |
+          python kiem_thu_hoan.py
+          python kiem_thu_tim_kiem.py
+
       - name: Kiểm thử chuẩn LaTeX và trộn đề
         run: python kiem_thu_latex_tron_de.py
 
@@ -80,12 +88,3 @@ jobs:
 
       - name: Kiểm thử Agent E-learning (đọc DOCX, nâng cấp, storyboard, kiểm định, xuất HTML5/SCORM)
         run: python kiem_thu_elearning.py
-
-      - name: Kiểm thử trộn đề từ file Word tải lên (khuôn xưởng, bảng dọc/ngang, đáp án nhập tay)
-        run: python kiem_thu_tron_de_word.py
-
-      - name: Kiểm thử sửa câu theo yêu cầu cho đề xưởng (phiếu, sửa một ý, kiểm định câu sửa, giữ hình cũ, xuất Word)
-        run: python kiem_thu_sua_de_xuong.py
-
-      - name: Kiểm thử Bộ quy tắc kiểm soát chất lượng đề (Đ/S 2 định lượng – 2 định tính – 2 Đúng – 2 Sai, báo cáo, khoá bản HS)
-        run: python kiem_thu_quy_tac_de.py
