@@ -40,8 +40,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Cài pandoc (kiem_thu_v2 cần để xuất Word)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
+      - name: Cài pandoc (xuất Word), ffmpeg (kiem_thu_elearning dựng video), phông Noto
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc ffmpeg fonts-noto-core
 
       - name: Cài thư viện
         run: |
