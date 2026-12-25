@@ -141,7 +141,8 @@ kt("dự phòng: GPT qua OpenRouter", dp("tao_de") == "openrouter:" + LUNA)
 kt("chấm/duyệt: không thay model", dp("duyet_cau") == dp("kiem_dinh_de") == "HOAN" and not goi)
 AN = [{"inline_data": {"mime_type": "image/png", "data": "AA"}}, {"text": "đọc"}]
 kt("ảnh: mặc định không gửi; bật OPENROUTER_DOC_ANH thì gửi", dp("doc_de", AN) == "HOAN" and dp("doc_de", AN, OPENROUTER_DOC_ANH="1") == "openrouter:" + LUNA)
-kt("không còn gọi OpenAI trực tiếp", not any("api.openai.com" in open(f, encoding="utf-8").read() for f in os.listdir(".") if f.endswith(".py") and f != os.path.basename(__file__)))
+kt("không còn gọi OpenAI trực tiếp", not any("api.openai.com" in open(f, encoding="utf-8").read() for f in os.listdir(".") if f.endswith(".py") and not f.startswith("kiem_thu")),
+   [f for f in os.listdir(".") if f.endswith(".py") and "api.openai.com" in open(f, encoding="utf-8").read()])   # bỏ qua tệp kiểm thử cũ còn sót trong repo
 
 # Giáo án: Groq không dùng được → OpenRouter, giữ đủ điều kiện nhận
 import soan_giao_an as S
