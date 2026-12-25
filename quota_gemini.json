@@ -1,207 +1,21 @@
 {
-  "cap_nhat": "2026-12-25T10:18:28+07:00",
+  "cap_nhat": "2026-12-25T18:02:47+07:00",
   "khoa": [
     {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_1",
-      "da_dung": 504,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_2",
-      "da_dung": 34,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_3",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_4",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_5",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_6",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_7",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_8",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_9",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · GEMINI_API_KEY_TRA_PHI",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
       "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 529,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_1",
-      "da_dung": 46,
+      "da_dung": 1,
       "gioi_han": 450,
       "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_2",
-      "da_dung": 20,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_3",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_4",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_5",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_6",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_7",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_8",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_9",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · GEMINI_API_KEY_TRA_PHI",
-      "da_dung": 19,
-      "gioi_han": 450,
-      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 531,
+      "da_dung": 35,
       "gioi_han": 450,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_1",
-      "da_dung": 163,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_2",
-      "da_dung": 152,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_3",
-      "da_dung": 119,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-gpt-oss-120b · GROQ_API_KEY_4",
-      "da_dung": 28,
-      "gioi_han": 900,
       "trang_thai": "con"
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 94,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_1",
-      "da_dung": 79,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_2",
-      "da_dung": 33,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_3",
-      "da_dung": 14,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_4",
-      "da_dung": 5,
-      "gioi_han": 900,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_5",
-      "da_dung": 3,
-      "gioi_han": 900,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · GROQ_API_KEY_6",
-      "da_dung": 3,
-      "gioi_han": 900,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "groq-qwen3.8-27b · khoá gốc",
-      "da_dung": 166,
+      "da_dung": 1,
       "gioi_han": 900,
       "trang_thai": "con"
     }
