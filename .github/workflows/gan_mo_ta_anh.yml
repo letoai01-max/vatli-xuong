@@ -6,8 +6,7 @@
 name: gan_mo_ta_anh
 on:
   schedule:
-    # 01:30 giờ Việt Nam mỗi ngày (UTC+7) = 18:30 UTC (ngày hôm trước)
-    - cron: "30 18 * * *"
+    - cron: "30 0,6,12,18 * * *"   # [24/12] trang xưởng: 01:30 · 07:30 · 13:30 · 19:30 giờ VN
   workflow_dispatch:
     inputs:
       toi_da:

@@ -57,6 +57,12 @@ jobs:
       - name: Kiểm thử cổng OpenRouter (khoá, model, trần tiền, thử lại, JSON, ảnh, phản biện)
         run: python kiem_thu_openrouter.py
 
+      - name: Kiểm thử khoá cho nghỉ, nhịp chạy của Agent tải tài liệu
+        run: python kiem_thu_khoa_nghi.py
+
+      - name: Kiểm thử ghi dấu Chương trình 2018 khi duyệt câu
+        run: python kiem_thu_dau_ct2018.py
+
       - name: Kiểm thử hoãn việc và tra số liệu bằng Google Search
         run: |
           python kiem_thu_hoan.py
@@ -88,3 +94,12 @@ jobs:
 
       - name: Kiểm thử Agent E-learning (đọc DOCX, nâng cấp, storyboard, kiểm định, xuất HTML5/SCORM)
         run: python kiem_thu_elearning.py
+
+      - name: Kiểm thử trộn đề từ file Word tải lên (khuôn xưởng, bảng dọc/ngang, đáp án nhập tay)
+        run: python kiem_thu_tron_de_word.py
+
+      - name: Kiểm thử sửa câu theo yêu cầu cho đề xưởng (phiếu, sửa một ý, kiểm định câu sửa, giữ hình cũ, xuất Word)
+        run: python kiem_thu_sua_de_xuong.py
+
+      - name: Kiểm thử Bộ quy tắc kiểm soát chất lượng đề (Đ/S 2 định lượng – 2 định tính – 2 Đúng – 2 Sai, báo cáo, khoá bản HS)
+        run: python kiem_thu_quy_tac_de.py
