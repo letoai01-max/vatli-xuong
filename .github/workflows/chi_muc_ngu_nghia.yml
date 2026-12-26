@@ -1,0 +1,83 @@
+# .github/workflows/chi_muc_ngu_nghia.yml – CHỈ MỤC NGỮ NGHĨA (Cloudflare Workers AI, bge-m3)          [27/12/2026]
+# Chạy NỐI TIẾP ngay sau chi_muc_trung (23h00 giờ VN) – không có lịch cron riêng nên không chiếm phần chia phút mỗi ngày
+# của việc khác (quota_phut: lich false); hai chỉ mục xong trước lượt duyet_cau 23h47. Phần nhúng luôn chừa trần neuron
+# của việc giải (CF_NEURON_GIAI) cho tu_giai chạy 3h30 / 9h30.
+# Chỉ ĐỌC NganHangCauHoi; ghi tab ChiMucNguNghia, CF_SuDung và đưa lên repo 2 tệp nhỏ: chi_muc_ngu_nghia/tuong_tu.json, cf_su_dung.json.
+# Kho véc-tơ để trong bộ nhớ đệm của Actions (không commit). Thiếu CF_API_TOKEN / CF_ACCOUNT_ID thì việc tự bỏ qua.
+# Tắt: tab CauHinh → CHI_MUC_NGU_NGHIA = false, hoặc tắt workflow này trong tab Actions.
+name: chi_muc_ngu_nghia
+on:
+  workflow_run:
+    workflows: ["chi_muc_trung"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: chi_muc_ngu_nghia
+  cancel-in-progress: false
+
+jobs:
+  chi_muc_ngu_nghia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cổng ngân sách phút (rẻ – chưa cài thư viện; hoãn thì bỏ qua các bước sau)
+        id: cong
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+        run: python3 quota_phut.py --cong
+      - uses: actions/setup-python@v5
+        if: steps.cong.outputs.chay != 'false'
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+        if: steps.cong.outputs.chay != 'false'
+      - name: Lấy kho véc-tơ của lượt trước
+        if: steps.cong.outputs.chay != 'false'
+        uses: actions/cache/restore@v4
+        with:
+          path: .kho_chi_muc_nn
+          key: chi-muc-nn-v1-${{ github.run_id }}
+          restore-keys: chi-muc-nn-v1-
+      - name: Nhúng câu mới và tìm câu cùng ý
+        if: steps.cong.outputs.chay != 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          THU_MUC_CHI_MUC: .kho_chi_muc_nn
+          THOI_GIAN_TOI_DA_PHUT: "18"
+        run: python trung_tam.py chi_muc_ngu_nghia.py
+      - name: Lưu kho véc-tơ cho lượt sau
+        if: ${{ !cancelled() && steps.cong.outputs.chay != 'false' && hashFiles('.kho_chi_muc_nn/chi_muc.npz') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .kho_chi_muc_nn
+          key: chi-muc-nn-v1-${{ github.run_id }}
+      - name: Lấy bản mới nhất trước khi commit
+        if: ${{ !cancelled() && steps.cong.outputs.chay != 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git stash --include-untracked
+          git pull --rebase origin main
+          git stash pop || true
+      - name: Đưa tệp kết quả nhỏ lên repo
+        if: ${{ !cancelled() && steps.cong.outputs.chay != 'false' }}
+        uses: stefanzweifel/git-auto-commit-action@b863ae1933cb653a53c021fe36dbb774e1fb9403 # v5.x.x
+        with:
+          commit_message: "🧭 Cập nhật chỉ mục ngữ nghĩa (câu cùng ý) và số neuron Cloudflare"
+          branch: main
+          file_pattern: "chi_muc_ngu_nghia/tuong_tu.json cf_su_dung.json"
