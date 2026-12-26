@@ -79,6 +79,9 @@
         .qp-bando td.phu { font-size: 10px; color: #e2e8f0; text-align: right; padding-left: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .qp-bando td.phu.trai { text-align: left; color: #cbd5e1; }
     </style>
+    <!-- [26/12/2026] LỚP GIAO DIỆN MỚI (chỉ trình bày). Bỏ 2 dòng dưới và dòng commander.js cuối tệp là về y như bản cũ -->
+    <script>try { if (localStorage.getItem('vlx_giao_dien') !== 'cu') document.documentElement.classList.add('vlx'); } catch (e) { document.documentElement.classList.add('vlx'); }</script>
+    <link rel="stylesheet" href="ui-assets/ui/commander.css?v=1">
 </head>
 <body class="min-h-screen p-4 md:p-6">
 
@@ -2945,5 +2948,6 @@
         }
         window.addEventListener('DOMContentLoaded', () => { qpTai(false); hkTai(); llTai(); });
     </script>
+    <script src="ui-assets/ui/commander.js?v=1"></script> <!-- [26/12/2026] -->
 </body>
 </html>
