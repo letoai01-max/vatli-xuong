@@ -8,6 +8,8 @@
    - Nhiều trạm dùng chung một workflow (theo_buoc): trạm đang sáng = số bước GitHub báo (x/y bước). Không có số bước thì
      sáng cả nhóm trạm và ghi rõ "GitHub chưa báo số bước".
    - Trạm không có workflow (chạy trên Apps Script) không bao giờ sáng.
+   - [27/12/2026] Mô hình trạm luôn quay chậm quanh trục riêng (1 vòng/45 giây) cho cảnh có sức sống; trạm đang chạy quay nhanh
+     (1 vòng/9 giây). Màu vòng, độ sáng và hạt dữ liệu vẫn chỉ đổi theo trạng thái thật.
    Không có WebGL / không tải được thư viện / màn hẹp: hiện ảnh dựng sẵn (ui-assets/fallbacks) và danh sách trạm, đủ thông tin.
    Giảm chuyển động (prefers-reduced-motion) hoặc bỏ chọn "Hoạt ảnh": đứng yên, vẫn đổi màu theo trạng thái.
    ===================================================================================== */
@@ -85,7 +87,7 @@
             const b = e.target.closest('button[data-tram]'); if (b) { chonTram = +b.dataset.tram; vePanel(); veNhan(); }
             if (e.target.closest('[data-mo-3d]')) { che3D = '3d'; moCanh(chonCanh, true); }
         });
-        el.querySelector('[data-hoat]').addEventListener('change', () => { if (R) R.can = true; chay(); });
+        el.querySelector('[data-hoat]').addEventListener('change', () => { if (R) { R.can = true; R._tr = 0; } chay(); });
     }
     function veNutCanh() {
         const DL = X.DL, o = el.querySelector('.vlx-qt-chon');
@@ -156,6 +158,13 @@
                 goc.traverse(o => { if (o.isMesh) { o.castShadow = !/san|luoi|dia/.test(o.name); o.receiveShadow = true; if (o.material) { o.material = o.material.clone(); o.material.envMapIntensity = /san|luoi/.test(o.name) ? 0.25 : 0.6; } } });
                 tram.forEach((t, i) => { [t.be, t.vong, t.mh, t.sang, goc.getObjectByName('tram_' + i + '_dia')].forEach(o => { if (o) o.userData.tram = i; }); t.tam = t.be ? new T.Box3().setFromObject(t.be).getCenter(new T.Vector3()) : new T.Vector3(); });
                 k.textContent = '';
+                tram.forEach(t => {                    // [27/12/2026] trục quay riêng của từng trạm (đỉnh hình đã mang toạ độ thế giới)
+                    const ds = [t.mh, t.sang].filter(Boolean); if (!ds.length) return;
+                    t.dinh = Math.max(...ds.map(o => new T.Box3().setFromObject(o).max.y));
+                    t.truc = new T.Group(); t.truc.position.set(t.tam.x, 0, t.tam.z); goc.add(t.truc);
+                    ds.forEach(o => { o.parent.remove(o); o.position.set(-t.tam.x, 0, -t.tam.z); t.truc.add(o); });
+                    t.truc.rotation.y = Math.random() * 6.283;
+                });
                 const hop = new T.Box3().setFromObject(goc), tam = hop.getCenter(new T.Vector3()), co = hop.getSize(new T.Vector3());
                 tam.y = 0.35;
                 const ngang = Math.tan(T.MathUtils.degToRad(19)) * (W() / H()), xa = Math.max((co.x / 2) / ngang, (co.z / 2) / Math.tan(T.MathUtils.degToRad(19)), 7) * 1.06;
@@ -191,7 +200,7 @@
         R.tram.forEach((t, i) => {
             const s = ds[i].st, m = MAU[s];
             if (t.vong) { t.vong.material.color.copy(m); t.vong.material.emissive.copy(m); t.vong.material.emissiveIntensity = s === 'chay' ? 1.2 : s === 'nghi' || s === 'khong' ? 0.12 : 0.6; }
-            if (t.sang && s !== 'chay') t.sang.position.y = 0;
+            if (t.sang && s !== 'chay') t.sang.position.y = 0;      // x, z giữ độ lệch về trục quay
             if (t.sang) { t.sang.material.emissive.copy(mauCanh); t.sang.material.emissiveIntensity = s === 'chay' ? 0.9 : s === 'khong' ? 0.03 : 0.18; }
         });
         const ich = ds.findIndex(x => x.st === 'chay');
@@ -204,8 +213,8 @@
         if (!R) return;
         const T = R.T, b = R.k.getBoundingClientRect();
         R.nhan.forEach((d, i) => {
-            const o = R.tram[i].mh || R.tram[i].be; if (!o) return;
-            const h = new T.Box3().setFromObject(o), p = new T.Vector3((h.min.x + h.max.x) / 2, h.max.y + 0.25, (h.min.z + h.max.z) / 2).project(R.cam);
+            const tr = R.tram[i]; if (!tr.tam) return;
+            const p = new T.Vector3(tr.tam.x, (tr.dinh || 1.2) + 0.25, tr.tam.z).project(R.cam);
             d.style.left = ((p.x + 1) / 2 * b.width) + 'px'; d.style.top = ((1 - p.y) / 2 * b.height) + 'px';
             const s = (R.ds[i] || {}).st; d.dataset.st = s === 'chay' ? 'chay' : s === 'loi' ? 'loi' : '';
             if (i === chonTram) d.setAttribute('data-chon', ''); else d.removeAttribute('data-chon');
@@ -216,7 +225,9 @@
     function khung(t) {
         if (!R) return;
         R.raf = 0;
-        const T = R.T, dang = R.ds.map((x, i) => x.st === 'chay' ? i : -1).filter(i => i >= 0), dong = hoat() && dang.length > 0;
+        const T = R.T, dang = R.ds.map((x, i) => x.st === 'chay' ? i : -1).filter(i => i >= 0), dong = hoat() && dang.length > 0, quay = hoat();
+        const dt = Math.min(0.05, ((t - (R._tr || t)) / 1000)); R._tr = t;
+        if (quay) R.tram.forEach((tr, i) => { if (tr.truc) tr.truc.rotation.y += dt * (R.ds[i] && R.ds[i].st === 'chay' ? 0.7 : 0.14); });   // nghỉ: 1 vòng/45 giây · đang chạy: 1 vòng/9 giây
         if (dong) {
             const nhip = (Math.sin(t / 420) + 1) / 2;
             dang.forEach(i => {
@@ -243,9 +254,9 @@
             m.position.set(x, 0.62, m.userData.pa.z);
         }
         const tat = R.dk.update();
-        if (dong || tat || R.can || R.hat.length) { R.rd.render(R.sc, R.cam); veNhan(); }
+        if (quay || dong || tat || R.can || R.hat.length) { R.rd.render(R.sc, R.cam); veNhan(); }
         R.can = false;
-        if (dong || tat || R.hat.length) R.raf = requestAnimationFrame(khung);
+        if (quay || dong || tat || R.hat.length) R.raf = requestAnimationFrame(khung); else R._tr = 0;
     }
 
     window.VLX3D = {
