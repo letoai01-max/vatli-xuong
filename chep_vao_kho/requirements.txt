@@ -1,0 +1,14 @@
+gspread>=6.0,<7
+google-api-python-client>=2.100,<3
+google-auth>=2.23
+requests>=2.31
+PyMuPDF>=1.22.0,<2
+Pillow>=10.0.0
+python-docx>=1.2,<2   # [18/12/2026] 1.2 có add_comment (E-learning: nhận xét → chú thích Word)
+sympy>=1.12,<2
+pint>=0.23,<1
+ddgs>=9.0
+rarfile>=4.2,<5      # [26/12/2026] đọc đề nén .rar (doc_de.py tự cài unar khi gặp tệp RAR)
+edge-tts>=6.1
+matplotlib>=3.8
+numpy>=1.26
