@@ -60,6 +60,9 @@ jobs:
       - name: Kiểm thử khoá cho nghỉ, nhịp chạy của Agent tải tài liệu
         run: python kiem_thu_khoa_nghi.py
 
+      - name: Kiểm thử phân vai model theo sở trường
+        run: python kiem_thu_phan_vai.py
+
       - name: Kiểm thử ghi dấu Chương trình 2018 khi duyệt câu
         run: python kiem_thu_dau_ct2018.py
 
