@@ -1,0 +1,63 @@
+"""kiem_thu_phan_vai.py – [26/12/2026] model giỏi dùng hết trên mọi khoá trước; việc số lượng lớn không đụng model giỏi. Không cần mạng."""
+import json, os, sys
+for t in [t for t in os.environ if t.startswith(("GEMINI_API", "OPENROUTER", "GROQ", "META_", "PHAN_VAI", "CFG_"))]: del os.environ[t]
+os.environ.update({"GEMINI_API_KEY": "k0", "GEMINI_API_KEY_1": "k1", "GEMINI_API_KEY_2": "k2"})
+import doc_de as X, phan_vai as PV
+hong, goi, tra, ngu = [], [], {}, []
+T1, T2 = PV.nhom("tinh"); N1, N2 = PV.nhom("nhieu"); GOC = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+
+
+def kiem(ten, dung):
+    print(("✅ " if dung else "❌ ") + ten); dung or hong.append(ten)
+
+
+class R:
+    def __init__(s, ma, d): s.status_code, s.d, s.text = ma, d, json.dumps(d)
+    def json(s): return s.d
+
+
+OK = R(200, {"candidates": [{"content": {"parts": [{"text": "x"}]}}]}); NGAY = R(429, {"error": {"message": "PerDay"}}); PHUT = R(429, {"error": {"message": "PerMinute"}}); L503 = R(503, {"error": {"message": "qua tai"}})
+
+
+def post(url, headers=None, data=None, timeout=None):
+    m, k = url.split("/models/")[1].split(":")[0], headers["x-goog-api-key"]; goi.append((k, m, json.loads(data)["generationConfig"]))
+    r = tra.get((k, m), tra.get(m, OK)); return r(len(goi)) if callable(r) else r
+
+
+X.requests.post = post; X.time.sleep = ngu.append
+
+
+def moi(viec, **tra_loi):
+    sys.argv = ["trung_tam.py", viec + ".py"]; goi.clear(); tra.clear(); ngu.clear(); PV._DEM.update(tinh=0, da_bao=True)
+    X.TRANG_THAI_KHOA.update({"tra_phi": False, "da_dung_tra_phi": 0, "het": set(), "hong": set(), "ngay": False, "model_het": set()})
+
+
+P = lambda: {"contents": [{"role": "user", "parts": [{"text": "a"}]}], "generationConfig": {"maxOutputTokens": 16384}}
+di = lambda: [(k, m) for k, m, _ in goi]
+moi("tao_de"); ds = PV.sap_xep(GOC)
+kiem("tạo đề: model giỏi trước, model nhanh sau", ds == [T1, T2, N1, N2])
+tra[("k0", T1)] = NGAY; kq = X._goi_gemini_theo_khoa(P(), ds)
+kiem("khoá 1 hết model giỏi → khoá 2 model giỏi, KHÔNG tụt xuống lite", di() == [("k0", T1), ("k1", T1)] and kq[1] == T1)
+goi.clear(); X._goi_gemini_theo_khoa(P(), ds); kiem("không gửi lại (khoá, model) đã hết ngày", di() == [("k1", T1)])
+kiem("model giỏi được suy nghĩ kĩ và thêm chỗ trả lời", goi[0][2]["thinkingConfig"] == {"thinkingLevel": "medium"} and goi[0][2]["maxOutputTokens"] == 28384)
+moi("tao_de"); tra[T1] = NGAY; tra[T2] = NGAY; kq = X._goi_gemini_theo_khoa(P(), ds)
+kiem("mọi khoá hết model giỏi mới xuống model nhanh", kq[1] == N1 and len(goi) == 7 and goi[-1][2]["thinkingConfig"] == {"thinkingLevel": "low"} and goi[-1][2]["maxOutputTokens"] == 16384)
+moi("tao_de"); tra[("k0", T1)] = PHUT; X._goi_gemini_theo_khoa(P(), ds); kiem("nghẽn phút: đổi khoá ngay, không ngủ", di()[-1] == ("k1", T1) and not ngu)
+moi("doc_de"); ds = PV.sap_xep(GOC); X._goi_gemini_theo_khoa(P(), ds)
+kiem("đọc đề: chỉ model nhanh, không đụng model giỏi", ds == [N1, N2] and di() == [("k0", N1)])
+moi("duyet_cau"); ds = PV.sap_xep(GOC); [X._goi_gemini_theo_khoa(P(), ds) for _ in range(45)]
+kiem("duyệt câu: đủ 40 lượt model giỏi thì chuyển model nhanh", sum(m == T1 for _, m in di()) == 40 and di()[-1][1] == N1)
+moi("tao_de"); tra[T1] = L503; kq = X._goi_gemini_theo_khoa(P(), [T1, T2]); kiem("model quá tải: thử 2 khoá rồi sang model kế", kq[1] == T2 and len({k for k, m in di() if m == T1}) == 2)
+moi("tao_de")
+for m in (T1, T2, N1, N2): tra[m] = NGAY
+try: X._goi_gemini_theo_khoa(P(), [T1, T2, N1, N2]); e = None
+except X.HetHanMuc as x: e = x
+kiem("hết sạch: báo hết NGÀY để hoãn đúng", bool(e and e.theo_ngay))
+os.environ["GEMINI_API_KEY_TRA_PHI"] = "tp"; moi("tao_de")
+for k in ("k0", "k1", "k2"):
+    for m in (T1, T2, N1, N2): tra[(k, m)] = NGAY
+X._goi_gemini_theo_khoa(P(), [T1, T2, N1, N2]); kiem("có khoá trả phí: dùng sau cùng, có đếm trần", di()[-1][0] == "tp" and X.TRANG_THAI_KHOA["da_dung_tra_phi"] == 1); del os.environ["GEMINI_API_KEY_TRA_PHI"]
+moi("viec_la"); kiem("việc chưa khai báo: giữ thứ tự cũ", PV.sap_xep(GOC) == GOC and PV.vai() is None)
+os.environ["PHAN_VAI"] = "0"; moi("tao_de"); kiem("công tắc tắt: như cũ", PV.sap_xep(GOC) == GOC and PV.vai() is None); del os.environ["PHAN_VAI"]
+thieu = [v for v in PV.cau_hinh()["viec"] if not os.path.exists(v + ".py")]; kiem("mọi việc trong phan_vai.json có tệp thật", not thieu)
+print("\nHỎNG: " + ", ".join(hong) if hong else "\n✅ Đạt hết."); sys.exit(bool(hong))

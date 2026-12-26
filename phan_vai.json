@@ -1,0 +1,29 @@
+{
+  "_huong_dan": "PHÂN VAI MODEL THEO SỞ TRƯỜNG [26/12/2026]. nhom.tinh = model giỏi nhưng ít lượt (khoảng 20 lượt/ngày mỗi khoá); nhom.nhieu = model nhanh, nhiều lượt (khoảng 500 lượt/ngày mỗi khoá). viec: tên tệp .py → nhóm được dùng trước. tran = số lượt model giỏi tối đa MỖI LƯỢT CHẠY, để việc chạy đêm không dùng hết phần của việc soạn ban ngày; 0 = không giới hạn. suy_nghi = mức suy nghĩ của model giỏi (low, medium, high). Tắt hẳn: bat = false.",
+  "bat": true,
+  "nhom": {
+    "tinh": ["gemini-3.8-flash", "gemini-3.6-flash"],
+    "nhieu": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+  },
+  "viec": {
+    "tao_de": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "sua_de_xuong": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "kiem_dinh_de": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "soan_giao_an": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "chuyen_de": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "de_cuong": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "nghien_cuu": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "tao_kiem_tra_ma_tran_va_dac_ta": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "elearning": { "nhom": "tinh", "tran": 40, "suy_nghi": "medium" },
+    "ve_hinh": { "nhom": "tinh", "tran": 20, "suy_nghi": "medium" },
+    "duyet_cau": { "nhom": "tinh", "tran": 40, "suy_nghi": "medium" },
+    "tu_giai": { "nhom": "tinh", "tran": 40, "suy_nghi": "medium" },
+    "cuu_loai": { "nhom": "tinh", "tran": 15, "suy_nghi": "low" },
+    "cau_mau": { "nhom": "tinh", "tran": 15, "suy_nghi": "medium" },
+    "phan_tich_de": { "nhom": "tinh", "tran": 10, "suy_nghi": "low" },
+    "doc_de": { "nhom": "nhieu" },
+    "gan_mo_ta_anh": { "nhom": "nhieu" },
+    "ra_soat_ct": { "nhom": "nhieu" },
+    "quet_bu_hinh_anh": { "nhom": "nhieu" }
+  }
+}

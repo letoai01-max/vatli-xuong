@@ -79,7 +79,7 @@ ID_KHO_CHUNG = os.environ.get("SHEET_ID") or "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv
 TAB_CAU_HINH = "CauHinh"
 TZ = dt.timezone(dt.timedelta(hours=7))
 THU_MUC_RA = "out"
-GROQ_MODEL_MAC_DINH = "llama-3.3-70b-versatile"
+GROQ_MODEL_MAC_DINH = "openai/gpt-oss-120b"
 _NHAT_KY = {"model": ""}
 
 

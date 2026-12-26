@@ -30,7 +30,8 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 MODELS = [m.strip() for m in (os.environ.get("GROQ_MODELS") or os.environ.get("CFG_GROQ_MODELS")
           or "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",") if m.strip()]
 LO = int(os.environ.get("GROQ_LO") or 10)     # số câu mỗi lượt gọi [22/11] chỉnh được; qwen3.8 chỉ cho 1000 token ra/phút nên nên đặt 4–5
-NGHI_GIUA_LUOT = 3         # giây – Groq miễn phí giới hạn token/phút
+NGHI_GIUA_LUOT = 6.5  # [26/12] Groq miễn phí còn 10 lượt/phút, 100 lượt/ngày mỗi model
+#                      # giây – Groq miễn phí giới hạn token/phút
 _HONG = set()
 _KHOA_HONG = set()         # [22/11] khoá bị 401/403: bỏ cả lượt
 _HET_NGAY = set()          # [22/11] cặp (model, khoá) đã hết hạn mức NGÀY

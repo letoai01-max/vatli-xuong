@@ -48,6 +48,10 @@ try:
 except Exception:
     Q = None
 try:
+    import phan_vai as PV            # [26/12/2026] chọn model theo sở trường và theo việc (thiếu tệp thì chạy như cũ)
+except Exception:
+    PV = None
+try:
     import openrouter_xuong as OR   # [25/12/2026] cổng OpenRouter dùng chung
 except Exception:
     OR = None
@@ -437,7 +441,8 @@ def doc_cau_hinh(kho):
     GIOI_HAN_TAI_VE = max(50, _so("GIOI_HAN_TAI_MB", GIOI_HAN_TAI_VE // 1048576)) * 1024 * 1024
     chinh = cfg.get("MODEL_CHINH") or MODEL_MAC_DINH
     du_phong = [m.strip() for m in re.split(r"[,;\s]+", cfg.get("MODEL_DU_PHONG", "")) if m.strip()] or MODEL_DU_PHONG_MAC_DINH
-    return [chinh] + [m for m in du_phong if m != chinh]
+    ds = [chinh] + [m for m in du_phong if m != chinh]
+    return PV.sap_xep(ds) if PV else ds
 
 
 # ---------------- [02/12/2026] DỰ PHÒNG OPENROUTER ----------------
@@ -565,10 +570,65 @@ def goi_gemini(payload, ds_model):
             raise
 
 
+def _goi_gemini_theo_vai(payload, ds_model):
+    """[26/12/2026] Xoay theo MODEL trước, khoá sau: thử model đầu trên mọi khoá miễn phí rồi mới sang model kế.
+    Khoá nghẽn theo phút thì đổi khoá ngay, không chờ; chỉ khi mọi khoá của mọi model đều vướng mới quay lại chờ một vòng."""
+    khoa, loi, nghen = ds_khoa_mien_phi(), None, []
+    for model in list(ds_model)[:6]:
+        if not PV.con_luot(model):
+            continue
+        so_loi = 0
+        for ten, k in khoa:
+            with _KHOA:
+                if ten in TRANG_THAI_KHOA["hong"] or (ten, model) in TRANG_THAI_KHOA.setdefault("model_het", set()):
+                    continue
+            try:
+                kq = _goi_gemini_mot_khoa(payload, [model], k, ten, cho=False)
+                PV.da_dung(kq[1])
+                return kq
+            except HetHanMuc as e:
+                if e.theo_ngay:
+                    with _KHOA:
+                        TRANG_THAI_KHOA["ngay"] = True
+                else:
+                    nghen.append((model, ten, k))
+            except KhoaHong as e:
+                with _KHOA:
+                    TRANG_THAI_KHOA["hong"].add(ten)
+                print("🔑 %s bị Google từ chối (khoá hỏng), bỏ khoá này trong lượt chạy: %s" % (ten, str(e)[:160]), flush=True)
+            except RuntimeError as e:
+                loi, so_loi = e, so_loi + 1
+                print("⚠️ %s / %s gặp lỗi tạm: %s" % (ten, model, str(e)[:160]), flush=True)
+                if so_loi >= 2:
+                    break                                        # lỗi của model hoặc của yêu cầu, không phải của khoá: sang model kế
+    for model, ten, k in nghen[:3]:
+        try:
+            kq = _goi_gemini_mot_khoa(payload, [model], k, ten)
+            PV.da_dung(kq[1])
+            return kq
+        except (HetHanMuc, KhoaHong):
+            continue
+        except RuntimeError as e:
+            loi = e
+    if loi is not None:
+        raise loi
+    if khoa and all(t in TRANG_THAI_KHOA["hong"] for t, _ in khoa):
+        raise KhoaHong("KHOA_HONG – mọi khoá miễn phí đều bị Google từ chối.")
+    raise _het_han_muc("HET_HAN_MUC – mọi khoá miễn phí đã hết lượt với: " + ", ".join(ds_model), theo_ngay=TRANG_THAI_KHOA.get("ngay", False) and not nghen)
+
+
 def _goi_gemini_theo_khoa(payload, ds_model):
     """Dùng khoá miễn phí; khoá miễn phí hết lượt (mọi model báo 429) thì chuyển sang khoá trả phí (nếu có)
     cho phần còn lại của lượt chạy, tối đa TOI_DA_LUOT_TRA_PHI lượt gọi."""
     khoa_tp = os.environ.get("GEMINI_API_KEY_TRA_PHI", "").strip()
+    if PV and PV.vai() and not TRANG_THAI_KHOA["tra_phi"]:       # [26/12] model giỏi trên MỌI khoá trước, rồi mới xuống model nhanh
+        try:
+            return _goi_gemini_theo_vai(payload, ds_model)
+        except HetHanMuc:
+            if not khoa_tp:
+                raise                                            # có khoá trả phí thì phần dưới lo tiếp
+            with _KHOA:
+                TRANG_THAI_KHOA["het"].update(t for t, _ in ds_khoa_mien_phi())
     loi_tam = []                                                 # [25/11]
     if not TRANG_THAI_KHOA["tra_phi"]:
         for ten, k in ds_khoa_mien_phi():
@@ -630,7 +690,7 @@ def phan_tich_429(r):
     return het_ngay, giay
 
 
-def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa=""):
+def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa="", cho=True):
     ds_model, ds_loi, co_loi_khac = list(ds_model), [], False
     thay_ngay = False                              # [15/11] có lần 429 thuộc loại theo NGÀY
     m = 0
@@ -645,13 +705,16 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa=""):
             thay_ngay = True
             m += 1
             continue
-        payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0} if model.startswith("gemini-2.") else {"thinkingLevel": "low"}
+        payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0} if model.startswith("gemini-2.") else {"thinkingLevel": PV.suy_nghi(model) if PV else "low"}
+        goi = payload
+        if payload["generationConfig"]["thinkingConfig"].get("thinkingLevel", "low") != "low" and payload["generationConfig"].get("maxOutputTokens"):   # [26/12] chừa chỗ cho phần suy nghĩ
+            goi = dict(payload, generationConfig=dict(payload["generationConfig"], maxOutputTokens=min(65536, int(payload["generationConfig"]["maxOutputTokens"]) + 12000)))
         lan = 0
         while lan < 3:
             try:
                 r = requests.post("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model,
                                   headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-                                  data=json.dumps(payload), timeout=600)
+                                  data=json.dumps(goi), timeout=600)
             except requests.RequestException as e:
                 _ghi_quota(model, ten_khoa, 0, treo=True)
                 ds_loi.append("%s: %s" % (model, str(e)[:120])); co_loi_khac = True
@@ -675,7 +738,7 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa=""):
                 if het_ngay:
                     with _KHOA:
                         TRANG_THAI_KHOA.setdefault("model_het", set()).add((ten_khoa, model))
-                if not het_ngay and 0 < giay <= 90 and lan < 2:
+                if cho and not het_ngay and 0 < giay <= 90 and lan < 2:
                     print("⏳ %s chạm giới hạn theo phút, chờ %.0fs rồi thử lại." % (ten_khoa or model, giay), flush=True)
                     time.sleep(giay + 2); lan += 1
                     continue
@@ -687,6 +750,7 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa=""):
                 break
             if r.status_code == 400 and re.search("thinking", msg, re.I) and "thinkingConfig" in payload["generationConfig"]:
                 del payload["generationConfig"]["thinkingConfig"]
+                goi = payload
                 continue
             if r.status_code in (500, 502, 503, 504) and lan < 2:
                 time.sleep((lan + 1) * 10); lan += 1

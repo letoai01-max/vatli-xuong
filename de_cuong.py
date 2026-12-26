@@ -80,7 +80,8 @@ def ds_model(gc):
         cfg = {}
     chinh = cfg.get("MODEL_CHINH") or MODEL_MAC_DINH
     du_phong = [m for m in re.split(r"[,;\s]+", cfg.get("MODEL_DU_PHONG", "")) if m] or MODEL_DU_PHONG_MAC_DINH
-    return [chinh] + [m for m in du_phong if m != chinh]
+    ds = [chinh] + [m for m in du_phong if m != chinh]
+    return X.PV.sap_xep(ds) if getattr(X, "PV", None) else ds          # [26/12] theo sở trường của việc đang chạy
 
 
 def goi_gemini(he, nguoi, co_code, cac_model):

@@ -37,9 +37,9 @@ GIOI_HAN = {
     "gemini-2.5-flash":      {"rpd": 15,  "that": (5, 250_000, 20)},
     "gemini-2.5-flash-lite": {"rpd": 15,  "that": (10, 250_000, 20)},
     "gemini-4-hydrogen":     {"rpd": 15,  "that": (5, 250_000, 20)},
-    "groq-gpt-oss-120b":     {"rpd": 900, "that": (30, 8_000, 1000)},
-    "groq-qwen3.8-27b":      {"rpd": 900, "that": (30, 8_000, 1000)},
-    "groq-gpt-oss-20b":      {"rpd": 900, "that": (30, 8_000, 1000)},
+    "groq-gpt-oss-120b":     {"rpd": 90,  "that": (10, 8_000, 100)},      # [26/12] Groq giảm gói miễn phí từ 14/12/2026
+    "groq-qwen3.8-27b":      {"rpd": 90,  "that": (10, 8_000, 100)},
+    "groq-gpt-oss-20b":      {"rpd": 90,  "that": (10, 8_000, 100)},
 }
 
 
