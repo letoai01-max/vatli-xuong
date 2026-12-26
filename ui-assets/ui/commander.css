@@ -1,0 +1,172 @@
+/* Phông tự lưu trong kho, giấy phép SIL OFL */
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/be-vietnam-pro-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(fonts/be-vietnam-pro-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Saira';font-weight:100 900;font-display:swap;src:url(fonts/saira-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-400-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-600-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-700-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Saira';font-weight:100 900;font-display:swap;src:url(fonts/saira-vietnamese-wght-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;font-display:swap;src:url(fonts/be-vietnam-pro-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(fonts/be-vietnam-pro-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'Saira';font-weight:100 900;font-display:swap;src:url(fonts/saira-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+
+/* =====================================================================================
+   ui-assets/ui/commander.css - LỚP GIAO DIỆN "Premium AI Hybrid"                [26/12/2026]
+   Chỉ có tác dụng khi thẻ <html> mang class "vlx". Bỏ class này là về đúng giao diện cũ.
+   Không đổi ID, onclick, href hay class mà mã nghiệp vụ trong index.html đang dùng.
+   ===================================================================================== */
+html.vlx{--nen:#0B1120;--panel:#14243B;--panel-2:#0F1B2E;--vien:#24405F;--cyan:#168BCE;--sang:#35B9E9;--tot:#34D399;--canh:#F59E0B;--loi:#FB7185;--ai:#A78BFA;--chu:#DCE7F3;--phu:#9DB2C9;
+  scroll-behavior:smooth;scroll-padding-top:20px;color-scheme:dark}
+html.vlx body{background:var(--nen) radial-gradient(1100px 620px at 68% -120px,#17406a66,transparent 70%) no-repeat;color:var(--chu);font-family:'Be Vietnam Pro','Segoe UI',Tahoma,sans-serif;padding:20px 28px 48px 260px}
+html.vlx body>.max-w-7xl{max-width:1360px}
+html.vlx :is(h1,h2,h3,.vlx-tua,.vlx-so){font-family:'Saira','Be Vietnam Pro',sans-serif}
+html.vlx :is(a,button,summary,input,textarea):focus-visible{outline:2px solid var(--sang);outline-offset:2px}
+
+/* Khung nội dung: mặt đặc, không làm mờ nền, để số liệu dễ đọc và cuộn nhẹ */
+html.vlx .glass-panel{background:linear-gradient(180deg,#14243bf2,#0f1b2ef2);backdrop-filter:none;border:1px solid var(--vien);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff0d}
+html.vlx .glass-panel h2{font-size:1.2rem;font-weight:650;letter-spacing:0;text-transform:none;color:#fff}
+html.vlx .glass-panel h2+p{margin-top:5px;max-width:78ch}
+/* Chữ nhỏ 9-11px của bản cũ được nâng cỡ để đọc được */
+html.vlx .text-\[9px\]{font-size:11px}html.vlx .text-\[10px\]{font-size:12px}html.vlx .text-\[11px\]{font-size:13px}html.vlx .text-xs{font-size:13px;line-height:1.5}
+html.vlx .text-slate-400{color:var(--phu)}html.vlx .text-slate-500{color:#8ba1b9}
+html.vlx .bg-slate-900{background-color:#0a1424}
+
+/* Thanh điều hướng */
+.vlx-nav,.vlx-hero,.vlx-vung,.vlx-gt,.vlx-anh,.vlx-anh-nho,.vlx-logo{display:none}
+html.vlx .vlx-nav{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:232px;padding:20px 14px;background:#0a1322;border-right:1px solid #1b3049;z-index:30;overflow-y:auto}
+.vlx-nav .vlx-hieu{display:flex;align-items:center;gap:10px;padding:0 8px 18px;color:#fff;font:650 1.12rem/1.15 'Saira',sans-serif;text-decoration:none}
+.vlx-nav .vlx-hieu img{width:52px;height:52px;margin:-6px}
+.vlx-nav a.muc{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:8px;color:var(--phu);font-size:14px;text-decoration:none;border-left:3px solid transparent}
+.vlx-nav a.muc:hover{color:#fff;background:#14243b}
+.vlx-nav a.muc[aria-current]{color:#fff;background:#14304d;border-left-color:var(--sang)}
+.vlx-nav .nhom{margin:14px 12px 4px;font-size:12px;color:#7f96af}
+.vlx-nav .duoi{margin-top:auto;padding-top:18px}
+.vlx-nav .duoi button{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--vien);color:var(--phu);font-size:13px;text-align:left;background:none;cursor:pointer}
+.vlx-nav .duoi button:hover{color:#fff;border-color:var(--sang)}
+
+/* Đầu trang (thẻ header gốc) */
+html.vlx .vlx-dau{background:none;border:0;box-shadow:none;padding:4px 0 0;flex-direction:row}
+html.vlx .vlx-dau .logo-khung{display:none}
+html.vlx .vlx-dau h1{font-size:1.5rem;font-weight:700;letter-spacing:.02em;text-transform:none}
+html.vlx .vlx-dau h1+p{color:var(--phu);font-size:14px}
+
+/* Khu mở đầu: vòng điều phối 10 agent */
+html.vlx .vlx-hero{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.75fr);align-items:center;margin-top:8px}
+.vlx-hero .loi .vlx-tua{font-size:clamp(2rem,3.1vw,3.05rem);line-height:1.08;font-weight:700;color:#fff;text-wrap:balance}
+.vlx-hero .loi p{margin:16px 0 24px;color:var(--phu);font-size:16px;line-height:1.6;max-width:42ch}
+.vlx-nut{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:10px;background:var(--cyan);color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 #ffffff40}
+.vlx-nut:hover{background:#1c9ce5}
+.vlx-nut.phu{background:none;box-shadow:inset 0 0 0 1px var(--vien);color:var(--chu)}.vlx-nut.phu:hover{box-shadow:inset 0 0 0 1px var(--sang)}
+.vlx-hang{display:flex;flex-wrap:wrap;gap:10px}
+.vlx-tam{width:0;height:0;border:solid transparent;border-width:6px 0 6px 10px;border-left-color:currentColor;flex:none}
+.vlx-vong{position:relative;aspect-ratio:1.5;container-type:inline-size}
+.vlx-vong svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vlx-vong svg line{stroke:#2b5b86;stroke-width:1.2;transition:stroke .2s,stroke-width .2s}
+.vlx-vong svg line.bat{stroke:var(--m);stroke-width:3}
+.vlx-vong>img{position:absolute;left:50%;top:46%;width:33%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 34px #168bce88);pointer-events:none}
+.vlx-vong button{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;cursor:pointer;color:var(--chu);font-size:clamp(11px,1.75cqw,14px);font-weight:600;text-align:center;line-height:1.2;border-radius:12px}
+.vlx-vong button img{display:block;width:100%;margin-bottom:1px;transition:transform .22s ease-out}
+.vlx-vong button:hover img,.vlx-vong button:focus-visible img{transform:translateY(-5%) scale(1.07)}
+.vlx-vong button span{display:block;white-space:nowrap;position:relative;left:50%;transform:translateX(-50%);width:max-content}
+.vlx-dongho{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--vien);border-radius:14px;background:#0f1b2e;margin-top:18px}
+.vlx-dongho a{padding:16px 20px;text-decoration:none;color:var(--phu);font-size:13.5px;border-left:1px solid #1d3550;transition:background .15s}
+.vlx-dongho a:first-child{border:0}.vlx-dongho a:hover{background:#14304d}
+.vlx-dongho .vlx-so{display:block;font-size:1.9rem;line-height:1.15;font-weight:650;color:#fff;font-variant-numeric:tabular-nums}
+.vlx-dongho .vlx-so small{font-size:1rem;font-weight:500;color:var(--phu)}
+.vlx-dongho [data-muc=tot] .vlx-so{color:var(--tot)}.vlx-dongho [data-muc=canh] .vlx-so{color:var(--canh)}.vlx-dongho [data-muc=loi] .vlx-so{color:var(--loi)}
+
+html.vlx .vlx-vung{display:block;font:650 1.55rem/1.2 'Saira',sans-serif;color:#fff;padding-top:26px;margin-bottom:-6px}
+
+/* Trung tâm agent */
+html.vlx .vlx-agents{background:none;border:0;box-shadow:none;padding:0}
+html.vlx .vlx-agents>h2{display:none}
+html.vlx .vlx-luoi{max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.vlx-the{display:contents}
+html.vlx .vlx-the{--m:var(--sang);display:flex;flex-direction:column;position:relative;border-radius:16px;border:1px solid color-mix(in srgb,var(--m) 26%,#1b3049);background:radial-gradient(130% 62% at 50% 20%,color-mix(in srgb,var(--m) 20%,transparent),transparent 72%),linear-gradient(180deg,#14243b,#0c1627);box-shadow:inset 0 1px 0 #ffffff14,0 14px 26px -18px #000;transition:transform .2s ease-out,border-color .2s,box-shadow .2s}
+html.vlx .vlx-the:hover,html.vlx .vlx-the:focus-within{transform:translateY(-4px);border-color:var(--m);box-shadow:inset 0 1px 0 #ffffff22,0 20px 34px -20px color-mix(in srgb,var(--m) 70%,#000)}
+html.vlx .vlx-the>a{display:flex!important;flex:1;background:none;border:0;transform:none!important;padding:8px 16px 6px;border-radius:16px;align-items:stretch}
+html.vlx .vlx-the>a>i{display:none}
+html.vlx .vlx-the .vlx-anh{display:block;width:min(100%,176px);aspect-ratio:1;margin:0 auto 4px;object-fit:contain;transition:transform .25s ease-out}
+html.vlx .vlx-the:hover .vlx-anh{transform:scale(1.05)}
+html.vlx .vlx-the>a>span{white-space:normal;overflow:visible}
+html.vlx .vlx-the>a>span:nth-of-type(1){font:650 1.08rem/1.25 'Saira',sans-serif;color:#fff}
+html.vlx .vlx-the>a>span:nth-of-type(2){font-size:13px;line-height:1.45;color:var(--phu)}
+html.vlx .vlx-gt{display:flex;align-items:center;justify-content:space-between;margin:8px 16px 14px;font-size:13px;color:var(--phu)}
+.vlx-gt button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--vien);background:#0a1424;color:var(--chu);border-radius:8px;padding:7px 11px;cursor:pointer;font-weight:600}
+.vlx-gt button:hover{border-color:var(--m)}.vlx-gt .vlx-tam{border-width:5px 0 5px 8px;border-left-color:var(--m)}
+.vlx-gt .tt-ban{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--tot)}
+.vlx-gt .tt-ban::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}.vlx-gt .tt-ban.xau{color:var(--loi)}
+
+/* Sức khoẻ 10 agent */
+html.vlx .vlx-suckhoe{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+html.vlx .vlx-suckhoe .agent-card{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;padding:8px 12px 8px 8px;background:#0c1829;border-color:#1f3a57;border-radius:10px}
+html.vlx .vlx-suckhoe .agent-card:hover{transform:none}
+html.vlx .vlx-anh-nho{display:block;grid-row:1/3;width:44px;height:44px}
+html.vlx .vlx-suckhoe .agent-card>.truncate{white-space:normal;line-height:1.25;font-size:13px;align-self:end}
+html.vlx .vlx-suckhoe .tt{font-size:13px;align-self:start}html.vlx .tt .cham{width:8px;height:8px}
+html.vlx .agent-card.chua-tot{border-color:var(--loi);background:#2a1522}
+
+/* Biểu đồ phút, bản đồ nhiệt */
+html.vlx .qp-bieu-do{height:168px;gap:4px;background:repeating-linear-gradient(0deg,transparent 0 41px,#1b3049 41px 42px)}
+html.vlx .qp-cot>i{border-radius:4px 4px 0 0}
+html.vlx .qp-cot:hover>i{filter:brightness(1.25)}
+html.vlx .qp-bando{font-size:11px;border-spacing:2px 3px}
+html.vlx .qp-bando td.qp-o{width:auto;min-width:22px;height:25px;background:#0c1829}
+html.vlx .qp-bando :is(th.nhan,td.nhan){font-size:13px;position:sticky;left:0;background:#112034;z-index:1}
+html.vlx .qp-bando :is(td.phu,td.tong){font-size:13px}html.vlx .qp-bando th.phu{font-size:12px;width:58px;padding-left:4px}html.vlx .qp-bando td.phu{padding-left:6px}html.vlx .qp-bando th.phu.trai{width:auto}
+html.vlx .qp-bando th{color:var(--phu)}
+html.vlx .qp-bando tbody tr:hover td.nhan{color:#fff;background:#14304d}
+
+/* Lịch chạy, hạn mức, nhật ký */
+html.vlx #ll-bang thead tr{text-transform:none;letter-spacing:0;font-size:13px}
+html.vlx #ll-bang tbody tr:hover{background:#14304d55}
+html.vlx #hk-noi-dung .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+html.vlx #hk-noi-dung .grid>div{background:#0c1829;padding:12px 14px}
+html.vlx #hk-noi-dung .grid .h-1\.5{height:9px;margin:9px 0}
+html.vlx #hk-noi-dung .grid>div>div:first-child>span:first-child{overflow-wrap:anywhere;font-weight:600}
+html.vlx .vlx-nhatky{padding:20px;font-size:13px}
+html.vlx .vlx-nhatky #terminal-log{max-height:280px;overflow:auto}
+html.vlx .vlx-nhatky #terminal-log>div{padding:5px 0;border-bottom:1px solid #1b304966}
+
+/* Hộp xem phim */
+.vlx-phim{width:min(1040px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #24405F;border-radius:16px;background:#0b1526;color:#DCE7F3;overflow:auto;font-family:'Be Vietnam Pro','Segoe UI',sans-serif}
+.vlx-phim::backdrop{background:#040914e0}
+.vlx-phim video{display:block;width:100%;aspect-ratio:16/9;background:#070d18}
+.vlx-phim .than{display:flex;gap:20px;justify-content:space-between;align-items:center;padding:16px 20px}
+.vlx-phim h3{font-size:1.35rem;font-weight:650;color:#fff;margin:0}.vlx-phim p{margin:4px 0 0;color:#9DB2C9;font-size:14px}
+.vlx-phim .loi-phim{padding:0 20px 16px;color:#F59E0B;font-size:14px}.vlx-phim [hidden]{display:none}
+.vlx-phim .vlx-hang{flex-wrap:nowrap}.vlx-phim .vlx-nut{white-space:nowrap}
+
+/* Nút quay lại giao diện mới (chỉ hiện ở giao diện cũ) */
+.vlx-doi{position:fixed;right:14px;bottom:14px;z-index:20;padding:8px 14px;border-radius:8px;background:#14243B;border:1px solid #24405F;color:#DCE7F3;font-size:12px;cursor:pointer}
+
+@media (min-width:768px){html.vlx .glass-panel>.flex.justify-between>.flex.flex-wrap{flex:0 0 auto;max-width:48%;justify-content:flex-end}}
+@media (max-width:1180px){
+  html.vlx body{padding:0 16px 40px}
+  html.vlx{scroll-padding-top:66px}
+  html.vlx .vlx-nav{position:sticky;top:0;inset:auto;width:auto;flex-direction:row;align-items:center;gap:4px;margin:0 -16px 12px;padding:8px 12px;border:0;border-bottom:1px solid #1b3049;overflow-x:auto;scrollbar-width:none}
+  .vlx-nav .vlx-hieu{padding:0 6px 0 0}.vlx-nav .vlx-hieu span,.vlx-nav .nhom{display:none}.vlx-nav .vlx-hieu img{width:42px;height:42px;margin:-3px 0;max-width:none}
+  .vlx-nav a.muc{white-space:nowrap;border-left:0;padding:10px 12px}
+  .vlx-nav .duoi{margin:0;padding:0}.vlx-nav .duoi button{white-space:nowrap}
+  html.vlx .vlx-hero{grid-template-columns:1fr}
+  html.vlx .vlx-luoi{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.vlx .vlx-suckhoe{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.vlx #hk-noi-dung .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  html.vlx .vlx-dau{flex-direction:column;align-items:flex-start;gap:12px}html.vlx .vlx-dau h1{font-size:1.25rem}
+  html.vlx .vlx-vong{aspect-ratio:1.02;margin:6px 0}
+  .vlx-vong button{font-size:11px}.vlx-vong button span{white-space:normal;width:max-content;max-width:82px}
+  .vlx-dongho{grid-template-columns:1fr 1fr}.vlx-dongho a{padding:14px}.vlx-dongho a:nth-child(3){border-left:0}.vlx-dongho a:nth-child(n+3){border-top:1px solid #1d3550}
+  html.vlx .vlx-luoi,html.vlx .vlx-suckhoe{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html.vlx .vlx-the>a{padding:4px 12px}html.vlx .vlx-the .vlx-anh{width:min(100%,130px)}
+  html.vlx .vlx-gt{margin:6px 12px 12px;flex-wrap:wrap;gap:8px}
+  html.vlx #hk-noi-dung .grid{grid-template-columns:1fr}
+  html.vlx .glass-panel:not(.vlx-agents,.vlx-dau){padding:16px}
+  html.vlx .qp-bieu-do{gap:2px;height:130px}
+  html.vlx #ll-bang table{min-width:640px}
+  .vlx-phim .than{flex-direction:column;align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){html.vlx{scroll-behavior:auto}html.vlx *{transition:none!important;animation:none!important}}
