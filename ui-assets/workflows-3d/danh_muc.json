@@ -1,0 +1,73 @@
+{
+  "_huong_dan": "DANH MỤC CẢNH QUY TRÌNH 3D [27/12/2026]. Một nguồn cho cả tệp dựng mô hình (dung_glb.py) và trang web (quy-trinh-3d.js). Mỗi trạm: kieu = mẫu mô hình 3D; wf = workflow GitHub quyết định trạng thái của trạm; theo_buoc = các trạm dùng chung một workflow thì trạm đang sáng suy ra từ số bước GitHub báo (x/y bước), không đoán. wf rỗng = bước chạy trên Apps Script, chưa có trạng thái trên GitHub nên trạm không bao giờ sáng. Đổi tên/mô tả ở đây không cần dựng lại GLB; đổi số trạm hoặc kieu thì chạy lại dung_glb.py.",
+  "phien_ban": 1,
+  "canh": [
+    {
+      "ma": "kho-chung", "ten": "Kho chung · ngân hàng câu hỏi", "mau": "#A78BFA", "tep": "kho-chung.glb",
+      "mo_ta": "Dây chuyền chạy hằng ngày: đề mới tải về được tách câu, duyệt 5 tầng, tự giải, chống trùng rồi xuất cho trang duyệt.",
+      "tram": [
+        { "kieu": "doc_de", "ten": "Đọc đề", "mo": "Tách câu hỏi từ file đề mới tải về (PDF, Word, ảnh, tệp nén).", "vao": "File đề trong tab DaTai / Drive", "lam": "Xưởng đọc đề · Gemini model nhanh", "ra": "Dòng mới trong NganHangCauHoi", "wf": ["doc_de"] },
+        { "kieu": "duyet", "ten": "Duyệt câu", "mo": "Năm tầng kiểm: định dạng, chống trùng, hướng dẫn chấm, giải bằng code, đối chiếu khác hãng.", "vao": "Câu chưa duyệt", "lam": "Xưởng duyệt câu · Gemini model giỏi + Groq / OpenRouter", "ra": "AI duyệt / Cần người xem / Loại", "wf": ["duyet_cau", "cuu_loai"] },
+        { "kieu": "tu_giai", "ten": "Tự giải", "mo": "Giải câu thiếu lời giải; hai lời giải độc lập phải khớp mới ghi.", "vao": "Câu chờ duyệt chưa có lời giải", "lam": "Gemini (giải bằng code) + Groq / OpenRouter / Cloudflare (khác hãng)", "ra": "Lời giải + ghi chú ✔ / ⚠", "wf": ["tu_giai"] },
+        { "kieu": "trung_lap", "ten": "Chống trùng", "mo": "So chữ (3 từ liên tiếp) và so ý (véc-tơ ngữ nghĩa Cloudflare bge-m3).", "vao": "Toàn bộ ngân hàng câu", "lam": "chi_muc_trung (không gọi AI) + chi_muc_ngu_nghia (Cloudflare)", "ra": "Tab ChiMucTrung, ChiMucNguNghia", "wf": ["chi_muc_trung", "chi_muc_ngu_nghia"] },
+        { "kieu": "du_lieu", "ten": "Xuất dữ liệu", "mo": "Xuất questions.json, ảnh, hạn mức khoá và sức khoẻ agent cho trang web.", "vao": "NganHangCauHoi, Quota_SuDung, tab Agent", "lam": "xuat_de.py (không gọi AI)", "ra": "questions.json, quota_gemini.json, suc_khoe_agent.json", "wf": ["Xuat_de", "quet-anh-cron"] }
+      ]
+    },
+    {
+      "ma": "khao-thi", "ten": "Agent tạo đề", "mau": "#38BDF8", "tep": "khao-thi.glb",
+      "mo_ta": "Từ yêu cầu của thầy tới đề hoàn chỉnh: ma trận, sinh câu, kiểm định độc lập, xuất Word và trộn mã đề.",
+      "tram": [
+        { "kieu": "tai_lieu", "ten": "Tiếp nhận yêu cầu", "mo": "Agent tạo đề (Apps Script) nhận yêu cầu, ghi gói việc lên Drive rồi gọi xưởng.", "vao": "Yêu cầu đề + Kho chung", "lam": "Agent tạo đề (Apps Script)", "ra": "Gói việc goi_*.json", "wf": [] },
+        { "kieu": "ma_tran", "ten": "Phân tích ma trận", "mo": "Lập ma trận và bản đặc tả theo CT 2018.", "vao": "Gói việc", "lam": "Gemini model giỏi", "ra": "Ma trận + đặc tả", "wf": ["tao_kiem_tra_ma_tran_va_dac_ta"] },
+        { "kieu": "sinh", "ten": "Sinh câu hỏi", "mo": "Soạn câu theo ma trận; sửa câu theo yêu cầu của thầy.", "vao": "Ma trận, câu mẫu trong Kho chung", "lam": "Gemini model giỏi", "ra": "Đề nháp + đáp án", "wf": ["tao_de", "sua_de"] },
+        { "kieu": "kiem_dinh", "ten": "Kiểm định", "mo": "Giải độc lập không xem đáp án, đối chiếu nhiều nguồn, gắn cờ câu bất đồng.", "vao": "Đề nháp (không kèm đáp án)", "lam": "Gemini + Groq / OpenRouter", "ra": "Phiếu kiểm định", "wf": ["kiem_dinh_de"] },
+        { "kieu": "xuat", "ten": "Xuất đề", "mo": "Xuất Word đúng khuôn, trộn mã đề.", "vao": "Đề đã kiểm định", "lam": "xuat_word, tron_de (không gọi AI)", "ra": "Tệp Word, các mã đề", "wf": ["xuat_word", "tron_de", "tron_de_word"] }
+      ]
+    },
+    {
+      "ma": "giao-an", "ten": "Soạn giáo án", "mau": "#34D399", "tep": "giao-an.glb",
+      "mo_ta": "Một lượt soan_giao_an đi qua các bước từ phân tích chương trình tới xuất file; E-learning nâng cấp và xuất bản.",
+      "tram": [
+        { "kieu": "nhan_dang", "ten": "Phân tích chương trình", "mo": "Đọc yêu cầu cần đạt của bài theo CT 2018.", "vao": "Bài học, YCCĐ", "lam": "Gemini model giỏi", "ra": "Khung bài dạy", "wf": ["soan_giao_an"], "theo_buoc": true },
+        { "kieu": "muc_tieu", "ten": "Mục tiêu", "mo": "Viết mục tiêu kiến thức, năng lực, phẩm chất.", "vao": "Khung bài dạy", "lam": "Gemini model giỏi", "ra": "Mục tiêu", "wf": ["soan_giao_an"], "theo_buoc": true },
+        { "kieu": "hoat_dong", "ten": "Hoạt động", "mo": "Thiết kế chuỗi hoạt động dạy học.", "vao": "Mục tiêu", "lam": "Gemini model giỏi", "ra": "Tiến trình dạy học", "wf": ["soan_giao_an"], "theo_buoc": true },
+        { "kieu": "danh_gia", "ten": "Sản phẩm & đánh giá", "mo": "Sản phẩm học tập và tiêu chí đánh giá.", "vao": "Tiến trình", "lam": "Gemini + rà soát khác hãng", "ra": "Phiếu, rubric", "wf": ["soan_giao_an"], "theo_buoc": true },
+        { "kieu": "dinh_dang", "ten": "Định dạng", "mo": "Chuẩn hoá công thức, bảng, khuôn KHBD.", "vao": "Bản soạn", "lam": "Mã định dạng (không gọi AI)", "ra": "Bản chuẩn khuôn", "wf": ["soan_giao_an"], "theo_buoc": true },
+        { "kieu": "xuat", "ten": "Xuất file", "mo": "Xuất Word; E-learning dựng storyboard và học liệu.", "vao": "Bản chuẩn khuôn", "lam": "soan_giao_an, elearning", "ra": "Word, gói E-learning", "wf": ["soan_giao_an", "elearning"], "theo_buoc": true }
+      ]
+    },
+    {
+      "ma": "hsg", "ten": "Phân tích đề HSG", "mau": "#FBBF24", "tep": "hsg.glb",
+      "mo_ta": "Một lượt phan_tich_de đi qua nhận dạng, phân loại chủ đề, phân tích phương pháp; chuyên đề tổng hợp thành tài liệu.",
+      "tram": [
+        { "kieu": "tai_lieu", "ten": "Tiếp nhận đề", "mo": "Nhận đề HSG cần phân tích.", "vao": "Đề HSG (PDF, Word)", "lam": "Xưởng phân tích đề", "ra": "Đề đã đọc", "wf": ["phan_tich_de"], "theo_buoc": true },
+        { "kieu": "nhan_dang", "ten": "Nhận dạng", "mo": "Nhận dạng từng câu, hình, dữ kiện.", "vao": "Đề đã đọc", "lam": "Gemini model giỏi", "ra": "Danh sách câu", "wf": ["phan_tich_de"], "theo_buoc": true },
+        { "kieu": "phan_loai", "ten": "Phân loại chủ đề", "mo": "Gắn chủ đề, mức độ, dạng bài.", "vao": "Danh sách câu", "lam": "Gemini model giỏi", "ra": "Bảng phân loại", "wf": ["phan_tich_de"], "theo_buoc": true },
+        { "kieu": "phuong_phap", "ten": "Phân tích phương pháp", "mo": "Chỉ ra phương pháp giải, kiến thức then chốt.", "vao": "Bảng phân loại", "lam": "Gemini model giỏi", "ra": "Phân tích phương pháp", "wf": ["phan_tich_de"], "theo_buoc": true },
+        { "kieu": "bao_cao", "ten": "Tổng hợp báo cáo", "mo": "Viết báo cáo; chuyên đề HSG tổng hợp tài liệu theo chủ đề.", "vao": "Phân tích", "lam": "phan_tich_de, chuyen_de (có phản biện khác hãng)", "ra": "Báo cáo, chuyên đề", "wf": ["phan_tich_de", "chuyen_de"], "theo_buoc": true }
+      ]
+    },
+    {
+      "ma": "stem", "ten": "STEM / Thí nghiệm", "mau": "#2DD4BF", "tep": "stem.glb",
+      "mo_ta": "Agent STEM chạy trên Apps Script, chưa có tác vụ xưởng Python: cảnh mô tả các bước, không có trạng thái động.",
+      "tram": [
+        { "kieu": "thiet_bi", "ten": "Thiết bị", "mo": "Chọn dụng cụ, vật liệu thí nghiệm.", "vao": "Chủ đề STEM", "lam": "Agent STEM (Apps Script)", "ra": "Danh sách thiết bị", "wf": [] },
+        { "kieu": "tham_so", "ten": "Thiết lập tham số", "mo": "Đặt các đại lượng, điều kiện.", "vao": "Thiết bị", "lam": "Agent STEM (Apps Script)", "ra": "Bộ tham số", "wf": [] },
+        { "kieu": "mo_phong", "ten": "Mô phỏng", "mo": "Mô phỏng hiện tượng theo tham số.", "vao": "Bộ tham số", "lam": "Agent STEM (Apps Script)", "ra": "Kết quả mô phỏng", "wf": [] },
+        { "kieu": "quan_sat", "ten": "Quan sát kết quả", "mo": "Đọc số liệu, đồ thị.", "vao": "Kết quả mô phỏng", "lam": "Agent STEM (Apps Script)", "ra": "Số liệu, đồ thị", "wf": [] },
+        { "kieu": "bao_cao", "ten": "Báo cáo", "mo": "Phiếu học tập, báo cáo thí nghiệm.", "vao": "Số liệu", "lam": "Agent STEM (Apps Script)", "ra": "Phiếu, báo cáo", "wf": [] }
+      ]
+    },
+    {
+      "ma": "meta", "ten": "Meta-Agent điều phối", "mau": "#FB923C", "tep": "meta.glb",
+      "mo_ta": "Bộ não AI nhận yêu cầu, phân bổ phút chạy, giao việc cho các agent, canh gác và hợp nhất kết quả.",
+      "tram": [
+        { "kieu": "yeu_cau", "ten": "Tiếp nhận yêu cầu", "mo": "Bộ não AI nhận yêu cầu từ trang điều phối.", "vao": "Yêu cầu của thầy", "lam": "bo_nao.py · Gemini", "ra": "Kế hoạch việc", "wf": ["bo_nao"] },
+        { "kieu": "ke_hoach", "ten": "Lập kế hoạch", "mo": "Phân bổ phút chạy GitHub theo mức quan trọng từng việc.", "vao": "Ngân sách phút, lịch", "lam": "quota_phut.py (không gọi AI)", "ra": "Cổng chạy / hoãn", "wf": ["quota_phut"] },
+        { "kieu": "phan_cong", "ten": "Phân công agent", "mo": "Các tác vụ đang được giao cho xưởng (đếm thật từ GitHub).", "vao": "Kế hoạch", "lam": "Các workflow của xưởng", "ra": "Lượt chạy", "wf": ["*"] },
+        { "kieu": "phu_thuoc", "ten": "Kiểm tra phụ thuộc", "mo": "Canh gác: agent quá nhịp, lỗi, hạn mức.", "vao": "Tab Agent, Quota_SuDung", "lam": "canh_gac.py", "ra": "Cảnh báo Telegram", "wf": ["canh_gac"] },
+        { "kieu": "hop_nhat", "ten": "Hợp nhất kết quả", "mo": "Hợp nhất số liệu các agent ra trang điều khiển.", "vao": "Kết quả các agent", "lam": "xuat_de.py, quota_gemini", "ra": "Tệp JSON công khai", "wf": ["Xuat_de", "quota_gemini"] }
+      ]
+    }
+  ]
+}

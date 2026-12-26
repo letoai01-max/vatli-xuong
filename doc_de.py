@@ -190,6 +190,18 @@ def tai_ve(drive, file_id, xuat_pdf=False):
     return buf.getvalue()
 
 
+def _can_unar():
+    """[26/12/2026] rarfile cần một chương trình giải RAR. Chỉ cài unar khi lượt chạy thật sự gặp tệp .rar (như LibreOffice ở word_sang_pdf)."""
+    if any(shutil.which(t) for t in ("unrar", "unar", "7z", "7zz")):
+        return
+    print("Cài unar để giải nén RAR (lần đầu trong lượt)…", flush=True)
+    for lenh in (["install", "-y", "-qq", "unar"], ["update", "-qq"], ["install", "-y", "-qq", "unar"]):
+        subprocess.run((["sudo"] if shutil.which("sudo") else []) + ["apt-get"] + lenh, capture_output=True, timeout=300)
+        if shutil.which("unar"):
+            return
+    raise RuntimeError("Không cài được unar nên chưa giải nén được tệp .rar")
+
+
 def word_sang_pdf(du_lieu, ten):
     if not shutil.which("soffice"):
         print("Cài LibreOffice để đổi Word sang PDF (lần đầu trong lượt)…")
@@ -275,6 +287,7 @@ def giai_nen(du_lieu):
             import rarfile
         except ImportError:
             raise RuntimeError("Chưa cài thư viện rarfile: thêm 'pip install rarfile' và 'sudo apt-get install -y unar' vào workflow")
+        _can_unar()
         with rarfile.RarFile(io.BytesIO(du_lieu)) as r:
             for info in r.infolist():
                 ten = info.filename

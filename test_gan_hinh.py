@@ -1,55 +1,89 @@
-"""Kiểm thử nhanh logic gắn hình (không cần PDF/Sheet). Chạy: python test_gan_hinh.py
-Mỗi lần sửa quet_bu_hinh_anh.py hãy chạy lại để chắc không tái phát lỗi gắn sai / gắn dư."""
+"""test_gan_hinh.py – kiểm thử nhanh logic gắn hình (không cần Sheet). Chạy: python test_gan_hinh.py
+Mỗi lần sửa quet_bu_hinh_anh.py hãy chạy lại để chắc không tái phát lỗi gắn sai / gắn dư.
+[26/12/2026] Viết lại theo quet_bu_hinh_anh.py hiện tại: bản cũ thử các hàm của phiên bản trước 21/11 (so_hinh_toi_da, cờ "nhieu"…) nên luôn hỏng.
+Việc gộp mảnh vụn, bỏ hình quá nhỏ và bỏ phần ĐÁP ÁN nay nằm ở trich_pdf → thử bằng PDF dựng tại chỗ."""
+import io
+
+import fitz
+from PIL import Image
+
 import quet_bu_hinh_anh as q
 
 PAGES = [{"w": 600, "h": 800, "ncol": 1, "mid": 300}]
-NEO = [{"id": 0, "so": 1, "page": 0, "col": 0, "bbox": (50, 100, 120, 112), "phan": 1},
-       {"id": 1, "so": 2, "page": 0, "col": 0, "bbox": (50, 400, 120, 412), "phan": 1}]
-DONG = [{"page": 0, "col": 0, "bbox": (50, 100, 300, 112), "text": "Câu 1. Cho đồ thị"},
-        {"page": 0, "col": 0, "bbox": (50, 300, 300, 312), "text": "Hướng dẫn giải"},
-        {"page": 0, "col": 0, "bbox": (50, 400, 300, 412), "text": "Câu 2. Mạch điện"}]
 
 
-def H(b):
-    return {"page": 0, "col": 0, "bbox": b, "raster": True, "ids": [], "xrefs": []}
+def neo(i, y, page=0):
+    return {"id": i, "so": i + 1, "page": page, "col": 0, "bbox": (50, y, 120, y + 12), "phan": 1}
 
 
-def chay(hinh):
-    r = q.gan_hinh_cho_cau(PAGES, DONG, NEO, hinh)
-    return {k: len(v["hinh"]) for k, v in r.items()}, r
+def H(b, page=0):
+    return {"page": page, "col": 0, "bbox": b, "raster": True, "ids": [], "xrefs": []}
 
 
-def test_manh_vun_lot_trong_hinh_lon():
-    n, _ = chay([H((60, 150, 260, 260)), H((70, 160, 120, 200))])
-    assert n[0] == 1
+def gan(hinh, ds_neo, pages=PAGES):
+    return q.gan_hinh_cho_cau(pages, [], ds_neo, hinh)
 
 
-def test_hinh_loi_giai_khong_gan_vao_de():
-    n, _ = chay([H((60, 150, 260, 260)), H((60, 320, 260, 380))])
-    assert n[0] == 1
+def anh(w, h, mau):
+    b = io.BytesIO()
+    Image.new("RGB", (w, h), mau).save(b, "PNG")
+    return b.getvalue()
 
 
-def test_hinh_qua_nho_bi_bo():
-    n, _ = chay([H((60, 420, 70, 425))])
-    assert n[1] == 0
+def pdf(chu, hinh):
+    d = fitz.open()
+    p = d.new_page(width=600, height=800)
+    for y, t in chu:
+        p.insert_text((50, y), t, fontsize=11)
+    for i, (r, co) in enumerate(hinh):
+        p.insert_image(fitz.Rect(*r), stream=anh(*co, (40 * i % 255, 90, 160)))
+    return fitz.open(stream=d.tobytes(), filetype="pdf")
 
 
-def test_nhieu_hinh_bi_co_nhieu():
-    _, r = chay([H((60 + 100 * i, 430, 150 + 100 * i, 470)) for i in range(4)])
-    assert r[1].get("nhieu") is True
+def test_hinh_thuoc_cau_dung_ngay_tren():
+    r = gan([H((60, 150, 260, 260)), H((60, 430, 260, 500))], [neo(0, 100), neo(1, 400)])
+    assert [len(r[i]["hinh"]) for i in (0, 1)] == [1, 1] and r[0]["muc"] == "cao"
 
 
-def test_so_hinh_toi_da_theo_loi_van():
-    assert q.so_hinh_toi_da("Cho mạch") == 3
-    assert q.so_hinh_toi_da("Hình nào sau đây đúng?") == 4
-    assert q.so_hinh_toi_da("Hình 1, Hình 2, Hình 3, Hình 4, Hình 5") == 5
+def test_hinh_dau_trang_thuoc_cau_truoc_va_ha_muc():
+    r = gan([H((60, 40, 260, 120), 1)], [neo(0, 600), neo(1, 300, 1)], PAGES * 2)
+    assert len(r[0]["hinh"]) == 1 and r[0]["muc"] == "trung_binh" and not r[1]["hinh"]
 
 
-def test_hinh_sat_cau_sau_ha_muc():
-    # hình ngay trên 'Câu 2' (cách 4pt) nhưng cách xa chữ của câu 1 => hạ can_xem
-    dong = [d for d in DONG if d["text"] != "Hướng dẫn giải"]
-    r = q.gan_hinh_cho_cau(PAGES, dong, NEO, [H((60, 330, 260, 396))])
-    assert len(r[0]["hinh"]) == 1 and r[0]["muc"] == "can_xem"
+def test_qua_nhieu_hinh_thi_cat_va_can_xem():
+    r = gan([H((60, 120 + 20 * i, 90, 135 + 20 * i)) for i in range(q.TOI_DA_HINH_MOI_CAU + 2)], [neo(0, 100)])
+    assert len(r[0]["hinh"]) == q.TOI_DA_HINH_MOI_CAU and r[0]["muc"] == "can_xem"
+
+
+def test_so_hinh_de_nhac_toi():
+    assert q.so_hinh_neu("Cho mạch điện") == 0 and q.so_hinh_neu("Hình 1 và Hình 2") == 2 and q.so_hinh_neu("Cho hai đồ thị") == 2
+
+
+def test_mot_hang_xep_trai_sang_phai():
+    r = gan([H((300, 152, 400, 200)), H((60, 158, 160, 206))], [neo(0, 100)])
+    assert [h["bbox"][0] for h in r[0]["hinh"]] == [60, 300]
+
+
+def test_pdf_manh_vun_gop_vao_hinh_lon():
+    _, _, n, h = q.trich_pdf(pdf([(100, "Câu 1. Cho"), (400, "Câu 2. Cho")], [((60, 150, 260, 260), (400, 220)), ((70, 160, 130, 210), (120, 100))]))
+    assert len(n) == 2 and len(h) == 1
+
+
+def test_pdf_hinh_qua_nho_bi_bo():
+    _, _, _, h = q.trich_pdf(pdf([(100, "Câu 1. Cho")], [((60, 150, 72, 160), (400, 330)), ((60, 200, 160, 280), (30, 24))]))
+    assert h == []
+
+
+def test_pdf_phan_dap_an_khong_gan_vao_de():
+    chu = [(60, "Câu 1. Cho"), (160, "Câu 2. Cho"), (260, "Câu 3. Cho"), (400, "HƯỚNG DẪN GIẢI"), (420, "Câu 1. Ta có")]
+    d = fitz.open()
+    p = d.new_page(width=600, height=800)
+    for y, t in chu:
+        p.insert_htmlbox(fitz.Rect(50, y - 12, 400, y + 6), t)      # có dấu tiếng Việt nên không dùng phông mặc định của insert_text
+    p.insert_image(fitz.Rect(60, 80, 200, 150), stream=anh(300, 150, (9, 9, 9)))
+    p.insert_image(fitz.Rect(60, 440, 200, 520), stream=anh(300, 150, (99, 9, 9)))
+    _, _, n, h = q.trich_pdf(fitz.open(stream=d.tobytes(), filetype="pdf"))
+    assert len(n) == 3 and len(h) == 1
 
 
 if __name__ == "__main__":

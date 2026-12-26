@@ -8,6 +8,7 @@ python-docx>=1.2,<2   # [18/12/2026] 1.2 có add_comment (E-learning: nhận xé
 sympy>=1.12,<2
 pint>=0.23,<1
 ddgs>=9.0
+rarfile>=4.2,<5      # [26/12/2026] đọc đề nén .rar (doc_de.py tự cài unar khi gặp tệp RAR)
 edge-tts>=6.1
 matplotlib>=3.8
 numpy>=1.26

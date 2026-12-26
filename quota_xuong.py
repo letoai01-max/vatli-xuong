@@ -232,9 +232,14 @@ def xuat_json(ws, duong_dan=None):
         goi, ok, q429, loi = _so(r[2]), _so(r[3]), _so(r[4]), _so(r[5])
         gh = gioi_han_ngay(goc) or _so(r[10]) or None
         het = bool(gh and goi >= gh) or (q429 > 0 and ok == 0)
-        ds.append({"nhan": "%s · %s" % (goc, ten_khoa), "da_dung": int(goi),
+        ds.append({"nhan": (goc, ten_khoa), "da_dung": int(goi),
                    "gioi_han": int(gh) if gh else None, "trang_thai": "het" if het else "con"})
     ds.sort(key=lambda k: k["nhan"])
+    # [26/12/2026] Chỉ ghi "khoá gốc" / "khoá phụ N": tệp này công khai nên không để lộ tên secret (GROQ_API_KEY_1, OPENROUTER…)
+    phu = sorted({k["nhan"][1] for k in ds if k["nhan"][1] != "khoá gốc"})
+    for k in ds:
+        goc, ten = k["nhan"]
+        k["nhan"] = "%s · %s" % (goc, ten if ten == "khoá gốc" else "khoá phụ %d" % (phu.index(ten) + 1))
     noi_dung = {"cap_nhat": dt.datetime.now(_TZ_VN).isoformat(timespec="seconds"), "khoa": ds}
     with open(duong_dan, "w", encoding="utf-8") as f:
         json.dump(noi_dung, f, ensure_ascii=False, indent=2)

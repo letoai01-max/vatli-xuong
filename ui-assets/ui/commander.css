@@ -97,7 +97,7 @@ html.vlx .vlx-gt{display:flex;align-items:center;justify-content:space-between;m
 .vlx-gt button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--vien);background:#0a1424;color:var(--chu);border-radius:8px;padding:7px 11px;cursor:pointer;font-weight:600}
 .vlx-gt button:hover{border-color:var(--m)}.vlx-gt .vlx-tam{border-width:5px 0 5px 8px;border-left-color:var(--m)}
 .vlx-gt .tt-ban{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--tot)}
-.vlx-gt .tt-ban::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}.vlx-gt .tt-ban.xau{color:var(--loi)}
+.vlx-gt .tt-ban::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}.vlx-gt .tt-ban.xau{color:var(--loi)}.vlx-gt .tt-ban.ro{color:var(--phu)}
 
 /* Sức khoẻ 10 agent */
 html.vlx .vlx-suckhoe{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
@@ -129,6 +129,10 @@ html.vlx #hk-noi-dung .grid>div>div:first-child>span:first-child{overflow-wrap:a
 html.vlx .vlx-nhatky{padding:20px;font-size:13px}
 html.vlx .vlx-nhatky #terminal-log{max-height:280px;overflow:auto}
 html.vlx .vlx-nhatky #terminal-log>div{padding:5px 0;border-bottom:1px solid #1b304966}
+
+/* Khung duyệt câu */
+html.vlx #danh-sach-cau-hoi:empty{display:none}
+html.vlx #danh-sach-cau-hoi .question-card{background:#0c1829;border-color:#1f3a57;border-radius:12px}
 
 /* Hộp xem phim */
 .vlx-phim{width:min(1040px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #24405F;border-radius:16px;background:#0b1526;color:#DCE7F3;overflow:auto;font-family:'Be Vietnam Pro','Segoe UI',sans-serif}

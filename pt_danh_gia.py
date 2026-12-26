@@ -163,12 +163,14 @@ def can_theo_moc(cau, muc_tieu):
     lenh = []                                                             # [mức AI, tỉ lệ đúng, thứ tự, mã, nơi ghi]
     for c in cau:
         chung = _ti_le(c.get("ti_le_dung_du_kien"), 0.5)
-        muc_cau = c.get("muc_do") if c.get("muc_do") in MUC else "TH"
+        muc_goc = c.get("muc_do_ai") or c.get("muc_do")                    # [26/12] gọi lại lần hai vẫn tính từ mức AI ban đầu, không từ mức đã cân
+        muc_cau = muc_goc if muc_goc in MUC else "TH"
         if c.get("dang") == "DS":
             ys = {str(y.get("y", "")).strip().lower()[:1]: y for y in (c.get("y_ds") or [])}
             c["y_ds"] = [dict(ys.get(k) or {}, y=k) for k in "abcd"]
             for y in c["y_ds"]:
-                m = y.get("muc_do") if y.get("muc_do") in MUC else muc_cau
+                m = y.get("muc_do_ai") or y.get("muc_do")
+                m = m if m in MUC else muc_cau
                 lenh.append((m, _ti_le(y.get("ti_le_dung"), chung), len(lenh), c["ma"] + y["y"], y))
         else:
             lenh.append((muc_cau, chung, len(lenh), c["ma"], c))

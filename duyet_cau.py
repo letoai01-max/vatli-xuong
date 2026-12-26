@@ -64,6 +64,8 @@ Mỗi lượt gọi Gemini / Groq được ghi vào tab Quota_SuDung (dòng "xư
   so câu đang duyệt với các câu ĐÃ CÓ TỪ TRƯỚC trong kho (dòng phía trên).
   • Giống chữ ≥ 90% (gần như chép lại): TRUNG_CHE_DO = "ghi_chu" (mặc định) chỉ ghi chú; "chan" → "Cần người xem".
   • Giống dạng ≥ 85% nhưng khác số liệu: luôn chỉ ghi chú "cùng dạng, khác số liệu" (câu đổi số vẫn có ích).
+  [27/12/2026] Thêm tab ChiMucNguNghia (chi_muc_ngu_nghia.py, véc-tơ ngữ nghĩa Cloudflare): câu không trùng chữ nhưng CÙNG Ý
+  (giống ý ≥ NGU_NGHIA_NGUONG, mặc định 95%) với câu có từ trước → CHỈ GHI CHÚ, không đổi trạng thái. NGU_NGHIA_CHE_DO = tat → bỏ qua.
 
 [21/11/2026] LUẬT XẾP LOẠI MỚI (CHE_DO_DUYET = "moi" mặc định; "cu" → chạy y như trước ngày này):
   • LOẠI NGAY ở tầng 1 (0 lượt Gemini): trắc nghiệm không đủ 4 phương án A–D, hoặc đúng/sai không đủ 4 ý a–d.
@@ -196,6 +198,11 @@ _groq_rong = {"lien_tiep": 0, "da_bao": False}
 def groq_da_ngat():
     return bool(GROQ_NGAT_SAU) and _groq_rong["lien_tiep"] >= GROQ_NGAT_SAU
 TRUNG_CHE_DO = os.environ.get("TRUNG_CHE_DO", "ghi_chu").strip().lower()
+NGU_NGHIA_CHE_DO = os.environ.get("NGU_NGHIA_CHE_DO", "ghi_chu").strip().lower()          # [27/12/2026] ghi_chu | tat
+try:
+    NGU_NGHIA_NGUONG = min(99.0, max(85.0, float(os.environ.get("NGU_NGHIA_NGUONG", "95"))))
+except ValueError:
+    NGU_NGHIA_NGUONG = 95.0
 CHE_DO_DUYET = os.environ.get("CHE_DO_DUYET", "moi").strip().lower()                    # [21/11] "cu" = như trước
 KHONG_HINH_BAT_DONG = os.environ.get("KHONG_HINH_BAT_DONG", "loai").strip().lower()    # [21/11] câu không hình mà chưa thống nhất: loai | xem
 MOI = CHE_DO_DUYET != "cu"
@@ -467,6 +474,47 @@ def doc_chi_muc(kho):
         r = (r + [""] * 11)[:11]
         kq[r[0].strip()] = [(r[k].strip(), so(r[k + 1]), so(r[k + 2])) for k in (1, 4, 7) if r[k].strip()]
     return kq
+
+
+def doc_chi_muc_ngu_nghia(kho):
+    """[27/12/2026] Tab ChiMucNguNghia → {mã câu: [(mã cùng ý, % giống ý), …]}; tắt, thiếu tab hoặc cũ hơn 3 ngày → {}."""
+    if NGU_NGHIA_CHE_DO == "tat":
+        return {}
+    try:
+        v = kho.worksheet("ChiMucNguNghia").get_all_values()[1:]
+    except Exception:
+        return {}
+    if not v:
+        return {}
+    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", str((v[0] + [""] * 8)[7]))
+    if not m or (dt.datetime.now(X.TZ).replace(tzinfo=None) - dt.datetime(int(m[3]), int(m[2]), int(m[1]))).days > 3:
+        print("Chỉ mục ngữ nghĩa chưa có hoặc đã cũ – bỏ qua.", flush=True)
+        return {}
+    kq = {}
+    for r in v:
+        r = (r + [""] * 8)[:8]
+        ds = []
+        for k in (1, 3, 5):
+            try:
+                if r[k].strip():
+                    ds.append((r[k].strip(), float(str(r[k + 1]).replace(",", "."))))
+            except ValueError:
+                pass
+        if r[0].strip() and ds:
+            kq[r[0].strip()] = ds
+    print("Chỉ mục ngữ nghĩa: %d câu có câu cùng ý." % len(kq), flush=True)
+    return kq
+
+
+def tang1_cung_y(x, chi_muc_nn, vi_tri):
+    """[27/12/2026] Chỉ ghi chú câu cùng ý (khác chữ) với câu có từ trước. Không bao giờ đổi trạng thái."""
+    if any(("trùng câu" in g) or ("Cùng dạng" in g) for g in x["ghi_chu"] + x["nghi_van"]):
+        return                                             # chỉ mục chữ đã nói rồi: khỏi ghi lặp
+    for ma, giong in chi_muc_nn.get(x["ma"], []):
+        if giong < NGU_NGHIA_NGUONG or vi_tri.get(ma, 10 ** 9) >= x["dong"] or x.get("trung_voi") == ma:
+            continue
+        x["ghi_chu"].append("Cùng ý với câu %s (giống ý %d%%, so bằng véc-tơ ngữ nghĩa; có thể chỉ khác số liệu)" % (ma, round(giong)))
+        return
 
 
 def tang1_trung(x, chi_muc, vi_tri):
@@ -1199,6 +1247,7 @@ def main():
 
     da_gap, nhom = {}, {}
     chi_muc = doc_chi_muc(kho)
+    chi_muc_nn = doc_chi_muc_ngu_nghia(kho)                         # [27/12/2026]
     vi_tri = {r[c["Mã câu"]].strip(): i for i, r in enumerate(d[1:], start=2) if len(r) > c["Mã câu"]}
     if CT:                                                              # [24/11] tự tắt các bậc cứu nếu tuần trước đo độ chính xác tụt
         CT.TAT_TAM = bool(_ct("CUU_DO_CHINH_XAC", False) and CT.doc_trang_thai(kho))
@@ -1280,6 +1329,7 @@ def main():
         for x in ds:
             tang1(x, yccd)
             if chi_muc: tang1_trung(x, chi_muc, vi_tri)
+            if chi_muc_nn: tang1_cung_y(x, chi_muc_nn, vi_tri)
         can_ai = [x for x in ds if not x["loi_nang"]]
         cac_lo = [can_ai[k:k + so_lo] for k in range(0, len(can_ai), so_lo)] if so_lo else ([can_ai] if can_ai else [])   # [28/11]
         try:

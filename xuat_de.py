@@ -1,5 +1,12 @@
 """
-chi_muc_trung.py – CHỈ MỤC CHỐNG TRÙNG CHO NGÂN HÀNG CÂU HỎI (Python, GitHub Actions, mỗi đêm) – CHỈ ĐỌC NganHangCauHoi.
+xuat_de.py – XUẤT questions.json CHO TRANG DUYỆT + CHỈ MỤC CHỐNG TRÙNG CHO NGÂN HÀNG CÂU HỎI (Python, GitHub Actions) – CHỈ ĐỌC NganHangCauHoi.
+
+[26/12/2026] Bản trước chỉ còn phần chỉ mục chống trùng: Xuat_de.yml, tu_giai.yml, quet-anh-cron.yml vẫn gọi tệp này để làm mới questions.json
+nhưng không có đoạn nào ghi tệp đó. Đã bổ sung xuat_questions() và trạng thái agent (suc_khoe.py); phần chỉ mục bên dưới giữ nguyên.
+Biến tuỳ chọn (env hoặc khoá cùng tên ở tab CauHinhDong): XUAT_QUESTIONS=false tắt xuất; XUAT_TRANG_THAI = các trạng thái cần xuất, cách nhau dấu phẩy
+(mặc định "Cần người xem"; thêm "Loại" thì nút "Cứu tự động" trên trang có câu để cứu). questions.json nằm trong kho công khai: chỉ xuất trạng thái cần thiết.
+
+CHỈ MỤC CHỐNG TRÙNG
 
 Với MỖI câu (trừ câu "Loại"), tìm tối đa 3 câu GIỐNG NHẤT trong toàn ngân hàng, tính 2 điểm (0–100%):
   • Giống chữ: so cả đề + phương án, KỂ CẢ số liệu → gần 100% là chép lại.
@@ -112,11 +119,69 @@ def tinh_chi_muc(cau, nguong_ghi=None):
     return kq
 
 
+COT_XUAT = (("ma_cau", ("Mã câu",)), ("noi_dung", ("Nội dung",)), ("phuong_an", ("Phương án",)), ("dap_an", ("Đáp án",)),
+            ("loi_giai", ("Lời giải / HDC", "Lời giải")), ("trang_thai", ("Trạng thái duyệt",)), ("link_anh", ("Link ảnh",)),
+            ("dang", ("Dạng",)), ("lop", ("Lớp",)))          # 7 khoá đầu như questions.json cũ; dang, lop: trang duyệt đã đọc sẵn (thiếu thì tự đoán dạng)
+
+
+def _tham_so(ten, mac_dinh):
+    return (os.environ.get(ten) or os.environ.get("CFG_" + ten) or mac_dinh).strip()
+
+
+def lap_questions(d, trang_thai):
+    """get_all_values() của NganHangCauHoi → danh sách câu có Trạng thái duyệt thuộc trang_thai. Thiếu cột bắt buộc → ValueError (không ghi đè tệp cũ)."""
+    td = [str(t).strip().lower() for t in d[0]] if d else []
+    c = {}
+    for khoa, ten in COT_XUAT:
+        c[khoa] = next((td.index(t.lower()) for t in ten if t.lower() in td), None)
+    thieu = [k for k in ("ma_cau", "noi_dung", "phuong_an", "dap_an", "trang_thai") if c[k] is None]
+    if thieu:
+        raise ValueError("NganHangCauHoi thiếu cột: " + ", ".join(thieu))
+    can = {t.strip().lower() for t in trang_thai.split(",") if t.strip()}
+    lay = lambda r, k: str(r[c[k]]).strip() if c[k] is not None and c[k] < len(r) else ""
+    return [{k: lay(r, k) for k, _ in COT_XUAT} for r in d[1:] if lay(r, "ma_cau") and lay(r, "trang_thai").lower() in can]
+
+
+def xuat_questions(kho, duong_dan="questions.json"):
+    if _tham_so("XUAT_QUESTIONS", "true").lower() in ("false", "0", "no", "off", "tat", "tắt"):
+        print("ℹ️ XUAT_QUESTIONS đang tắt – giữ nguyên questions.json.", flush=True)
+        return None
+    d = kho.worksheet(TAB_NH).get_all_values()
+    if len(d) < 2:
+        raise ValueError("NganHangCauHoi trống – giữ nguyên questions.json cũ")
+    ds = lap_questions(d, _tham_so("XUAT_TRANG_THAI", "Cần người xem"))
+    with open(duong_dan + ".tam", "w", encoding="utf-8") as f:
+        json.dump(ds, f, ensure_ascii=False, indent=2)
+    os.replace(duong_dan + ".tam", duong_dan)                       # ghi xong mới thay, không bao giờ để tệp dở
+    print("📤 Đã xuất %s: %d câu." % (duong_dan, len(ds)), flush=True)
+    return ds
+
+
 def main():
     t0 = time.time()
     gc, _, sa = X.ket_noi()
     print("Tài khoản dịch vụ:", sa, flush=True)
     kho = gc.open_by_key(X.ID_KHO_CHUNG)
+    loi_xuat = None                                                 # [26/12] lỗi xuất câu: vẫn làm nốt việc sau rồi mới báo đỏ
+    try:
+        xuat_questions(kho)
+    except Exception as e:
+        loi_xuat = e
+        print("⚠️ Không xuất được questions.json (giữ tệp cũ): %s" % str(e)[:200], flush=True)
+    try:
+        import suc_khoe
+        suc_khoe.xuat(kho)
+    except Exception as e:
+        print("⚠️ Không xuất được trạng thái agent (bỏ qua): %s" % str(e)[:150], flush=True)
+    try:
+        lap_va_ghi_chi_muc(kho, t0)
+    finally:
+        if loi_xuat:
+            raise SystemExit("Không xuất được questions.json: %s" % str(loi_xuat)[:200])
+
+
+def lap_va_ghi_chi_muc(kho, t0):
+    """Chỉ mục chống trùng: nguyên phần thân main() cũ."""
     nut = doc_nut(kho)
     if nut.get("KIEM_TRA_TRUNG_LAP", "true").lower() in ("false", "0", "no", "off", "tat", "tắt"):
         print("⏹️ KIEM_TRA_TRUNG_LAP đang tắt – nghỉ lượt này.")

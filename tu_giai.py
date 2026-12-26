@@ -16,6 +16,10 @@ GIỮ NGUYÊN QUY TẮC CỦA TuGiai.gs:
 Khác TuGiai.gs: chạy theo lô trên GitHub (không giới hạn 6 phút, không tốn phút trigger Apps Script), tối đa TOI_DA_CAU câu mỗi lượt.
 Sau khi chạy xưởng này, tắt lịch cũ bên Apps Script (Kho chung → chạy tgTatTuGiai) để hai bên không giải trùng.
 
+[27/12/2026] CLOUDFLARE WORKERS AI (cf_ai.py) làm nguồn khác hãng THỨ BA, có trần neuron riêng (CF_NEURON_GIAI):
+  • câu Groq và OpenRouter đều chưa trả lời → Cloudflare giải độc lập (không thấy đáp án gốc);
+  • máy giải bằng code và nguồn khác hãng vẫn lệch nhau → Cloudflare (khác họ với nguồn kia) làm trọng tài, CHỈ nhận khi cùng ý
+    với máy giải bằng code. Quy tắc "hai bằng chứng độc lập phải khớp" giữ nguyên. Thiếu CF_API_TOKEN / CF_ACCOUNT_ID → như cũ.
 Biến môi trường: GOOGLE_CREDENTIALS, GEMINI_API_KEY (_2, _3…), GROQ_API_KEY; tuỳ chọn TOI_DA_CAU (40), THOI_GIAN_TOI_DA_PHUT (60).
 Ghi ra GITHUB_OUTPUT: da_ghi=<số câu đã ghi lời giải> để workflow xuất lại questions.json khi có lời giải mới.
 """
@@ -36,9 +40,15 @@ except Exception:
     OR = None
 
 
+try:
+    import cf_ai as CFA             # [27/12/2026] Cloudflare Workers AI: nguồn khác hãng thứ ba (module phụ: thiếu thì chạy như cũ)
+except Exception:
+    CFA = None
+
+
 def co_khac_hang():
-    """Có ít nhất một nguồn giải khác hãng (Groq hoặc OpenRouter)."""
-    return bool((G and G.co_khoa()) or (OR and OR.san_sang()))
+    """Có ít nhất một nguồn giải khác hãng (Groq, OpenRouter hoặc Cloudflare)."""
+    return bool((G and G.co_khoa()) or (OR and OR.san_sang()) or (CFA and CFA.co_khoa()))
 try:
     import quota_xuong as Q
 except Exception:
@@ -344,8 +354,12 @@ def giai_lo(lo, ds_model, drive):
     con = [de for de in lo if de["ma"] not in ra]
     # 2. Câu không hình, không có đáp án gốc: giải bằng code (Gemini) và Groq theo lô
     can_hai = [de for de in con if not de["goc"] and not de["anh"] and not de["k"][0].get("boQua")]
-    may, groq, model_may, model_groq, tu_or, groq_lech = {}, {}, "", "", {}, {}
-    hang = lambda ma: ("OpenRouter, Groq ra khác (%s)," % groq_lech[ma] if ma in groq_lech else "OpenRouter") if ma in tu_or else "Groq"
+    may, groq, model_may, model_groq, tu_or, groq_lech, tu_cf = {}, {}, "", "", {}, {}, {}
+    def hang(ma):
+        if ma in tu_cf:                                   # [27/12/2026]
+            ten = "Cloudflare %s" % CFA.ten_ngan(tu_cf[ma])
+            return "%s, nguồn khác ra khác (%s)," % (ten, groq_lech[ma]) if ma in groq_lech else ten
+        return ("OpenRouter, Groq ra khác (%s)," % groq_lech[ma] if ma in groq_lech else "OpenRouter") if ma in tu_or else "Groq"
     if can_hai:
         ds = [{"ma": de["ma"], "dang": {"tn": "Nhiều lựa chọn", "ds": "Đúng/sai", "ngan": "Trả lời ngắn", "tuluan": "Tự luận"}[de["dang"]],
                "noi_dung": de["noi_dung"], "phuong_an": de["phuong_an"]} for de in can_hai]
@@ -377,6 +391,25 @@ def giai_lo(lo, ds_model, drive):
             for ma, v in y3.items():
                 if khop(loai[ma], ss(ma, v), ss(ma, may.get(ma))):
                     groq_lech[ma], groq[ma], tu_or[ma] = groq[ma], v, nguon.get(ma)
+        # [27/12/2026] Cloudflare: (a) câu chưa có nguồn khác hãng nào trả lời; (b) trọng tài khi máy và nguồn khác hãng vẫn lệch.
+        if CFA and CFA.co_khoa() and may.get("__chay"):
+            loai = {d["ma"]: d["dang"] for d in can_hai}
+            ss = lambda ma, v: chuan_so_sanh(loai[ma], v)
+            mot = lambda x: {"ma": x["ma"], "dang": LOAI[loai[x["ma"]]], "noi_dung": x["noi_dung"], "phuong_an": x["phuong_an"]}
+            thieu = [mot(x) for x in ds if x["ma"] not in groq and ss(x["ma"], may.get(x["ma"]))]
+            if thieu:
+                them, m3 = CFA.giai_lo(thieu, models_dung=tu_cf)
+                groq.update(them)
+                model_groq = model_groq or m3
+            lech = [x for x in ds if x["ma"] not in tu_or and x["ma"] not in tu_cf and ss(x["ma"], may.get(x["ma"]))
+                    and ss(x["ma"], groq.get(x["ma"])) and not khop(loai[x["ma"]], ss(x["ma"], may.get(x["ma"])), ss(x["ma"], groq.get(x["ma"])))]
+            if lech:
+                nguon_cf = {}
+                tranh = {CFA.ho(model_groq)} | {CFA.ho(v) for v in tu_or.values() if v}
+                y4, _ = CFA.giai_lo([mot(x) for x in lech], tranh_ho=tranh, models_dung=nguon_cf)
+                for ma, v in y4.items():
+                    if khop(loai[ma], ss(ma, v), ss(ma, may.get(ma))):
+                        groq_lech[ma], groq[ma], tu_cf[ma] = groq[ma], v, nguon_cf.get(ma)
     # 3. Quyết định từng câu
     for de in con:
         dang, k1 = de["dang"], de["k"][0]
@@ -526,11 +559,12 @@ def main():
         bo = [x for x in cho if not x["goc"] and not x["link"]]
         cho = [x for x in cho if x["goc"] or x["link"]]
         if bo:
-            print("⚠️ Chưa có GROQ_API_KEY: tạm bỏ qua %d câu chưa có đáp án gốc (cần máy giải bằng code + Groq)." % len(bo), flush=True)
+            print("⚠️ Chưa có nguồn khác hãng (Groq / OpenRouter / Cloudflare): tạm bỏ qua %d câu chưa có đáp án gốc." % len(bo), flush=True)
     cho.sort(key=lambda x: 0 if not x["goc"] else 1)          # ưu tiên câu chưa có đáp án gốc
     print("Có %d câu chờ giải; lượt này giải tối đa %d câu." % (len(cho), TOI_DA_CAU), flush=True)
     cho = cho[:TOI_DA_CAU]
     if SK: SK.bat_dau(kho, "tuGiai", "Bắt đầu lượt tự giải: %d câu" % len(cho), {"so_cau": len(cho)})
+    if CFA: CFA.bat_dau(kho)                                  # [27/12/2026] đọc số neuron Cloudflare đã dùng hôm nay
 
     tk = {"ghi": 0, "xem": 0, "loi": 0, "hoan": 0}
     het_han_muc = False
@@ -559,6 +593,7 @@ def main():
     print("📊 " + tom, flush=True)
     if Q:
         Q.ghi_sheet(kho)
+    if CFA: CFA.ghi_so(kho)                                   # [27/12/2026]
     nhip(kho, tom)
     if SK: SK.ket_thuc(True, tom, dict(tk), het_han_muc)
     if os.environ.get("GITHUB_OUTPUT"):

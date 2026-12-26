@@ -122,7 +122,7 @@
         const vung = (truoc, chu, id) => { if (!truoc) return; const d = tao('div', 'vlx-vung', chu); d.setAttribute('role', 'heading'); d.setAttribute('aria-level', '2'); if (id) d.id = id; truoc.before(d); };
         vung(mucAgent, 'Trung tâm agent', 'vlx-agent');
         vung($('quota-phut-section'), 'Tài nguyên xưởng Python');
-        vung($('han-muc-khoa-section'), 'Tài nguyên AI và nhật ký');
+        vung($('han-muc-khoa-section'), 'Tài nguyên AI, câu hỏi và nhật ký');
         const nk = $('terminal-log') && $('terminal-log').closest('.glass-panel');
         if (nk) { nk.classList.add('vlx-nhatky'); nk.id = nk.id || 'vlx-nhat-ky'; }
 
@@ -130,7 +130,7 @@
         const nav = tao('nav', 'vlx-nav'); nav.setAttribute('aria-label', 'Các khu điều hành');
         const h = tao('a', 'vlx-hieu', '<span>Physics Agent Commander</span>'); h.href = '#vlx-tong-quan'; h.prepend(anh('logo', '')); nav.append(h);
         const MUC = [['Điều hành'], ['vlx-tong-quan', 'Tổng quan'], ['vlx-agent', 'Agent'], ['vlx-suc-khoe', 'Sức khoẻ'], ['Xưởng Python'], ['quota-phut-section', 'Phút chạy'], ['lich-luot-section', 'Lịch tác vụ'],
-            ['Tài nguyên AI'], ['han-muc-khoa-section', 'Hạn mức API'], ['cuu-cau-section', 'Cứu câu bị loại'], ['vlx-nhat-ky', 'Nhật ký']];
+            ['Tài nguyên AI'], ['han-muc-khoa-section', 'Hạn mức API'], ['duyet-cau-section', 'Duyệt câu hỏi'], ['cuu-cau-section', 'Cứu câu bị loại'], ['vlx-nhat-ky', 'Nhật ký']];
         const lk = [];
         MUC.forEach(m => {
             if (m.length === 1) { nav.append(tao('div', 'nhom', m[0])); return; }
@@ -159,9 +159,14 @@
         const CHUA = '<small>Chưa có số liệu</small>';
         function tomTat() {
             try {
-                const tot = theSucKhoe.filter(t => t.querySelector('.tt-tot')).length;
-                dat('sk', tot + '<small> / ' + theSucKhoe.length + '</small>', 'Agent ghi trạng thái Tốt', tot === theSucKhoe.length ? 'tot' : 'loi');
-                AGENT.forEach(a => { if (!a.nhan || !a.sk) return; const t = !!a.sk.querySelector('.tt-tot'); a.nhan.textContent = t ? 'Tốt' : 'Chưa tốt'; a.nhan.classList.toggle('xau', !t); });
+                const dem = l => theSucKhoe.filter(t => t.querySelector(l)).length, tot = dem('.tt-tot'), xau = dem('.tt-chua-tot'), tong = theSucKhoe.length;
+                if (!tot && !xau) dat('sk', CHUA, 'Trạng thái agent');
+                else dat('sk', tot + '<small> / ' + tong + '</small>', 'Agent chạy tốt' + (xau ? ', ' + xau + ' chưa tốt' : tot < tong ? ', ' + (tong - tot) + ' chưa rõ' : ''), xau ? 'loi' : tot < tong ? 'canh' : 'tot');
+                AGENT.forEach(a => {
+                    if (!a.nhan || !a.sk) return;
+                    const o = a.sk.querySelector('.tt'), l = o && o.classList.contains('tt-tot') ? '' : o && o.classList.contains('tt-chua-tot') ? 'xau' : 'ro';
+                    a.nhan.textContent = o ? o.textContent.trim() : 'Chưa rõ'; a.nhan.className = 'tt-ban ' + l;
+                });
                 const tt = typeof qpTtCuoi !== 'undefined' && $('qp-bieu-do') && $('qp-bieu-do').childElementCount ? qpTtCuoi : null;
                 dat('phut', tt ? so(tt.uocRepoThang) + '<small> phút</small>' : CHUA, 'Actions tháng này' + (tt ? ', hôm nay ' + so(tt.daDungHomNay) : ''));
                 const ds = typeof llDs !== 'undefined' && llDs.length ? llDs : null;

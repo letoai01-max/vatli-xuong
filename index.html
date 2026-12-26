@@ -35,6 +35,8 @@
         .tt-chua-tot { color: #fb7185; }
         .tt-chua-tot .cham { background: #fb7185; }
         .agent-card.chua-tot { border-color: rgba(251, 113, 133, 0.5); }
+        .tt-chua-ro { color: #94a3b8; }
+        .tt-chua-ro .cham { background: #94a3b8; }
         /* [MỚI] Khung xem trước lời giải: giữ xuống dòng, công thức $$ căn giữa, tràn ngang thì cuộn */
         .xem-loi-giai { white-space: pre-wrap; overflow-x: auto; min-height: 3.5rem; outline: none; }
         .xem-loi-giai:focus { border-color: rgba(56, 189, 248, 0.7); }
@@ -81,7 +83,8 @@
     </style>
     <!-- [26/12/2026] LỚP GIAO DIỆN MỚI (chỉ trình bày). Bỏ 2 dòng dưới và dòng commander.js cuối tệp là về y như bản cũ -->
     <script>try { if (localStorage.getItem('vlx_giao_dien') !== 'cu') document.documentElement.classList.add('vlx'); } catch (e) { document.documentElement.classList.add('vlx'); }</script>
-    <link rel="stylesheet" href="ui-assets/ui/commander.css?v=1">
+    <link rel="stylesheet" href="ui-assets/ui/commander.css?v=2">
+    <link rel="stylesheet" href="ui-assets/ui/dieu-hanh.css?v=1"> <!-- [27/12/2026] 7 phân hệ AI Command Center: bỏ dòng này và dòng dieu-hanh.js cuối tệp là về bố cục 26/12 -->
 </head>
 <body class="min-h-screen p-4 md:p-6">
 
@@ -100,7 +103,7 @@
             </div>
             <div class="flex items-center gap-3">
                 <span class="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Trực tuyến: 10/10 Agent
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span id="sk-huy-hieu">Trực tuyến: 10/10 Agent</span>
                 </span>
             </div>
         </header>
@@ -187,7 +190,7 @@
                         <h2 class="text-base font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-shield-halved text-sky-400"></i> Sức Khỏe & Trạng Thái Toàn Bộ 10 Agent (0–9)
                         </h2>
-                        <p class="text-xs text-slate-400">Đồng bộ trực tiếp với tab Agent trong Google Sheet Kho chung</p>
+                        <p id="sk-nguon" class="text-xs text-slate-400">Đồng bộ trực tiếp với tab Agent trong Google Sheet Kho chung</p>
                     </div>
                 </div>
 
@@ -303,6 +306,30 @@
                 </div>
                 <div id="hk-thong-bao" class="hidden"></div>
                 <div id="hk-noi-dung"></div>
+            </div>
+
+            <!-- [26/12/2026] DUYỆT CÂU "CẦN NGƯỜI XEM": mở lại khung đã bỏ ngày 28/11, dùng đúng các hàm sẵn có (taiCauHoiCanDuyet, gomCau…). Chỉ tải khi bấm nút.
+                 Bỏ hẳn: đặt BAT_MUC_DUYET_CAU = false -->
+            <div id="duyet-cau-section" class="glass-panel rounded-xl p-5 space-y-4 border-sky-500/20">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-list-check text-sky-400"></i> Duyệt câu hỏi cần người xem</h2>
+                        <p class="text-xs text-slate-400">Mỗi lần hiện tối đa 20 câu, đã đối chiếu trạng thái với Google Sheet. Thầy sửa ngay trên thẻ rồi bấm Duyệt hoặc Loại bỏ.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="taiCauHoiCanDuyet()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-sky-600/20 cursor-pointer"><i class="fa-solid fa-download"></i> Hiện ~20 câu cần duyệt</button>
+                        <button type="button" onclick="chuanHoaTatCaLoiGiai()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 cursor-pointer"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Chuẩn hoá tất cả lời giải</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                    <label class="flex items-center gap-2">Gom mỗi lần <input id="so-cau-gom" type="number" min="5" max="8" value="6" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"> câu</label>
+                    <button type="button" onclick="tichNhomCauKeTiep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 cursor-pointer">Tích nhóm kế tiếp</button>
+                    <button type="button" onclick="boTichGom()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 cursor-pointer">Bỏ tích</button>
+                    <span>Đang tích <b id="dem-chon-gom" class="text-white">0</b> câu</span>
+                    <button type="button" onclick="gomCauHoiGeminiChat()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold border border-slate-700 cursor-pointer">Gom câu → Gemini chat</button>
+                    <button type="button" id="nut-gom-api" onclick="gomCauGoiGeminiApi()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-violet-300 font-semibold border border-slate-700 cursor-pointer">Gom câu → Gọi Gemini API</button>
+                </div>
+                <div id="danh-sach-cau-hoi" class="space-y-4"></div>
             </div>
 
             <!-- [23/11/2026] CỨU CÂU BỊ LOẠI TỰ ĐỘNG -->
@@ -954,7 +981,7 @@
         // Thanh nút chuyển dạng câu
         function taoNutDang(index, dang) {
             return `
-                <div class="flex flex-nowrap lg:flex-wrap items-center gap-1.5 lg:gap-2 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5 lg:gap-2 pt-1">
                     <span class="text-[11px] text-slate-400 whitespace-nowrap"><i class="fa-solid fa-shuffle mr-1"></i> Dạng câu:</span>
                     ${Object.keys(NHAN_NUT_DANG).map(k => `
                         <button type="button" data-dang="${k}" onclick="doiDangCau(${index}, '${k}')" title="${NHAN_NUT_DANG[k]}"
@@ -1053,7 +1080,7 @@
 
         async function taiCauHoiCanDuyet(chiCanDuyet = true) {
             const container = document.getElementById('danh-sach-cau-hoi');
-            if (!container) return;   // [28/11] mục Quản Lý & Duyệt Câu Hỏi đã bỏ khỏi giao diện
+            if (!container) return;   // [28/11] mục Quản Lý & Duyệt Câu Hỏi đã bỏ khỏi giao diện; [26/12] đã mở lại (duyet-cau-section)
             container.innerHTML = `<div class="text-center py-6 text-sky-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Đang tải dữ liệu câu hỏi từ questions.json...</div>`;
 
             let data = [];
@@ -1159,7 +1186,7 @@
                                 <i class="fa-solid fa-book-open-reader"></i> LỜI GIẢI CHI TIẾT:
                                 <span class="text-[10px] font-normal text-slate-500">(gõ chữ trực tiếp · bấm vào công thức để sửa)</span>
                             </div>
-                            <div class="flex flex-nowrap lg:flex-wrap items-center gap-1.5 lg:gap-2 w-full lg:w-auto">
+                            <div class="flex flex-wrap items-center gap-1.5 lg:gap-2 w-full lg:w-auto">
                             ${nutGiaiGeminiHtml(index)}
                             <button type="button" onmousedown="event.preventDefault()" onclick="chenCongThuc(${index}, false)" title="Chèn công thức vào chỗ con trỏ, nằm trong dòng" class="flex-1 lg:flex-none whitespace-nowrap shrink-0 px-2 lg:px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white text-[11px] font-semibold border border-slate-700 transition cursor-pointer">
                                 <i class="fa-solid fa-square-root-variable mr-1"></i> + Công thức
@@ -2302,6 +2329,10 @@
             const p = String(cron).trim().split(/\s+/), ph = parseInt(p[0], 10), hh = p[1] || '';
             let gio = [];
             if (/^\d+$/.test(hh)) gio = [parseInt(hh, 10)];
+            else if (/^[\d,\-]+$/.test(hh)) hh.split(',').forEach(k => {      // [26/12/2026] "4,8,20" hoặc "8-11": trước đây ra rỗng nên cột Giờ chạy bị trống
+                const d = k.split('-').map(Number);
+                for (let h = d[0]; h <= (d.length > 1 ? d[1] : d[0]) && h < 24; h++) gio.push(h);
+            });
             else { const m = hh.match(/^\*\/(\d+)$/); if (m) for (let h = 0; h < 24; h += parseInt(m[1], 10)) gio.push(h); }
             return gio.map(h => qpHai((h + 7) % 24) + ':' + qpHai(ph));
         }
@@ -2523,7 +2554,8 @@
         let hkDangTai = false;
 
         function hkNhanAnToan(nhan, i) {
-            const t = String(nhan == null ? '' : nhan).trim();
+            // [26/12/2026] che cả TÊN biến khoá (GROQ_API_KEY_1, OPENROUTER1…) còn sót trong tệp xuất trước ngày này
+            const t = String(nhan == null ? '' : nhan).trim().replace(/\b[A-Z][A-Z0-9_]*(?:_API_KEY\w*|OPENROUTER\w*)|\bOPENROUTER\w*/g, 'khoá phụ');
             return (!t || t.length > 40 || /AIza|gsk_|sk-|[A-Za-z0-9_\-]{28,}/.test(t)) ? 'Khoá ' + (i + 1) : t;
         }
         function hkSo(n) { return (n === null || n === undefined || n === '' || isNaN(Number(n))) ? null : Number(n); }
@@ -2946,8 +2978,56 @@
                 qpGhiNhatKy('⚠️ Lưu lịch tác vụ thất bại (' + (st ? 'HTTP ' + st : 'lỗi mạng') + ').');
             } finally { llDangLuu = false; llVeThanhLuu(); }
         }
-        window.addEventListener('DOMContentLoaded', () => { qpTai(false); hkTai(); llTai(); });
+        // =====================================================================================================
+        // [26/12/2026] TRẠNG THÁI THẬT CỦA 10 AGENT. Đọc suc_khoe_agent.json (xưởng xuất từ tab Agent, xem suc_khoe.py), không gọi agent nào.
+        // Trước đây chữ "Tốt" và "10/10" viết cứng trong HTML. Chưa có số liệu → ghi "Chưa rõ", không báo Tốt.
+        // Hạn chạy được so với giờ hiện tại nên agent quá hạn sau lần xuất cuối vẫn bị phát hiện. Tắt (về chữ viết cứng): BAT_SUC_KHOE_THAT = false.
+        // =====================================================================================================
+        const BAT_SUC_KHOE_THAT = true, SK_TEP = 'suc_khoe_agent.json', SK_GIO_CU = 30;
+        const SK_NHAN = { tot: 'Tốt', chua_tot: 'Chưa tốt', chua_ro: 'Chưa rõ' };
+        function skXet(a, bayGio) {
+            if (!a || !SK_NHAN[a.trang_thai]) return { tt: 'chua_ro', ly: 'chưa có số liệu' };
+            if (a.trang_thai === 'tot' && a.han && Date.parse(a.han) < bayGio) return { tt: 'chua_tot', ly: 'quá hạn chạy' };
+            return { tt: a.trang_thai, ly: a.ly_do || '' };
+        }
+        function skVe(d, bayGio) {
+            const cu = !d || !Date.parse(d.cap_nhat) || (bayGio - Date.parse(d.cap_nhat)) / 36e5 > SK_GIO_CU, dem = { tot: 0, chua_tot: 0, chua_ro: 0 };
+            const the = document.querySelectorAll('.agent-card');
+            the.forEach(t => {
+                const so = parseInt(t.title, 10), a = !cu && Array.isArray(d.agent) ? d.agent.find(x => Number(x.so) === so) : null, x = skXet(a, bayGio);
+                dem[x.tt]++;
+                t.classList.toggle('chua-tot', x.tt === 'chua_tot');
+                const o = t.querySelector('.tt');
+                if (o) { o.className = 'tt tt-' + x.tt.replace('_', '-'); o.innerHTML = '<span class="cham"></span> ' + SK_NHAN[x.tt]; }
+                t.title = t.title.split(' — ')[0] + ' — ' + x.ly + (a && a.chay_tot_cuoi && hkGio(a.chay_tot_cuoi) ? ', chạy tốt lần cuối ' + hkGio(a.chay_tot_cuoi) : '');
+            });
+            const hh = document.getElementById('sk-huy-hieu'), ng = document.getElementById('sk-nguon');
+            if (hh) {
+                hh.textContent = dem.chua_ro === the.length ? 'Trạng thái agent: chưa rõ' : dem.tot + '/' + the.length + ' agent chạy tốt';
+                const v = hh.parentElement, m = dem.chua_tot ? 'rose' : dem.chua_ro ? 'amber' : 'emerald';
+                v.className = v.className.replace(/(bg|border|text)-(emerald|rose|amber)-/g, '$1-' + m + '-');
+                if (hh.previousElementSibling) hh.previousElementSibling.className = hh.previousElementSibling.className.replace(/bg-(emerald|rose|amber)-/, 'bg-' + m + '-');
+            }
+            if (ng) ng.textContent = !d || !d.cap_nhat ? 'Chưa có số liệu: xưởng sẽ xuất ' + SK_TEP + ' ở lượt "Xuất đề & dữ liệu" kế tiếp.'
+                : 'Theo tab Agent của Kho chung, cập nhật ' + hkGio(d.cap_nhat) + (cu ? ' (đã cũ nên tạm ghi Chưa rõ)' : '') + '. Rê chuột vào thẻ để xem lí do.';
+            return dem;
+        }
+        async function skTai() {
+            if (!BAT_SUC_KHOE_THAT) return;
+            let d = null;
+            try { const r = await fetch(SK_TEP + '?t=' + Date.now()); if (r.ok) d = await r.json(); } catch (e) { }
+            try {
+                const k = skVe(d, Date.now());
+                qpGhiNhatKy('🩺 Trạng thái agent: ' + k.tot + ' tốt, ' + k.chua_tot + ' chưa tốt, ' + k.chua_ro + ' chưa rõ.');
+            } catch (e) { console.warn('Mục trạng thái agent:', e); }
+        }
+        const BAT_MUC_DUYET_CAU = true;      // [26/12/2026] false = ẩn khung duyệt câu như từ 28/11
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!BAT_MUC_DUYET_CAU) { const m = document.getElementById('duyet-cau-section'); if (m) m.remove(); }
+            qpTai(false); hkTai(); llTai(); skTai();
+        });
     </script>
-    <script src="ui-assets/ui/commander.js?v=1"></script> <!-- [26/12/2026] -->
+    <script src="ui-assets/ui/commander.js?v=2"></script> <!-- [26/12/2026] -->
+    <script src="ui-assets/ui/dieu-hanh.js?v=1"></script> <!-- [27/12/2026] -->
 </body>
 </html>
