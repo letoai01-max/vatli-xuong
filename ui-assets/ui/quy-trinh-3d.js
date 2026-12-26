@@ -35,7 +35,8 @@
     function thuVien() {
         if (!napThuVien) napThuVien = (async () => {
             if (!window.THREE) await napScript(CDN + 'build/three.min.js');
-            await Promise.all([napScript(CDN + 'examples/js/loaders/GLTFLoader.js'), napScript(CDN + 'examples/js/controls/OrbitControls.js'), napScript(CDN + 'examples/js/environments/RoomEnvironment.js')]);
+            await Promise.all([!THREE.GLTFLoader && napScript(CDN + 'examples/js/loaders/GLTFLoader.js'), !THREE.OrbitControls && napScript(CDN + 'examples/js/controls/OrbitControls.js'),
+                !THREE.RoomEnvironment && napScript(CDN + 'examples/js/environments/RoomEnvironment.js')].filter(Boolean));   // biểu tượng 3D có thể đã nạp sẵn
         })().catch(e => { napThuVien = null; throw e; });
         return napThuVien;
     }
