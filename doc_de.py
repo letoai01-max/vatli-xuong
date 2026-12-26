@@ -51,6 +51,10 @@ try:
     import openrouter_xuong as OR   # [25/12/2026] cổng OpenRouter dùng chung
 except Exception:
     OR = None
+try:
+    import su_kien as SK             # [25/12/2026] sự kiện chuẩn cho AI Command Center (module phụ: thiếu thì chạy như cũ)
+except Exception:
+    SK = None
 
 # ---------------- CẤU HÌNH (giống XuLyDe.gs) ----------------
 ID_KHO_CHUNG = "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv8MTSeqdsQc"
@@ -66,6 +70,7 @@ SO_CAU_MOI_LO = int(os.environ.get("SO_CAU_MOI_LO", "40"))
 SO_LO_TOI_DA = int(os.environ.get("SO_LO_TOI_DA", "10"))          # mỗi phần tối đa 10 lô (≈400 câu)
 GIOI_HAN_TAI_VE = 300 * 1024 * 1024                                # file quá lớn mới bỏ qua hẳn
 CHO_PHEP_DOC_NEN = os.environ.get("CHO_PHEP_DOC_NEN", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [20/11/2026] công tắc đọc .zip/.rar
+GHI_DAU_CT2018 = os.environ.get("GHI_DAU_CT2018", "true").strip().lower() not in ("false", "0", "no", "off", "tat", "tắt")   # [24/12/2026] ghi dấu "[CT2018 dd/mm]" để Rà soát CT 2018 (Apps Script) không kiểm lại câu đã kiểm
 TZ = dt.timezone(dt.timedelta(hours=7))
 
 COT_XL = ["File ID", "Tên file", "Link", "Chủ đề tải", "Trạng thái", "Số câu", "Số lần thử",
@@ -127,7 +132,7 @@ def ds_khoa_mien_phi():
         k = os.environ.get(ten, "").strip()
         if k and k not in [x[1] for x in ds]:
             ds.append((ten, k))
-    return ds
+    return Q.xep_nghi(ds) if Q and hasattr(Q, "xep_nghi") else ds          # [26/12] khoá thầy cho nghỉ xuống cuối
 
 
 class HetHanMuc(Exception):
@@ -555,6 +560,7 @@ def goi_gemini(payload, ds_model):
         except HetHanMuc:
             kq = _goi_openrouter_du_phong(payload)
             if kq:
+                if SK: SK.ghi("model_switched", "warning", "Gemini hết hạn mức → chuyển sang OpenRouter dự phòng", mot_lan="openrouter")   # [25/12] không chuyển âm thầm
                 return kq
             raise
 
@@ -930,6 +936,8 @@ def tao_dong_cau_hoi(c, i, d, viec, yccd, luc):
     tk = "" if ngoai else tu_khoa_ct_cu(c.get("noi_dung"), " ".join(pa))
     if tk:
         kiem_tra.append("Có từ khoá nội dung chương trình cũ (\"%s\") – cần xác nhận" % tk)
+    if GHI_DAU_CT2018 and c.get("ngoai_ct2018") in (True, False):     # [24/12/2026] cùng định dạng ChucNang.gs (CT_DAU) và SangLoc.gs
+        kiem_tra.append("[CT2018 %s] %s" % (str(luc)[:5], ("✗ ngoài chương trình" + (": " + c["ly_do_ngoai_ct"] if c.get("ly_do_ngoai_ct") else "")) if ngoai else "✓ thuộc chương trình"))
     if c.get("dang") == "TN" and len(pa) < 2:
         kiem_tra.append("Thiếu phương án")
     ma_bai = "-".join(hop_le[0].split("-")[:2]) if hop_le else ""
@@ -1114,6 +1122,7 @@ def main():
         return
     so_file = so_cau = 0
     da_lam, het_han_muc = set(), False
+    if SK: SK.bat_dau(kho, "docDe", "Bắt đầu lượt đọc đề (xưởng)")
     try:
         while con_thoi_gian(giay_du_tru=300):
             viec = lay_file_cho(tab_xl, da_lam)
@@ -1122,6 +1131,7 @@ def main():
             da_lam.add(viec["id"])
             so_cau += xu_ly_mot_file(kho, drive, tab_xl, tab_nh, viec, yccd, ds_model)
             so_file += 1
+            if SK: SK.ghi("progress_updated", "running", "Đã đọc %d file, %d câu mới" % (so_file, so_cau), {"so_file": so_file, "so_cau": so_cau}); SK.day()
     except HetHanMuc as e:
         het_han_muc = True
         print("⏸️ Hết hạn mức Gemini, lượt sau làm tiếp:", e)
@@ -1134,6 +1144,7 @@ def main():
     if Q:
         Q.ghi_sheet(kho)
     ghi_nhip(kho, True, tom_tat)
+    if SK: SK.ket_thuc(True, tom_tat, {"so_file": so_file, "so_cau": so_cau}, het_han_muc)
 
 
 if __name__ == "__main__":
@@ -1142,6 +1153,7 @@ if __name__ == "__main__":
     except Exception as loi:
         if Q:
             Q.ghi_sheet()
+        if SK: SK.loi_cuoi(loi)
         try:
             gc, _, _ = ket_noi()
             ghi_nhip(gc.open_by_key(ID_KHO_CHUNG), False, "Lỗi: " + str(loi))

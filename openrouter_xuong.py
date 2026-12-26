@@ -198,7 +198,11 @@ def ds_khoa(tac_vu=""):
             continue
         thay.add(k)
         ds.append((ten, k))
-    return ds
+    try:                                        # [26/12] khoá thầy cho nghỉ xuống cuối
+        import quota_xuong
+        return quota_xuong.xep_nghi(ds)
+    except Exception:
+        return ds
 
 
 def san_sang():

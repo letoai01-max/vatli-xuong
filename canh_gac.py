@@ -19,6 +19,7 @@ ID_KHO_CHUNG = os.environ.get("SHEET_ID") or "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv
 TZ = dt.timezone(dt.timedelta(hours=7))
 DU_PHONG_GIO = 3
 NGAY_CHAY_THEO_YEU_CAU = 7
+CHAY_THEO_YEU_CAU = {"Xưởng E-learning (Python)"}
 NGAY_LOI_GAN_DAY = 2
 
 
@@ -105,6 +106,8 @@ def main():
         if not ten:
             continue
         chu_ki = float(r[3] or 0) if re.match(r"^\d+(\.\d+)?$", str(r[3]).strip()) else 0
+        if ten in CHAY_THEO_YEU_CAU:                         # [26/12] chỉ chạy khi được giao việc: không tính quá hạn
+            chu_ki = 0
         ok, loi, note = doc_ngay(r[4]), doc_ngay(r[5]), r[6]
         gio_ok = (bay - ok).total_seconds() / 3600 if ok else float("inf")
         if chu_ki:

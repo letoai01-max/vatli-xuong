@@ -48,6 +48,7 @@ VH = _nap("ve_hinh")             # vẽ hình bằng code (matplotlib) + Gemini 
 KT = _nap("xuat_de")             # chỉ mục chống trùng Ngân hàng câu hỏi
 Q = _nap("quota_xuong")          # ghi lượt dùng Gemini/Groq vào Quota_SuDung
 TB = _nap("thong_bao")           # Telegram (tuỳ chọn)
+QT = _nap("quy_tac_de")          # [22/12/2026] Bộ quy tắc kiểm soát chất lượng đề thi: chỉ dẫn, kiểm Đ/S 2+2, báo cáo, khoá bản HS
 
 CHO_HOAN_PHUT = {"phut": 3, "ngay": 8}   # giống ChanVongLap.gs: hết lượt theo phút chờ 3', theo ngày chờ 8'
 
@@ -98,6 +99,8 @@ LUAT = {
     3: "Trường dapAn là MỘT SỐ (ví dụ 15.2), không đơn vị, không chữ cái.",
     4: "Trường dapAn là lời giải mỗi bước MỘT DÒNG (ngăn cách bằng \\n, mỗi dòng bắt đầu '- '), dòng cuối '=> Đáp số: …' kèm đơn vị.",
 }
+if QT:                                    # [22/12/2026] Phần II theo Bộ quy tắc mục XII: 2 định lượng + 2 định tính, 2 Đúng + 2 Sai, trường loaiY
+    MAU[2], LUAT[2] = QT.MAU_P2, QT.LUAT_P2
 
 
 def dung_danh_muc(t0, p):
@@ -367,6 +370,8 @@ QTD_DUNG_SAI = (
 
 def he_thong_cho(co_dung_sai):
     """HE_THONG + quy định Đúng/Sai 2–2 khi lệnh có nhắc câu Đúng/Sai (như qtdGanQuyDinh_ của ChucNang.gs)."""
+    if QT:                                    # [22/12/2026] + Bộ quy tắc kiểm soát chất lượng (quy định Đ/S mở rộng thay QTD_DUNG_SAI)
+        return QT.he_thong(HE_THONG, co_dung_sai)
     return HE_THONG + ("\n\n" + QTD_DUNG_SAI if co_dung_sai else "")
 
 
@@ -399,7 +404,7 @@ def kiem_theo_khoi(de, t0):
             if so and len(so) > ct["toiDaKiTuTLN"]:
                 loi.append('Phần 3 câu %d: đáp án "%s" có %d kí tự, phiếu trả lời ngắn chỉ ghi tối đa %d kí tự; sửa đề (đổi đơn vị hoặc yêu cầu làm tròn) để đáp án vừa %d kí tự.'
                            % (i, so, len(so), ct["toiDaKiTuTLN"], ct["toiDaKiTuTLN"]))
-    for i, c in enumerate(de.get("phan2") or [], 1):
+    for i, c in enumerate([] if (QT and QT.BAT) else (de.get("phan2") or []), 1):   # [22/12/2026] có quy_tac_de: kiểm Đ/S ở kiem_quy_tac
         y = dict(re.findall(r"([a-d])\)\s*(Đ|S)", str(c.get("dapAn") or "")))
         if len(y) != 4:
             continue                                  # thiếu ý: kiem_cau_truc đã báo
@@ -592,7 +597,18 @@ def kiem_tra_day_du(de, t0):
     loi = kiem_cau_truc(de, t0["yc"]) + kiem_do_dai(de) + kiem_hinh_anh(de) + kiem_thuc_tien(de, t0.get("vtThucTien")) + CD.kiem_tra_latex(de) + kiem_theo_khoi(de, t0)
     if t0.get("dsMa"):
         loi += kiem_chi_bao(de, t0["dsMa"])
-    return loi
+    return loi + kiem_quy_tac(de)
+
+
+def kiem_quy_tac(de):
+    """[22/12/2026] Lỗi nghiêm trọng/lớn theo Bộ quy tắc (Đ/S 2 ĐL–2 ĐT–2 Đ–2 S, phương án cấm/trùng, câu trùng, quy luật vị trí) → vòng tự sửa."""
+    if not (QT and QT.BAT):
+        return []
+    try:
+        return QT.chuoi_loi(QT.kiem_de(de))
+    except Exception as e:                      # noqa: BLE001 – phần kiểm thêm lỗi thì bỏ qua, không làm hỏng việc chính
+        print("⚠️ kiem_quy_tac lỗi:", e, flush=True)
+        return []
 
 
 # ------------------------------------------------------------------ Gemini: JSON
@@ -741,7 +757,7 @@ def cong_chat_luong(goi, de, model_soan, cac_model, ph):
         ph.them_canh_bao("Chưa nạp được cong_chat_luong/kiem_dinh_de – bỏ qua kiểm định đáp án độc lập.")
         return de, "", {}
     t0 = goi["trangThai0"]
-    bao_cao, tt, canh = "", {}, []
+    bao_cao, tt, canh, con_lech = "", {}, [], []
     for vong in range(SO_VONG_SUA_DAP_AN + 1):
         de_md, da_md = dung_md_kiem_dinh(de)
         ph.tien_do("kiểm định đáp án độc lập", None, "lượt %d/%d" % (vong + 1, SO_VONG_SUA_DAP_AN + 1))
@@ -751,6 +767,7 @@ def cong_chat_luong(goi, de, model_soan, cac_model, ph):
             raise
         except Exception as e:
             ph.them_canh_bao("Cổng kiểm định lỗi, bỏ qua: %s" % str(e)[:150])
+            tt = {"boQua": "cổng kiểm định lỗi: %s" % str(e)[:150]}      # [23/12/2026] báo cáo không được ghi "khớp" khi chưa giải
             break
         sua, canh = phan_loai_bang_chung(bang_chung)
         ph.ghi_nhat_ky("kiểm định", "%s · cần soạn lại %d câu" % (json.dumps(tt, ensure_ascii=False), len(sua)))
@@ -758,10 +775,13 @@ def cong_chat_luong(goi, de, model_soan, cac_model, ph):
             break
         if vong >= SO_VONG_SUA_DAP_AN:               # hết lượt sửa: còn lệch thì báo thầy xem
             canh += ["Kiểm định – phần %d câu %d: %s" % (p, i, ly[:200]) for p, i, ly in sua]
+            con_lech = [[p, i, ly[:220]] for p, i, ly in sua]      # [22/12/2026] báo cáo kiểm định: còn lệch = lỗi lớn
             break
         de = chuan(soan_lai_cau_lech(goi, de, sua, cac_model, ph), t0)
     for c in canh[:20]:
         ph.them_canh_bao(c)
+    if isinstance(tt, dict):
+        tt = dict(tt, conLech=con_lech, canhCon=[c for c in canh if c.startswith("Kiểm định")][:30])
     return de, bao_cao, tt
 
 
@@ -1046,6 +1066,36 @@ def bao_telegram(noi_dung):
         pass
 
 
+# ------------------------------------------------------------------ [22/12/2026] BỘ QUY TẮC: đếm lỗi, lập báo cáo kiểm định
+def so_loi_nang(de, t0):
+    """Số lỗi nghiêm trọng/lớn trước khi tự sửa (cấu trúc + Bộ quy tắc)."""
+    try:
+        return len(kiem_cau_truc(de, t0["yc"])) + len(kiem_quy_tac(de))
+    except Exception:                           # noqa: BLE001
+        return 0
+
+
+def bao_cao_quy_tac(goi, de, kq, tt_kd, xac_minh, loi_ban_dau, loi_latex=None, ghi_chu=None, kd_cu=None):
+    """→ báo cáo (dict) theo mục XIV, hoặc None khi tắt/thiếu mô-đun. Lỗi khi lập báo cáo không làm hỏng việc chính."""
+    if not (QT and QT.BAT):
+        return None
+    try:
+        t0 = goi["trangThai0"]
+        tep = QT.kiem_tep_xuat(kq["hs"], kq["gv"], de)
+        nang_tep = [l for l in tep if "LaTeX" not in l]
+        lon = [l for l in kiem_theo_khoi(de, t0)] + (kiem_chi_bao(de, t0["dsMa"]) if t0.get("dsMa") else [])
+        nho = kiem_do_dai(de) + kiem_hinh_anh(de) + kiem_thuc_tien(de, t0.get("vtThucTien")) + CD.kiem_tra_latex(de) + \
+            [l for l in tep if "LaTeX" in l] + [str(x) for x in (loi_latex or [])][:10]
+        lech = (tt_kd or {}).get("conLech") or [] if isinstance(tt_kd, dict) else []
+        kd_lon, kd_nho = QT.van_de_kiem_dinh(tt_kd, de, xac_minh)     # [23/12/2026] chưa giải được, 3 nguồn khác nhau, cổng bị bỏ qua…
+        kd_lon = list(kd_cu or []) + kd_lon
+        return QT.danh_gia(de, QT.thong_tin_de(goi, de), cau_truc=kiem_cau_truc(de, t0["yc"]) + nang_tep, lon_them=lon, nho_them=nho + kd_nho,
+                           lech=lech, xac_minh=xac_minh, da_sua_truoc=loi_ban_dau, khoa_bat=QT.khoa_bat(goi), ghi_chu=ghi_chu, kd_lon=kd_lon)
+    except Exception as e:                      # noqa: BLE001
+        print("⚠️ Không lập được báo cáo kiểm định:", e, flush=True)
+        return None
+
+
 def main():
     import google.auth
     import gspread
@@ -1117,6 +1167,7 @@ def main():
         # --- BƯỚC 4a: kiểm cấu trúc/độ dài/hình/thực tiễn/chỉ báo + tự sửa (agentKiemTraVaTuSuaDe) ---
         if not tien.get("cauTrucXong"):
             ph.tien_do("chuẩn hoá và tự sửa cấu trúc", 62)
+            tien["loiBanDau"] = so_loi_nang(chuan(de, t0), t0)     # [22/12/2026] cho kết luận "ĐẠT SAU KHI SỬA"
             de, _ = tu_sua_cau_truc(goi, de, cac_model, ph)
             ghi_cau_mau(de, ph)
             tien["cauTrucXong"] = True
@@ -1147,6 +1198,16 @@ def main():
 
         ph.tien_do("chuẩn hoá và kiểm công thức", 82)
         de = chuan(de, t0)
+        if kiem_quy_tac(de) and not tien.get("suaQuyTacCuoi"):   # [22/12/2026] soạn lại câu lệch có thể làm vỡ tỉ lệ Đ/S → tự sửa thêm một lượt
+            ph.tien_do("tự sửa theo Bộ quy tắc", 83)
+            tien["loiBanDau"] = max(int(tien.get("loiBanDau") or 0), len(kiem_quy_tac(de)))
+            de, _ = tu_sua_cau_truc(goi, de, cac_model, ph)
+            tien["suaQuyTacCuoi"] = True
+            luu()
+        if QT and QT.BAT:                      # [23/12/2026] Bộ quy tắc mục V: đáp án Phần I không dồn một chữ cái (đổi chỗ phương án bằng code)
+            de, n_doi = QT.can_doi_dap_an_p1(de)
+            if n_doi:
+                ph.ghi_nhat_ky("cân đối đáp án Phần I", "đổi chỗ phương án ở %d câu để A, B, C, D phân bố đều" % n_doi)
         for l in CD.kiem_tra_latex(de):
             ph.them_canh_bao(l)
 
@@ -1160,10 +1221,19 @@ def main():
         kq = XD.xuat_de(de, goi["cauHinh"], thu, hinh_san=hinh_san, ten_goc="De", mau_word=mau_b4)
         for c in kq["canhBao"]:
             ph.them_canh_bao(c)
-        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
-        GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
+        bc = bao_cao_quy_tac(goi, de, kq, tt_kd, xac_minh, int(tien.get("loiBanDau") or 0), kq.get("loiLatex"))
+        if bc:                                 # [22/12/2026] mục XIII–XV: báo cáo cuối bản GV, khoá bản HS khi CHƯA ĐẠT
+            ph.tien_do("báo cáo kiểm định, xuất bản", 95, QT.tom_tat_ngan(bc))
+            QT.xuat_ban(drive, GT, goi["dich"], kq, bc, thu)
+            ph.extra["baoCaoQuyTac"] = bc
+            ph.them_canh_bao(QT.tom_tat_ngan(bc))
+        else:
+            GT.ghi_docx_vao_tep(drive, goi["dich"]["docxHS"], kq["hs"])
+            GT.ghi_docx_vao_tep(drive, goi["dich"]["docxGV"], kq["gv"])
         tom_tat = dict(kq["thongKe"])
         tom_tat.update({"kiemDinh": tt_kd, "soHinhVe": len(hinh_san), "soCanhBao": len(ph.canh_bao)})
+        if bc:
+            tom_tat.update({"ketLuan": bc["ketLuan"], "khoaHS": bc["khoaHS"]})
         ph.extra["baoCaoKiemDinh"] = bao_cao
         ph.xong(de, tep=goi["dich"], tom_tat=tom_tat, model=model)
         print("✅ Xong đề %s: %s" % (goi["ma"], json.dumps(tom_tat, ensure_ascii=False)), flush=True)

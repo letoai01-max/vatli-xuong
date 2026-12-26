@@ -283,7 +283,8 @@ def ghi_nhip(kho, ok, ghi_chu):
             dong = ten.index(TEN_AGENT) + 1
         else:
             dong = len(ten) + 1
-            tab.update(range_name="A%d:D%d" % (dong, dong), values=[[TEN_AGENT, "Miễn phí", "", 26]], value_input_option="USER_ENTERED")
+            tab.update(range_name="A%d:D%d" % (dong, dong), values=[[TEN_AGENT, "Miễn phí", "", ""]], value_input_option="USER_ENTERED")
+        tab.update(range_name="D%d" % dong, values=[[""]], value_input_option="RAW")     # [26/12] chỉ chạy khi thầy giao việc nên không có chu kì; để 26 giờ thì bị báo đỏ oan
         tab.update(range_name=("E%d" if ok else "F%d") % dong, values=[[luc]], value_input_option="USER_ENTERED")
         tab.update(range_name="G%d" % dong, values=[[str(ghi_chu)[:300]]], value_input_option="RAW")
     except Exception as e:  # noqa: BLE001

@@ -386,8 +386,53 @@ def chon_chu_de(duoc_lieu):
     return chon
 
 
+TEN_AGENT = "Agent tải tài liệu"
+GIO_CHO_TOI_DA = 48        # tệp nằm chờ Apps Script tải quá số giờ này thì báo lỗi
+
+
+def _tuoi_gio(o):
+    """Ô thời gian (số kiểu Sheet hoặc chữ yyyy-mm-dd hh:mm / dd/mm/yyyy hh:mm) → đã bao nhiêu giờ; không đọc được → 0."""
+    try:
+        if isinstance(o, (int, float)):
+            return (bay_gio_so() - o) * 24
+        s = str(o).strip().replace("T", " ")[:16]
+        for f in ("%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M"):
+            try:
+                return (dt.datetime.now(D.TZ).replace(tzinfo=None) - dt.datetime.strptime(s, f)).total_seconds() / 3600
+            except ValueError:
+                continue
+    except Exception:
+        pass
+    return 0
+
+
+def ghi_nhip_agent(gc, ok, ghi_chu, tab_ss=None):
+    """[26/12/2026] Báo nhịp vào tab Agent của Kho chung. Trước đây xưởng làm thay Apps Script mà không báo, nên đèn luôn đỏ "Quá hạn chưa chạy".
+    Tệp xếp hàng mà Apps Script chưa tải quá 48 giờ thì vẫn báo lỗi, để không che mất việc tải bị nghẽn. Lỗi thì bỏ qua."""
+    try:
+        if tab_ss is not None:
+            cho = [r for r in tab_ss.get_all_values(value_render_option="UNFORMATTED_VALUE")[1:] if len(r) > 7 and str(r[7]).strip() == "Chờ"]
+            lau = max([_tuoi_gio(r[0]) for r in cho] or [0])
+            if cho:
+                ghi_chu = "%d tệp chờ Apps Script tải. %s" % (len(cho), ghi_chu)
+            if lau > GIO_CHO_TOI_DA:
+                ok, ghi_chu = False, "Có tệp chờ tải đã %d giờ, kiểm tra trigger của Agent tải tài liệu. %s" % (lau, ghi_chu)
+        D.TEN_AGENT = TEN_AGENT
+        D.ghi_nhip(gc.open_by_key(D.ID_KHO_CHUNG), ok, ghi_chu)
+    except Exception as e:
+        print("Không ghi được nhịp chạy:", str(e)[:150])
+
+
 def main():
     gc, _drive, email_sa = D.ket_noi()
+    try:
+        _chay(gc, email_sa)
+    except Exception as e:
+        ghi_nhip_agent(gc, False, "Xưởng lỗi: " + str(e)[:200])
+        raise
+
+
+def _chay(gc, email_sa):
     print("Tài khoản dịch vụ:", email_sa)
     bang = gc.open_by_key(ID_BANG_TAI)
     print('Bảng tính: "%s" (%s)' % (bang.title, ID_BANG_TAI))
@@ -399,6 +444,7 @@ def main():
     chon = chon_chu_de(lieu_cd)
     if not chon:
         print("Không có chủ đề nào đang bật trong sheet ChuDe.")
+        ghi_nhip_agent(gc, True, "Không có chủ đề nào đang bật trong sheet ChuDe.", tab_ss)
         return
     chu_de, loai, dong = chon["chu_de"], chon["loai"], chon["dong"]
     print("Chủ đề: %s [%s]" % (chu_de, loai))
@@ -508,6 +554,7 @@ def main():
             tab_nk.format("A%s" % m.group(1), DINH_DANG_NGAY)
     except Exception as e:
         print("[Cảnh báo] Không định dạng được ô thời gian của NhatKyChay:", e)
+    ghi_nhip_agent(gc, thanh_cong, tom_tat, tab_ss)
 
 if __name__ == "__main__":
     main()

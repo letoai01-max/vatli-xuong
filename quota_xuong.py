@@ -63,6 +63,50 @@ _TONG = {}                 # tích luỹ cả lượt chạy, KHÔNG bị xoá k
 _DAY = {"lan_cuoi": 0.0, "dang_gui": False, "luong": None}
 
 
+# [26/12/2026] KHOÁ THẦY CHO NGHỈ trên trang điều phối: Meta kèm TÊN khoá trong câu trả lời, xưởng xếp các khoá đó xuống CUỐI hàng
+# (không bỏ hẳn: khoá khác hết lượt thì vẫn dùng). Tắt: NGHI_KHOA_META = 0. Meta bản cũ không gửi tên thì không có gì thay đổi.
+_NGHI = {"ten": frozenset(), "da_hoi": False}
+_KHOA_HOI = threading.Lock()
+
+
+def _nhan_nghi(tra_loi):
+    try:
+        ds = json.loads(tra_loi.decode("utf-8")).get("nghi")
+        if not isinstance(ds, list):
+            return
+        moi = frozenset(str(t) for t in ds)
+        if moi != _NGHI["ten"]:
+            print("🛌 Khoá đang nghỉ theo lệnh trên trang điều phối: %s" % (", ".join(sorted(moi)) or "không còn khoá nào"), flush=True)
+        _NGHI["ten"] = moi
+    except Exception:
+        pass                                    # câu trả lời lạ (Meta/CongXuong bản cũ): giữ nguyên
+
+
+def khoa_nghi():
+    """Tập TÊN khoá đang nghỉ. Lần đầu hỏi Meta một lượt (tối đa 12 giây), sau đó cập nhật theo mỗi nhịp đẩy số liệu."""
+    if os.environ.get("NGHI_KHOA_META", "1").strip() == "0" or not (META_URL and META_TOKEN):
+        return frozenset()
+    with _KHOA_HOI:
+        if not _NGHI["da_hoi"]:
+            _NGHI["da_hoi"] = True
+            try:
+                goi = json.dumps({"token": META_TOKEN, "run": RUN_ID, "dong": {}}).encode("utf-8")
+                req = urllib.request.Request(META_URL, data=goi, headers={"Content-Type": "application/json"}, method="POST")
+                _nhan_nghi(urllib.request.urlopen(req, timeout=12).read())
+            except Exception:
+                pass
+    return _NGHI["ten"]
+
+
+def xep_nghi(ds):
+    """[(tên, giá trị)] → cùng danh sách, khoá đang nghỉ xuống cuối, giữ nguyên thứ tự còn lại."""
+    try:
+        nghi = khoa_nghi()
+        return sorted(ds, key=lambda x: x[0] in nghi) if nghi else ds
+    except Exception:
+        return ds
+
+
 def _gui_meta():
     """Gửi ảnh chụp _TONG sang Meta. Mọi lỗi đều bị nuốt."""
     try:
@@ -73,7 +117,7 @@ def _gui_meta():
         goi = json.dumps({"token": META_TOKEN, "run": RUN_ID, "ngay": dt.datetime.now(_TZ_QUOTA).strftime("%Y-%m-%d"),
                           "dong": anh}, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(META_URL, data=goi, headers={"Content-Type": "application/json"}, method="POST")
-        urllib.request.urlopen(req, timeout=20).read()
+        _nhan_nghi(urllib.request.urlopen(req, timeout=20).read())
     except Exception as e:
         print("⚠️ Không đẩy được sang Meta (bỏ qua): %s" % str(e)[:120], flush=True)
     finally:
