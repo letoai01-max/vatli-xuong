@@ -1,5 +1,5 @@
 {
-  "cap_nhat": "2026-12-27T16:04:54+07:00",
+  "cap_nhat": "2026-12-28T00:27:26+07:00",
   "agent": [
     {
       "so": 0,
@@ -12,9 +12,9 @@
     {
       "so": 1,
       "ten": "Khảo thí & Ôn tập",
-      "trang_thai": "tot",
-      "ly_do": "chạy theo yêu cầu",
-      "chay_tot_cuoi": "2026-12-25T23:59:00+07:00",
+      "trang_thai": "chua_tot",
+      "ly_do": "lần chạy gần nhất bị lỗi",
+      "chay_tot_cuoi": "2026-12-27T23:59:00+07:00",
       "han": null
     },
     {
