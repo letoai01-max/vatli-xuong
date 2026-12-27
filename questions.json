@@ -2473,5 +2473,16 @@
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
     "lop": "11"
+  },
+  {
+    "ma_cau": "C-1LvGAwAb-028",
+    "noi_dung": "Sử dụng các thông tin sau cho Câu 5 và Câu 6: Ở hình vẽ, khung dây dẫn phẳng hình chữ nhật có kích thước $10\\text{cm} \\times 20\\text{cm}$ gồm $N = 100$ vòng dây được quấn từ một sợi dây đồng có tiết diện $S_0 = 1\\text{mm}^2$ và có điện trở suất $\\rho = 1,7\\cdot 10^{-8}\\,\\Omega\\text{m}$. Cho khung quay đều với tốc độ $3000\\text{ vòng/phút}$ quanh một trục vuông góc với các đường sức từ của một từ trường đều có cảm ứng từ $B = 0,2\\text{T}$.\n[Hình: Khung dây quay trong từ trường đều]\nCâu 6: Nối hai đầu khung dây với điện trở $R = 10\\,\\Omega$ thành mạch kín thì dòng điện chạy qua điện trở có giá trị hiệu dụng là bao nhiêu A ? (làm tròn kết quả đến chữ số hàng đơn vị)",
+    "phuong_an": "",
+    "dap_an": "8",
+    "loi_giai": "$\\omega = 2\\pi f = 2\\pi \\cdot \\frac{3000}{60} = 100\\pi\\,(\\text{rad}/\\text{s})$\n$E_0 = \\omega \\Phi_0 = 100\\pi \\cdot 0{,}4 = 40\\pi\\,(\\text{V})$\n$E = \\frac{E_0}{\\sqrt{2}} = \\frac{40\\pi}{\\sqrt{2}} = 20\\pi\\sqrt{2}\\,(\\text{V})$\n$r = \\frac{\\rho \\cdot l}{S_0} = \\frac{\\rho \\cdot N \\cdot C}{S_0} = \\frac{1{,}7\\cdot 10^{-8} \\cdot 100 \\cdot 2 \\cdot (0{,}1 + 0{,}2)}{10^{-6}} = 1{,}02\\,(\\Omega)$\n$I = \\frac{E}{R+r} = \\frac{20\\pi\\sqrt{2}}{10 + 1{,}02} \\approx 8{,}06\\text{ A}$. Trả lời ngắn: 8",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
   }
 ]
