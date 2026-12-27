@@ -122,3 +122,9 @@ jobs:
         run: |
           pip install pygltflib
           python kiem_thu_kc3d.py
+
+      # [27/12/2026] Thư viện 3D Agent Kế hoạch bài dạy (6 công đoạn + biểu tượng bước, GLB dựng từ mã giao diện)
+      - name: Kiểm thử thư viện 3D Kế hoạch bài dạy
+        run: |
+          pip install pygltflib
+          python kiem_thu_ke_hoach_3d.py
