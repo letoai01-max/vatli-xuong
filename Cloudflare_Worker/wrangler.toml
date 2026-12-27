@@ -1,0 +1,18 @@
+name = "vat-li-xuong-gateway"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# Tối đa 60 lượt mỗi phút
+[[ratelimits]]
+name = "GIOI_HAN"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[observability]
+enabled = true
+
+# CF_WORKER_SECRET KHÔNG ghi ở đây. Workflow trien_khai_worker.yml đặt nó từ GitHub Secrets.
