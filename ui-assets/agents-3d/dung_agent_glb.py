@@ -1,13 +1,14 @@
 """
-dung_agent_glb.py – DỰNG MÔ HÌNH 3D (GLB, PBR) CHO 10 BIỂU TƯỢNG AGENT + NGUYÊN TỬ TRUNG TÂM          [27/12/2026, bản 2]
+dung_agent_glb.py – DỰNG MÔ HÌNH 3D (GLB, PBR) CHO 10 BIỂU TƯỢNG AGENT + NGUYÊN TỬ TRUNG TÂM          [27/12/2026, bản 4]
 
+Bản 4: thân là kính màu trong suốt (vật liệu ở ui-assets/ui/kinh-holo.js) nên mỗi khối có thêm CHI TIẾT PHÁT SÁNG BÊN TRONG.
 Ngôn ngữ thiết kế chung (bản 2 – gọn, hiện đại, khoa học):
   • Bệ: đĩa kính tối mỏng, viền sáng mảnh màu agent, vòng chia độ mờ bên trong.
   • Thân: vật liệu sẫm bóng (trang web phủ lớp clearcoat), góc bo tròn thật (bao lồi của các khối cầu), cạnh sắc nét
     (tách pháp tuyến theo góc – smooth_shaded), điểm nhấn phát sáng theo màu agent, kính mờ cho bình / bóng đèn.
   • Hình biểu trưng tối giản: không ghép cụm bóng lổn nhổn.
 Tên nút (hợp đồng với bieu-tuong-3d.js): <ma>_be*, <ma>_vong* (đứng yên) · <ma>_mh* (quay tại chỗ).
-Mã agent trùng tên ảnh trong ui-assets/icons-3d. Chạy: pip install trimesh shapely mapbox_earcut numpy scipy ; python dung_agent_glb.py
+Mã agent trùng tên ảnh trong ui-assets/icons-3d. Chạy: pip install trimesh shapely mapbox_earcut numpy scipy scikit-image ; python dung_agent_glb.py
 Sau khi dựng, NÉN (bắt buộc, trang web nạp kèm bộ giải mã meshopt): npx @gltf-transform/cli@4 meshopt agents.glb agents.glb --level medium
   (2,2 MB → khoảng 0,9 MB; nhớ tăng ?v= trong bieu-tuong-3d.js để trình duyệt tải bản mới).
 """
@@ -130,6 +131,20 @@ def ngoi_sao(R, r, n=5):
     return Polygon([((R if k % 2 == 0 else r) * math.sin(math.pi * k / n), (R if k % 2 == 0 else r) * math.cos(math.pi * k / n)) for k in range(2 * n)])
 
 
+def may_tron(cac, buoc=0.028):
+    """Một khối trơn liền từ nhiều khối cầu (x, y, z, r): mặt đẳng trị nên bên trong rỗng, nhìn xuyên không thấy vách chồng nhau."""
+    from skimage.measure import marching_cubes
+    c = np.array(cac, float)
+    lo, hi = (c[:, :3] - c[:, 3:]).min(0) - 0.12, (c[:, :3] + c[:, 3:]).max(0) + 0.12
+    luoi = np.stack(np.meshgrid(*[np.arange(l, h, buoc) for l, h in zip(lo, hi)], indexing="ij"), -1)
+    d = np.linalg.norm(luoi[..., None, :] - c[:, :3], axis=-1) - c[:, 3]
+    k = 26.0
+    v, f, _, _ = marching_cubes(-np.log(np.exp(-k * d).sum(-1)) / k, 0.0, spacing=(buoc,) * 3)
+    m = trimesh.Trimesh(v + lo, f)
+    trimesh.repair.fix_normals(m)
+    return m
+
+
 def gop(ds):
     ds = [d for d in ds if d is not None]
     return trimesh.util.concatenate(ds) if ds else None
@@ -143,7 +158,10 @@ def kho_chung(m):
         ds.append((bo_tru(0.46, 0.3, 0.06, y=y, n=72), sau(m, 0.55), "mh_tang%d" % i))
         ds.append((xuyen(0.462, 0.012, y=y + 0.15), nhan(m, 1.4), "mh_vach%d" % i))
         ds.append((gop([cau(0.022, 1, x=0.39 * math.cos(a), y=y + 0.301, z=0.39 * math.sin(a)) for a in np.linspace(0.3, 1.5, 4)]), nhan("#ffffff", 1.0), "mh_den%d" % i))
-    ds.append((tru(0.34, 0.014, n=64, y=1.122), nhan(m, 0.9), "mh_nap"))
+        ds.append((gop([bo_hop(0.09, 0.15, 0.09, 0.012, chia=1, x=0.27 * math.cos(a), y=y + 0.15, z=0.27 * math.sin(a), ry=-a)
+                        for a in np.linspace(0, 2 * math.pi, 9)[:-1] + 0.2 * i]), nhan(m, 1.0), "mh_o%d" % i))          # các ô dữ liệu thấy qua kính
+    ds.append((tru(0.05, 1.04, n=32, y=0.06), nhan("#ffffff", 0.9), "mh_truc"))
+    ds.append((xuyen(0.3, 0.014, y=1.128), nhan(m, 0.9), "mh_nap"))
     return ds
 
 
@@ -173,7 +191,14 @@ def giao_an(m):
     gay = bo_hop(0.06, 0.06, 0.86, 0.025, y=0.12)
     dau_sach = dat(trimesh.creation.extrude_polygon(Polygon([(-0.045, 0), (0.045, 0), (0.045, -0.36), (0, -0.3), (-0.045, -0.36)]), 0.012), x=0.18, y=0.16, z=0.43, rx=math.pi / 2 - 0.3)
     dong = gop([bo_hop(0.38, 0.008, 0.02, 0.003, chia=1, x=s * 0.32, y=0.2 - 0.01 * abs(k - 2), z=-0.24 + 0.12 * k) for k in range(5) for s in (-1, 1)])
-    return [(bia, mau(m, 0.3, 0.38), "mh_bia"), (gay, sau(m), "mh_gay"), (tr, trang(), "mh_trang"), (dong, sau(m, 0.5), "mh_dong"), (dau_sach, nhan("#fbbf24", 1.1), "mh_dau")]
+    ds = [(bia, mau(m, 0.3, 0.38), "mh_bia"), (gay, sau(m), "mh_gay"), (tr, trang(), "mh_trang"), (dong, nhan(m, 1.0), "mh_dong"), (dau_sach, nhan("#fbbf24", 1.1), "mh_dau")]
+    for k, _, _ in ds:                                       # dựng nghiêng về phía người xem, nâng khỏi bệ
+        k.apply_transform(TG.rotation_matrix(math.radians(38), [1, 0, 0]))
+        k.apply_translation([0, 0.42, 0])
+    nhan_ = cau(0.075, 2, y=1.12)
+    quy = gop([xuyen(0.24, 0.011, n=56, nn=8, y=1.12, rx=1.25, rz=z) for z in (0.6, -0.6)])
+    cot = gop([tru(0.035, 0.5, n=24, y=0.0), tru(0.16, 0.03, n=48, y=0.0)])
+    return ds + [(nhan_, nhan(m, 1.6), "mh_hat"), (quy, kim(), "mh_quy"), (cot, kim(), "mh_cot")]
 
 
 def hsg(m):
@@ -181,21 +206,19 @@ def hsg(m):
                      (0.18, 0.66), (0.001, 0.6)], n=72)
     than = gop([tru(0.045, 0.24, n=32, y=0.28), quay_vien([(0.001, 0.0), (0.26, 0.0), (0.27, 0.05), (0.2, 0.1), (0.12, 0.13), (0.06, 0.3), (0.001, 0.3)], n=72)])
     quai = gop([dat(cung(0.17, 0.03, -math.pi / 2 - 0.15, math.pi / 2 + 0.15, n=26, nn=10), x=s * 0.38, y=1.02, rz=0 if s > 0 else math.pi) for s in (-1, 1)])
-    sao = dun_bo(ngoi_sao(0.13, 0.055), 0.05, b=0.012, y=0.98, z=0.355, rx=-0.15)
+    sao = dun_bo(ngoi_sao(0.17, 0.075), 0.05, b=0.012, y=0.98, z=0.385, rx=-0.15)
     vang = vl(hex2rgb("#f2c14e"), 1.0, 0.16, ten="vang")
-    return [(coc, vang, "mh_coc"), (quai, vang, "mh_quai"), (than, vl(hex2rgb("#3a4766"), 0.5, 0.28, ten="toi_chan"), "mh_chan"), (sao, nhan("#fff6d8", 1.2), "mh_sao")]
+    return [(coc, vang, "mh_coc"), (quai, vang, "mh_quai"), (than, vl(hex2rgb("#3a4766"), 0.5, 0.28, ten="toi_chan"), "mh_chan"), (sao, nhan("#fff6d8", 1.2), "mh_sao"),
+            (cau(0.17, 3, y=1.26), nhan("#ffd34d", 1.4), "mh_ngoc"), (xuyen(0.29, 0.012, y=1.26, rx=0.35), nhan("#ffe9a8", 1.0), "mh_vanh")]
 
 
 def thu_thap(m):
-    may = unary_union([Point(x, y).buffer(r, 48) for x, y, r in [(-0.3, 0.0, 0.19), (-0.06, 0.12, 0.27), (0.24, 0.05, 0.22), (0.0, -0.06, 0.2)]] +
-                      [Polygon([(-0.46, -0.19), (0.46, -0.19), (0.46, 0.0), (-0.46, 0.0)]).buffer(0.0)])
-    may = may.buffer(0.02, join_style=1)
-    khoi = trimesh.creation.extrude_polygon(may, 0.3)
-    khoi.apply_translation([0, 0, -0.15])
-    khoi = dat(khoi, y=0.98)
-    mui = dun_bo(Polygon([(-0.06, 0.2), (0.06, 0.2), (0.06, 0.02), (0.15, 0.02), (0, -0.14), (-0.15, 0.02), (-0.06, 0.02)]), 0.08, b=0.012, y=0.55, z=0.02)
+    khoi = may_tron([(-0.33, 0.9, 0, 0.2), (-0.1, 1.06, 0, 0.27), (0.2, 1.02, 0, 0.23), (0.38, 0.88, 0, 0.17), (0.02, 0.87, 0.04, 0.22), (-0.18, 0.86, -0.03, 0.2), (0.22, 0.86, -0.02, 0.19)])
+    bit = gop([bo_hop(0.075, 0.075, 0.075, 0.01, chia=1, x=x, y=y, z=z, ry=x * 9, rx=y * 5) for x, y, z in
+               [(-0.32, 0.9, 0.02), (-0.17, 1.06, 0.03), (-0.02, 1.16, -0.02), (0.1, 0.98, 0.06), (0.24, 1.08, -0.03), (0.36, 0.89, 0.02), (-0.07, 0.92, -0.05), (0.2, 0.87, 0.03)]])
+    mui = dun_bo(Polygon([(-0.06, 0.2), (0.06, 0.2), (0.06, 0.02), (0.15, 0.02), (0, -0.14), (-0.15, 0.02), (-0.06, 0.02)]), 0.09, b=0.012, y=0.5, z=0.02)
     khay = gop([bo_hop(0.62, 0.05, 0.3, 0.02, y=0.2), bo_hop(0.05, 0.12, 0.3, 0.02, x=-0.31, y=0.25), bo_hop(0.05, 0.12, 0.3, 0.02, x=0.31, y=0.25)])
-    return [(khoi, vl(hex2rgb("#bfe9ff"), 0.0, 0.25, phat=[0.03, 0.12, 0.2], ten="may"), "mh_may"), (mui, nhan(m, 1.3), "mh_mui"), (khay, sau(m, 0.5), "mh_khay")]
+    return [(khoi, vl(hex2rgb("#bfe9ff"), 0.0, 0.25, phat=[0.03, 0.12, 0.2], ten="may"), "mh_may"), (bit, nhan(m, 1.2), "mh_bit"), (mui, nhan("#ffffff", 1.3), "mh_mui"), (khay, sau(m, 0.5), "mh_khay")]
 
 
 def stem(m):
@@ -208,6 +231,13 @@ def stem(m):
     return [(binh, kinh("#d9fff8", 0.28), "mh_binh"), (long_, nhan(m, 0.7), "mh_long"), (bot, nhan("#ffffff", 0.6), "mh_bot"), (quy, kim(), "mh_quy"), (dt, nhan(m, 1.6), "mh_dt")]
 
 
+def vien_trong(poly, r, y):
+    """Đường ống sáng mảnh chạy theo biên đa giác (mặt XY)."""
+    pts = np.array(poly.exterior.coords)[:-1]
+    n = len(pts)
+    return dat(gop([ong((*pts[i], 0), (*pts[(i + 1) % n], 0), r, 8) for i in range(n) if np.linalg.norm(pts[i] - pts[(i + 1) % n]) > 1e-4]), y=y)
+
+
 def bao_ve(m):
     pts = [(-0.44, 0.52), (0, 0.62), (0.44, 0.52), (0.43, 0.08)] + [(0.43 * math.cos(t) * 1.0, -0.12 + 0.48 * math.sin(t)) for t in np.linspace(-0.25, -math.pi / 2, 10)][1:]
     pts += [(-x, y) for x, y in reversed(pts[3:-1])]
@@ -215,7 +245,8 @@ def bao_ve(m):
     khien = dun_bo(p, 0.16, b=0.03, y=0.78)
     vien = dun_bo(p.buffer(0.04, join_style=1), 0.12, b=0.02, y=0.78, z=-0.035)
     dau = dun_bo(Polygon([(-0.24, 0.0), (-0.14, 0.1), (-0.05, 0.01), (0.17, 0.25), (0.27, 0.15), (-0.05, -0.18)]).buffer(0.008), 0.06, b=0.012, y=0.8, z=0.1)
-    return [(khien, mau(m, 0.35, 0.3), "mh_khien"), (vien, vl([x * 0.5 for x in hex2rgb(m)], 0.4, 0.3, phat=[x * 0.35 for x in hex2rgb(m)], ten="sau_vien"), "mh_vien"), (dau, nhan("#ffffff", 0.9), "mh_dau")]
+    return [(khien, mau(m, 0.35, 0.3), "mh_khien"), (vien, vl([x * 0.5 for x in hex2rgb(m)], 0.4, 0.3, phat=[x * 0.35 for x in hex2rgb(m)], ten="sau_vien"), "mh_vien"), (dau, nhan("#ffffff", 0.9), "mh_dau"),
+            (vien_trong(p.buffer(-0.12, join_style=1), 0.012, 0.78), nhan(m, 1.3), "mh_vien_trong")]
 
 
 def meta(m):
@@ -236,7 +267,10 @@ def meta(m):
 
 
 def nghien_cuu(m):
-    bong = quay_vien([(0.001, 0.6), (0.12, 0.6), (0.14, 0.7), (0.3, 0.92), (0.35, 1.1), (0.3, 1.3), (0.16, 1.41), (0.001, 1.43)], n=72)
+    from scipy.interpolate import CubicSpline
+    t = np.linspace(0, 1, 7)
+    bien = CubicSpline(t, [(0.12, 0.6), (0.15, 0.72), (0.28, 0.9), (0.35, 1.1), (0.3, 1.3), (0.16, 1.41), (0.001, 1.44)])(np.linspace(0, 1, 40))
+    bong = quay_vien([(0.001, 0.6)] + [(max(0.001, float(x)), float(y)) for x, y in bien], n=72)
     soi = gop([cung(0.07, 0.01, 0.2, math.pi - 0.2, n=24, nn=8).apply_translation([0, 1.06, 0]) or None])
     soi = cung(0.07, 0.012, 0.15, math.pi - 0.15, n=24, nn=8)
     soi.apply_translation([0, 1.04, 0])
@@ -262,16 +296,17 @@ def video(m):
     den = cau(0.03, 2, x=-0.3, y=0.78, z=0.215)
     chan = gop([tru(0.04, 0.38, n=24, y=0.0)])
     return [(than, mau(m, 0.3, 0.34), "mh_than"), (gop(cuon), sau(m, 0.45), "mh_cuon"), (lo, nhan(m, 0.9), "mh_lo"), (tam, kim(), "mh_tam"), (ong_kinh, kim(), "mh_ong"),
-            (mat, kinh("#ffd0d0", 0.5), "mh_mat"), (den, nhan("#ffffff", 1.5), "mh_den"), (chan, kim(), "mh_chan")]
+            (mat, kinh("#ffd0d0", 0.5), "mh_mat"), (den, nhan("#ffffff", 1.5), "mh_den"), (chan, kim(), "mh_chan"),
+            (gop([dat(xuyen(0.13, 0.014, n=40, nn=8), x=x, y=0.62, z=0, rz=math.pi / 2) for x in (-0.2, 0.0, 0.2)] + [bo_hop(0.5, 0.03, 0.03, 0.01, chia=1, y=0.62)]), nhan(m, 1.4), "mh_loi")]
 
 
 def nguyen_tu(m):
     rng = np.random.RandomState(3)
     pro, neu = [], []
-    vt = [(0, 0, 0)] + [tuple(v * 0.16) for v in trimesh.creation.icosphere(0).vertices[:8]]
+    vt = [(0, 0, 0)] + [tuple(v * 0.19) for v in trimesh.creation.icosphere(0).vertices[:8]]
     for i, (x, y, z) in enumerate(vt):
-        (pro if i % 2 == 0 else neu).append(cau(0.13, 2, x=x, y=0.95 + y, z=z))
-    quy = gop([xuyen(0.78, 0.012, n=96, nn=7, y=0.95, rx=a, rz=b) for a, b in ((1.15, 0), (1.15, 2.09), (1.15, 4.19))])
+        (pro if i % 2 == 0 else neu).append(cau(0.155, 3, x=x, y=0.95 + y, z=z))
+    quy = gop([xuyen(0.78, 0.012, n=96, nn=7, y=0.95, rx=a, rz=b) for a, b in ((0.35, 0), (0.35, 1.047), (0.35, -1.047))])
     return [(gop(pro), vl(hex2rgb("#ff8a7a"), 0.3, 0.25, phat=[0.08, 0.02, 0.01], ten="proton"), "mh_proton"),
             (gop(neu), vl(hex2rgb("#8fd3ff"), 0.4, 0.25, phat=[0.01, 0.04, 0.08], ten="notron"), "mh_notron"),
             (quy, nhan(m, 1.0), "mh_quy")]

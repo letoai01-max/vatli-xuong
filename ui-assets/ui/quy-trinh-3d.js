@@ -1,15 +1,15 @@
 /* =====================================================================================
    ui-assets/ui/quy-trinh-3d.js - PHÂN HỆ 03 · QUY TRÌNH 3D                         [27/12/2026]
    Nạp bởi dieu-hanh.js khi mở phân hệ (không tải khi mở trang). Đọc ui-assets/workflows-3d/danh_muc.json và mô hình .glb
-   dựng bằng dung_glb.py. Thư viện: three.js r128 (jsDelivr), GLTFLoader, OrbitControls, RoomEnvironment.
+   dựng bằng dung_glb.py. Thư viện: three.js r128 (jsDelivr), GLTFLoader, OrbitControls; kinh-holo.js.
 
    TRẠNG THÁI THẬT, KHÔNG GIẢ LẬP (đề án D.3, F.1):
    - Trạm sáng / chuyển động CHỈ khi workflow gắn với trạm có lượt đang chạy trên GitHub Actions.
    - Nhiều trạm dùng chung một workflow (theo_buoc): trạm đang sáng = số bước GitHub báo (x/y bước). Không có số bước thì
      sáng cả nhóm trạm và ghi rõ "GitHub chưa báo số bước".
    - Trạm không có workflow (chạy trên Apps Script) không bao giờ sáng.
-   - [27/12/2026] Mô hình trạm luôn quay chậm quanh trục riêng (1 vòng/45 giây) cho cảnh có sức sống; trạm đang chạy quay nhanh
-     (1 vòng/9 giây). Màu vòng, độ sáng và hạt dữ liệu vẫn chỉ đổi theo trạng thái thật.
+   - [27/12/2026, bản 4] Vật liệu kính phát sáng (kinh-holo.js). Mô hình trạm chỉ đung đưa nhẹ quanh mặt trước (một nhịp 18 giây; trạm
+     đang chạy 9 giây, biên độ lớn hơn), không quay trọn vòng. Màu vòng, độ sáng và hạt dữ liệu vẫn chỉ đổi theo trạng thái thật.
    Không có WebGL / không tải được thư viện / màn hẹp: hiện ảnh dựng sẵn (ui-assets/fallbacks) và danh sách trạm, đủ thông tin.
    Giảm chuyển động (prefers-reduced-motion) hoặc bỏ chọn "Hoạt ảnh": đứng yên, vẫn đổi màu theo trạng thái.
    ===================================================================================== */
@@ -36,7 +36,7 @@
         if (!napThuVien) napThuVien = (async () => {
             if (!window.THREE) await napScript(CDN + 'build/three.min.js');
             await Promise.all([!THREE.GLTFLoader && napScript(CDN + 'examples/js/loaders/GLTFLoader.js'), !THREE.OrbitControls && napScript(CDN + 'examples/js/controls/OrbitControls.js'),
-                !THREE.RoomEnvironment && napScript(CDN + 'examples/js/environments/RoomEnvironment.js')].filter(Boolean));   // biểu tượng 3D có thể đã nạp sẵn
+                !window.VLXKINH && napScript('ui-assets/ui/kinh-holo.js?v=4')].filter(Boolean));   // biểu tượng 3D có thể đã nạp sẵn
         })().catch(e => { napThuVien = null; throw e; });
         return napThuVien;
     }
@@ -115,7 +115,7 @@
         if (!R) return;
         cancelAnimationFrame(R.raf); R.ro.disconnect();
         R.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { Object.values(m).forEach(v => { if (v && v.isTexture) v.dispose(); }); m.dispose(); }); });
-        R.env.dispose(); R.rd.dispose(); R.rd.forceContextLoss && R.rd.forceContextLoss();
+        R.rd.dispose(); R.rd.forceContextLoss && R.rd.forceContextLoss();
         R = null;
     }
     function hienAnh(c, ly) {
@@ -143,20 +143,28 @@
             const T = window.THREE, W = () => k.clientWidth || 800, H = () => k.clientHeight || 520;
             const rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
             rd.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); rd.setSize(W(), H());
-            rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 0.95;
-            rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
             rd.domElement.setAttribute('aria-hidden', 'true');
             const sc = new T.Scene(), cam = new T.PerspectiveCamera(38, W() / H(), 0.1, 200);
-            const pm = new T.PMREMGenerator(rd), env = pm.fromScene(new T.RoomEnvironment(), 0.04).texture; sc.environment = env; pm.dispose();
-            sc.add(new T.HemisphereLight(0xbfe6ff, 0x0b1424, 0.55));
-            const mt = new T.DirectionalLight(0xffffff, 1.6); mt.position.set(-6, 12, 8); mt.castShadow = true;
-            mt.shadow.mapSize.set(1024, 1024); mt.shadow.camera.left = -14; mt.shadow.camera.right = 14; mt.shadow.camera.top = 8; mt.shadow.camera.bottom = -8; mt.shadow.bias = -0.0004; sc.add(mt);
-            const mau = new T.Color(c.mau).convertSRGBToLinear(), den = new T.PointLight(mau, 0, 6); den.position.set(0, 2.2, 0); sc.add(den);
+            const K = window.VLXKINH(T);      // vật liệu tự tính ánh sáng: không cần đèn, bóng đổ, bản đồ môi trường
             new T.GLTFLoader().load(GOC + c.tep + '?v=' + (DM.phien_ban || 1), g => {
                 if (chonCanh !== c.ma) { rd.dispose(); return; }
                 const goc = g.scene; sc.add(goc);
                 const tram = c.tram.map((t, i) => ({ be: goc.getObjectByName('tram_' + i + '_be'), vong: goc.getObjectByName('tram_' + i + '_vong'), mh: goc.getObjectByName('tram_' + i + '_mh'), sang: goc.getObjectByName('tram_' + i + '_sang') }));
-                goc.traverse(o => { if (o.isMesh) { o.castShadow = !/san|luoi|dia/.test(o.name); o.receiveShadow = true; if (o.material) { o.material = o.material.clone(); o.material.envMapIntensity = /san|luoi/.test(o.name) ? 0.25 : 0.6; } } });
+                const luoiMesh = []; goc.traverse(o => { if (o.isMesh) luoiMesh.push(o); });
+                luoiMesh.forEach(o => {
+                    const vl = (o.material && o.material.name) || '', ten = o.name; o.material.dispose();
+                    if (!/luoi/.test(ten)) o.geometry = K.phap(o.geometry);
+                    if (/^san/.test(ten)) K.phu(o, K.kinh('#16375c', { giua: 0.34, mep: 0.5, vien: 0.35, bong: 0.05, lechMau: 0 }));
+                    else if (/luoi/.test(ten)) o.material = K.sang('#1d4f7d', { i: 0.35, trang: 0 });
+                    else if (/vien_san/.test(ten)) o.material = K.sang(c.mau, { i: 0.8, trang: 0.2 });
+                    else if (/_be$/.test(ten)) { K.phu(o, K.kinh('#4f8fd0', { giua: 0.16, mep: 0.6, vien: 0.7, bong: 0.3 })); K.canh(o, c.mau, 0.5); }
+                    else if (/_dia$/.test(ten)) o.material = K.sang(c.mau, { i: 0.12, trang: 0 });
+                    else if (/_vong$|_sang$/.test(ten)) o.material = K.sang(c.mau, { i: 0.6, trang: 0.45 });
+                    else if (/^bang/.test(ten)) { K.phu(o, K.kinh('#5aa9e6', { giua: 0.1, mep: 0.55, vien: 0.6, bong: 0.3 })); K.canh(o, '#4f9fdc', 0.28); }
+                    else if (/giay/.test(vl)) { K.phu(o, K.kinh('#bfe0ff', { giua: 0.34, mep: 0.8, vien: 0.8, bong: 0.45, lechMau: 0 })); K.canh(o, '#cfe8ff', 0.5); }
+                    else if (/kinh/.test(vl)) K.phu(o, K.kinh(c.mau, { giua: 0.1, mep: 0.7, vien: 1.4, bong: 1 }));
+                    else { K.phu(o, K.kinh(c.mau, { giua: 0.24, mep: 0.8, vien: 1.2, bong: 0.8 })); K.canh(o, c.mau, 0.6); }       // thân máy: kính màu của quy trình
+                });
                 tram.forEach((t, i) => { [t.be, t.vong, t.mh, t.sang, goc.getObjectByName('tram_' + i + '_dia')].forEach(o => { if (o) o.userData.tram = i; }); t.tam = t.be ? new T.Box3().setFromObject(t.be).getCenter(new T.Vector3()) : new T.Vector3(); });
                 k.textContent = '';
                 tram.forEach(t => {                    // [27/12/2026] trục quay riêng của từng trạm (đỉnh hình đã mang toạ độ thế giới)
@@ -164,19 +172,22 @@
                     t.dinh = Math.max(...ds.map(o => new T.Box3().setFromObject(o).max.y));
                     t.truc = new T.Group(); t.truc.position.set(t.tam.x, 0, t.tam.z); goc.add(t.truc);
                     ds.forEach(o => { o.parent.remove(o); o.position.set(-t.tam.x, 0, -t.tam.z); t.truc.add(o); });
-                    t.truc.rotation.y = Math.random() * 6.283;
+                    t.truc.scale.setScalar(1.6); t.truc.position.y = -0.36 * 0.6;                   // phóng quanh mặt bệ (y = 0,36)
+                    t.dinh = 0.36 + (t.dinh - 0.36) * 1.6;
+                    const ch = new T.Mesh(new T.CylinderGeometry(1.0, 0.76, 2.3, 48, 1, true), K.chum(c.mau, 0.2)); ch.position.set(t.tam.x, 1.53, t.tam.z); ch.userData.phu = true; goc.add(ch); t.chum = ch.material;
+                    const q = K.quang(c.mau, 0.3); q.position.set(t.tam.x, 1.0, t.tam.z); q.scale.setScalar(3.4); goc.add(q); t.quang = q.material;
                 });
                 const hop = new T.Box3().setFromObject(goc), tam = hop.getCenter(new T.Vector3()), co = hop.getSize(new T.Vector3());
-                tam.y = 0.35;
-                const ngang = Math.tan(T.MathUtils.degToRad(19)) * (W() / H()), xa = Math.max((co.x / 2) / ngang, (co.z / 2) / Math.tan(T.MathUtils.degToRad(19)), 7) * 1.06;
-                cam.position.set(tam.x + xa * 0.04, tam.y + xa * 0.74, tam.z + xa * 0.64); cam.lookAt(tam);
+                tam.y = 0.6;
+                const ngang = Math.tan(T.MathUtils.degToRad(19)) * (W() / H()), xa = Math.max((co.x / 2) / ngang, (co.z / 2) / Math.tan(T.MathUtils.degToRad(19)), 7) * 0.93;
+                cam.position.set(tam.x + xa * 0.04, tam.y + xa * 0.56, tam.z + xa * 0.82); cam.lookAt(tam);
                 const dk = new T.OrbitControls(cam, rd.domElement); dk.target.copy(tam); dk.enableDamping = true; dk.dampingFactor = 0.08;
                 dk.minDistance = xa * 0.45; dk.maxDistance = xa * 1.6; dk.minPolarAngle = 0.25; dk.maxPolarAngle = 1.32; dk.enablePan = true; dk.screenSpacePanning = true; dk.update();
                 // nhãn HTML
                 const nhan = c.tram.map((t, i) => { const d = document.createElement('button'); d.type = 'button'; d.className = 'nhan-tram'; d.textContent = (i + 1) + '. ' + t.ten; d.tabIndex = -1; d.onclick = () => { chonTram = i; vePanel(); veNhan(); }; k.appendChild(d); return d; });
                 const goi = document.createElement('div'); goi.className = 'goc'; goi.textContent = 'Kéo xoay · cuộn phóng · bấm trạm'; k.appendChild(goi);
                 const hat = [], hinh = new T.BoxGeometry(0.16, 0.1, 0.16);
-                R = { T, rd, sc, cam, dk, env, goc, tram, nhan, k, c, hat, hinh, den, ds: [], can: true, raf: 0, ro: null, t0: performance.now() };
+                R = { T, K, rd, sc, cam, dk, goc, tram, nhan, k, c, hat, hinh, ds: [], can: true, raf: 0, ro: null, t0: performance.now() };
                 k.prepend(rd.domElement);
                 R.ro = new ResizeObserver(() => { rd.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); R.can = true; chay(); }); R.ro.observe(k);
                 dk.addEventListener('change', () => { R.can = true; chay(); });
@@ -186,7 +197,7 @@
                 rd.domElement.addEventListener('pointerup', e => {
                     if (!xuong || Math.hypot(e.clientX - xuong[0], e.clientY - xuong[1]) > 5) return;
                     const b = rd.domElement.getBoundingClientRect(); v.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1);
-                    ray.setFromCamera(v, cam); const h = ray.intersectObjects(goc.children, true).find(x => x.object.userData.tram != null);
+                    ray.setFromCamera(v, cam); const h = ray.intersectObjects(goc.children, true).find(x => x.object.userData.tram != null && !x.object.isLineSegments);
                     if (h) { chonTram = h.object.userData.tram; vePanel(); veNhan(); }
                 });
                 apTrangThai(); chay(); ok();
@@ -197,17 +208,16 @@
         if (!R) return;
         const T = R.T, ds = trangThai(R.c, X.DL), L = h => new T.Color(h).convertSRGBToLinear(), mauCanh = L(R.c.mau);
         R.ds = ds;
-        const MAU = { chay: mauCanh, cho: L('#F4B740'), loi: L('#FB7185'), xong: L('#34D399'), qua: L('#34D399'), nghi: L('#3a5470'), khong: L('#2a3c52') };
+        const MAU = { chay: mauCanh, cho: L('#F4B740'), loi: L('#FB7185'), xong: L('#34D399'), qua: L('#34D399'), nghi: L('#5b84ad'), khong: L('#46617f') };
         R.tram.forEach((t, i) => {
             const s = ds[i].st, m = MAU[s];
-            if (t.vong) { t.vong.material.color.copy(m); t.vong.material.emissive.copy(m); t.vong.material.emissiveIntensity = s === 'chay' ? 1.2 : s === 'nghi' || s === 'khong' ? 0.12 : 0.6; }
+            if (t.vong) { t.vong.material.color.copy(m); t.vong.material.emissive.copy(m); t.vong.material.emissiveIntensity = s === 'chay' ? 1.3 : s === 'nghi' || s === 'khong' ? 0.3 : 0.9; }
             if (t.sang && s !== 'chay') t.sang.position.y = 0;      // x, z giữ độ lệch về trục quay
-            if (t.sang) { t.sang.material.emissive.copy(mauCanh); t.sang.material.emissiveIntensity = s === 'chay' ? 0.9 : s === 'khong' ? 0.03 : 0.18; }
+            if (t.sang) { t.sang.material.emissive.copy(mauCanh); t.sang.material.emissiveIntensity = s === 'chay' ? 1.3 : s === 'khong' ? 0.35 : 0.6; }
+            if (t.chum) { t.chum.uniforms.uI.value = s === 'chay' ? 0.5 : s === 'khong' ? 0.06 : 0.14; t.quang.uniforms.uI.value = s === 'chay' ? 0.5 : s === 'khong' ? 0.06 : 0.16; }     // chùm sáng mạnh chỉ ở trạm đang chạy thật
         });
         const ich = ds.findIndex(x => x.st === 'chay');
         if (ich < 0) { R.hat.forEach(m => { R.sc.remove(m); m.material.dispose(); }); R.hat.length = 0; }   // hết lượt chạy: không để sót hạt dữ liệu
-        R.den.intensity = ich >= 0 ? 1.4 : 0;
-        if (ich >= 0) R.den.position.set(R.tram[ich].tam.x, 2.2, R.tram[ich].tam.z);
         veNhan(); R.can = true; chay();
     }
     function veNhan() {
@@ -216,7 +226,7 @@
         R.nhan.forEach((d, i) => {
             const tr = R.tram[i]; if (!tr.tam) return;
             const p = new T.Vector3(tr.tam.x, (tr.dinh || 1.2) + 0.25, tr.tam.z).project(R.cam);
-            d.style.left = ((p.x + 1) / 2 * b.width) + 'px'; d.style.top = ((1 - p.y) / 2 * b.height) + 'px';
+            const nua = d.offsetWidth / 2 + 6; d.style.left = Math.max(nua, Math.min(b.width - nua, (p.x + 1) / 2 * b.width)) + 'px'; d.style.top = ((1 - p.y) / 2 * b.height) + 'px';
             const s = (R.ds[i] || {}).st; d.dataset.st = s === 'chay' ? 'chay' : s === 'loi' ? 'loi' : '';
             if (i === chonTram) d.setAttribute('data-chon', ''); else d.removeAttribute('data-chon');
         });
@@ -228,12 +238,16 @@
         R.raf = 0;
         const T = R.T, dang = R.ds.map((x, i) => x.st === 'chay' ? i : -1).filter(i => i >= 0), dong = hoat() && dang.length > 0, quay = hoat();
         const dt = Math.min(0.05, ((t - (R._tr || t)) / 1000)); R._tr = t;
-        if (quay) R.tram.forEach((tr, i) => { if (tr.truc) tr.truc.rotation.y += dt * (R.ds[i] && R.ds[i].st === 'chay' ? 0.7 : 0.14); });   // nghỉ: 1 vòng/45 giây · đang chạy: 1 vòng/9 giây
+        R.tram.forEach((tr, i) => {                        // đung đưa nhẹ; pha tích luỹ nên đổi trạng thái không bị giật
+            if (!tr.truc) return; const ch = R.ds[i] && R.ds[i].st === 'chay';
+            if (quay) { tr.pha = (tr.pha == null ? i * 0.9 : tr.pha) + dt * Math.PI * 2 / (ch ? 9 : 18); tr.bd = (tr.bd || 0.3) + ((ch ? 0.5 : 0.3) - (tr.bd || 0.3)) * Math.min(1, dt * 2); }
+            tr.truc.rotation.y = -0.15 + (tr.bd || 0.3) * Math.sin(tr.pha == null ? 0 : tr.pha);
+        });
         if (dong) {
             const nhip = (Math.sin(t / 420) + 1) / 2;
             dang.forEach(i => {
                 const tr = R.tram[i];
-                if (tr.vong) tr.vong.material.emissiveIntensity = 0.8 + 0.9 * nhip;
+                if (tr.vong) tr.vong.material.emissiveIntensity = 0.9 + 0.5 * nhip;
                 if (tr.sang) tr.sang.position.y = 0.05 * Math.sin((t - R.t0) / 380);   // phần phát sáng của trạm đang chạy nhấp nhô tại chỗ
             });
             // hạt dữ liệu chạy trên băng chuyền ra khỏi trạm đang chạy
@@ -241,10 +255,9 @@
                 R._lan = t;
                 dang.forEach(i => {
                     if (!R.tram[i + 1]) return;
-                    const mc = new T.Color(R.c.mau).convertSRGBToLinear();
-                    const m = new T.Mesh(R.hinh, new T.MeshStandardMaterial({ color: mc, emissive: mc, emissiveIntensity: 1.2, roughness: 0.3 }));
+                    const m = new T.Mesh(R.hinh, R.K.sang(R.c.mau, { i: 1.3, trang: 0.8 }));
                     const pa = R.tram[i].tam.clone(), pb = R.tram[i + 1].tam.clone();
-                    m.userData = { pa, pb, t0: t }; m.castShadow = true; R.sc.add(m); R.hat.push(m);
+                    m.userData = { pa, pb, t0: t }; R.sc.add(m); R.hat.push(m);
                 });
             }
         }

@@ -523,7 +523,7 @@
         if (window.VLX3D) { window.VLX3D.tamDung(false); window.VLX3D.capNhat(DL); return; }
         if (daNap3D) return; daNap3D = true;
         qt.innerHTML = '<p class="vlx-trong">Đang tải cảnh 3D…</p>';
-        const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-3d.js?v=1'; s.async = true;
+        const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-3d.js?v=4'; s.async = true;
         s.onload = () => { try { window.VLX3D.khoiTao(qt, { DL, nhom, tenWf, agentCuaWf, docRuns }); window.VLX3D.capNhat(DL); } catch (e) { qt.innerHTML = '<p class="vlx-bao canh">Không dựng được cảnh 3D: ' + esc(e.message) + '</p>'; } };
         s.onerror = () => { qt.innerHTML = '<p class="vlx-bao canh">Không tải được mô-đun quy trình 3D.</p>'; daNap3D = false; };
         document.body.appendChild(s);
@@ -621,7 +621,7 @@
         document.documentElement.classList.remove('vlx-ph'); GAN.forEach(([el]) => el.classList.remove('vlx-an'));
     }
     // [27/12/2026] biểu tượng agent bằng khối 3D: nạp khi trang đã rảnh, không chặn lần hiện đầu tiên
-    const napBt = () => { const s = document.createElement('script'); s.src = 'ui-assets/ui/bieu-tuong-3d.js?v=1'; s.async = true; document.body.appendChild(s); };
+    const napBt = () => { const s = document.createElement('script'); s.src = 'ui-assets/ui/bieu-tuong-3d.js?v=4'; s.async = true; document.body.appendChild(s); };
     if (document.readyState === 'complete') setTimeout(napBt, 400); else addEventListener('load', () => setTimeout(napBt, 400));
     window.VLXDH = { moPH, docRuns, DL, phanTich, canhBao };
 })();
