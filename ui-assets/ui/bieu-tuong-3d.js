@@ -1,12 +1,12 @@
 /* =====================================================================================
-   ui-assets/ui/bieu-tuong-3d.js - BIỂU TƯỢNG AGENT BẰNG KHỐI 3D THẬT, ĐUNG ĐƯA TẠI CHỖ          [27/12/2026, bản 4]
+   ui-assets/ui/bieu-tuong-3d.js - BIỂU TƯỢNG AGENT BẰNG KHỐI 3D THẬT, GẮN TRONG Ô          [27/12/2026, bản 5]
    Nạp bởi dieu-hanh.js khi trang rảnh. Mô hình: ui-assets/agents-3d/agents.glb (dựng bằng dung_agent_glb.py).
-   Cách vẽ: MỘT khung WebGL trong suốt phủ màn hình (z-index 24, không nhận chuột), vẽ từng mô hình đúng vào ô của ảnh cũ
-   (setScissor), nên chỉ tốn một ngữ cảnh WebGL dù có hơn 20 biểu tượng. Ảnh webp cũ vẫn giữ chỗ (chỉ trong suốt) để bố cục,
-   nút bấm, rê chuột không đổi. Logo trong thanh bên được chép sang một khung vẽ nhỏ (thanh bên nằm trên lớp WebGL).
-   Bản 4: vật liệu kính phát sáng ở kinh-holo.js (không cần đèn, bản đồ môi trường); khối chỉ đung đưa nhẹ quanh mặt trước nên không
-   bao giờ quay cạnh dẹt hay mặt sau ra ngoài; vẽ tối đa 30 khung/giây.
-   [27/12/2026, bản 4.1] CHỈ nguyên tử trung tâm quay nhẹ; biểu tượng agent và logo đứng yên ở góc đẹp nhất. Muốn tất cả đung đưa lại: CHI_TAM_QUAY = false.
+   [27/12/2026, bản 5] BIỂU TƯỢNG GẮN CHẶT VÀO Ô: bỏ lớp phủ toàn màn hình. Mỗi khối được vẽ MỘT lần thành hình trong suốt rồi đặt
+   vào một <canvas> nằm ngay trong ô (cạnh ảnh webp cũ), nên cuộn trang hay ô nhấc lên thì trình duyệt dời cả hai cùng lúc, không trễ.
+   Chỉ nguyên tử trung tâm là khung WebGL sống, cũng nằm hẳn trong ô của nó và quay nhẹ. Các khối khác và logo đứng yên.
+   Ảnh webp cũ vẫn giữ chỗ (chỉ trong suốt) để bố cục, nút bấm, rê chuột không đổi.
+   Bản 4: vật liệu kính phát sáng ở kinh-holo.js (không cần đèn, bản đồ môi trường); nguyên tử đung đưa nhẹ quanh mặt trước,
+   vẽ tối đa 30 khung/giây và chỉ khi đang hiện trên màn hình.
    Không có WebGL, tải thư viện lỗi, hoặc gặp lỗi bất kì → bỏ lớp này, ảnh webp hiện lại như cũ.
    Giảm chuyển động (prefers-reduced-motion): vẫn là khối 3D nhưng đứng yên.
    ===================================================================================== */
@@ -32,12 +32,11 @@
     // ô cần vẽ: [bộ chọn, mã (null = lấy theo tên ảnh)]
     const CHON = [['.vlx-vong button img', null], ['.vlx-vong > img', 'nguyen-tu'], ['.vlx-the .vlx-anh', null], ['.vlx-ag-dau img', null], ['.vlx-chon-ag img', null]];
     const CHU_KI = 18, BIEN_DO = 0.42;      // một nhịp đung đưa 18 giây, lệch tối đa khoảng 24 độ mỗi bên
-    const CHI_TAM_QUAY = true;              // true: chỉ nguyên tử trung tâm quay; false: mọi khối đung đưa như bản 4
     const NOI = 1.5;                        // vẽ rộng hơn ô ảnh 50% để quầng sáng và bệ không bị cắt
     const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2 };       // góc đẹp nhất của từng khối
     const maTuAnh = img => { const m = /icons-3d\/([a-z-]+)\.webp/.exec(img.getAttribute('src') || ''); return m ? (m[1] === 'logo' ? 'nguyen-tu' : m[1]) : ''; };
 
-    let T, K, rd, cv, sc, cam, mo = {}, logoCv = null, logoCtx = null, logoImg = null, raf = 0, truoc = 0, cuonTruoc = '', t0 = performance.now(), loi = false;
+    let T, K, rd, cv, sc, cam, mo = {}, logoCv = null, logoImg = null, tamImg = null, tamHien = false, raf = 0, truoc = 0, t0 = performance.now(), loi = false, nghe = [];
 
     const MAU_AG = { 'kho-chung': '#A78BFA', 'khao-thi': '#38BDF8', 'giao-an': '#34D399', hsg: '#FBBF24', 'thu-thap': '#22D3EE', stem: '#2DD4BF',
         'bao-ve': '#818CF8', meta: '#FB923C', 'nghien-cuu': '#F472B6', video: '#F87171', 'nguyen-tu': '#35B9E9' };
@@ -92,82 +91,101 @@
             mo[ma] = x;
         });
     }
+    const KIEU = '.vlx-o-3d{position:absolute;pointer-events:none;max-width:none;display:none}html.vlx-3d .vlx-o-3d{display:block}' +
+        'html.vlx .vlx-vong .vlx-lop-3d{position:absolute;inset:auto;left:50%;top:46%;width:' + 33 * NOI + '%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);z-index:auto;pointer-events:none}' +
+        'html.vlx-3d .vlx-chon-ag button,html.vlx-3d .vlx-ag-dau{position:relative}';
+    const tiLe = () => Math.min(devicePixelRatio || 1, 2);
     function khoiTao() {
+        const k = document.createElement('style'); k.textContent = KIEU; document.head.appendChild(k);
         cv = document.createElement('canvas'); cv.className = 'vlx-lop-3d'; cv.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(cv);
         rd = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-        rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); rd.setSize(innerWidth, innerHeight, false);
-        rd.setScissorTest(true); rd.setClearColor(0x000000, 0); rd.autoClear = false;      // các ô vẽ rộng hơn ảnh nên chồng mép nhau: không được xoá lẫn nhau
+        rd.setPixelRatio(1); rd.setClearColor(0x000000, 0);
         sc = new T.Scene();                 // vật liệu tự tính ánh sáng (kinh-holo.js): không cần đèn
         cam = new T.PerspectiveCamera(28, 1, 0.1, 50);
-        addEventListener('resize', () => { rd.setSize(innerWidth, innerHeight, false); veMot(); });
-        addEventListener('scroll', () => { if (giam) veMot(); }, { passive: true });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) chay(); });
+        cv.addEventListener('webglcontextlost', () => tat(new Error('mất ngữ cảnh WebGL')));
     }
-    function dsO() {
-        const ds = [];
-        CHON.forEach(([s, maCo]) => document.querySelectorAll(s).forEach(img => { const ma = maCo || maTuAnh(img); if (mo[ma]) ds.push({ img, ma }); }));
-        return ds;
+    // vẽ một khối vào khung vuông px × px của rd; t = null: đứng yên ở góc đẹp nhất; gon: khung sát khối (logo)
+    function veKhoi(ma, px, t, gon) {
+        if (cv.width !== px || cv.height !== px) rd.setSize(px, px, false);
+        const x = mo[ma], s = (t || 0) / 1000;
+        x.quay.rotation.y = (GOC_NGHI[ma] || 0) + (t === null ? 0 : BIEN_DO * Math.sin(s * Math.PI * 2 / CHU_KI));
+        x.quay.position.y = 0;
+        x.dt.forEach((d, k) => { d.rotation.y = t === null ? k * 2.1 : s * (0.08 + 0.015 * k) * Math.PI * 2 + k * 2.1; });
+        const R = Math.max(x.co.y * 0.5, Math.hypot(x.co.x, x.co.z) * 0.5), d = R / Math.sin(T.MathUtils.degToRad(14)) * (ma === 'nguyen-tu' ? 1.02 : 1.12) * (gon ? 1 : NOI);
+        cam.aspect = 1; cam.position.set(x.tam.x, x.tam.y + d * 0.3, x.tam.z + d * 0.95); cam.lookAt(x.tam.x, x.tam.y, x.tam.z); cam.updateProjectionMatrix();
+        x.g.visible = true; rd.render(sc, cam); x.g.visible = false;
     }
-    function veO(o, w0, h0, t, i) {
-        const b = o.img.getBoundingClientRect(), nx = b.width * (NOI - 1) / 2, ny = b.height * (NOI - 1) / 2;
-        const r = o.gon ? b : { left: b.left - nx, right: b.right + nx, top: b.top - ny, bottom: b.bottom + ny, width: b.width * NOI, height: b.height * NOI };
-        if (b.width < 6 || r.bottom < 0 || r.top > h0 || r.right < 0 || r.left > w0) return null;
-        const x = mo[o.ma], s = t / 1000, pha = i * 0.8, yen = giam || (CHI_TAM_QUAY && (o.ma !== 'nguyen-tu' || o.gon));
-        x.g.visible = true;
-        x.quay.rotation.y = (GOC_NGHI[o.ma] || 0) + (yen ? 0 : BIEN_DO * Math.sin(s * Math.PI * 2 / CHU_KI + pha));
-        x.quay.position.y = yen || o.ma === 'nguyen-tu' ? 0 : 0.018 * (1 + Math.sin(s * Math.PI * 2 / 7 + pha));      // nổi nhẹ trên bệ
-        x.dt.forEach((d, k) => { d.rotation.y = yen ? k * 2.1 : s * (0.08 + 0.015 * k) * Math.PI * 2 + k * 2.1; });
-        // khung hình theo hình cầu bao (khối quay nên chiều ngang thay đổi): không cắt đỉnh, không cắt cạnh
-        const R = Math.max(x.co.y * 0.5, Math.hypot(x.co.x, x.co.z) * 0.5) * 1.0, nua = T.MathUtils.degToRad(14), d = R / Math.sin(Math.min(nua, Math.atan(Math.tan(nua) * r.width / r.height))) * (o.ma === 'nguyen-tu' ? 1.02 : 1.12) * (o.gon ? 1 : NOI);
-        cam.aspect = r.width / r.height; cam.position.set(x.tam.x, x.tam.y + d * 0.3, x.tam.z + d * 0.95); cam.lookAt(x.tam.x, x.tam.y, x.tam.z); cam.updateProjectionMatrix();
-        const y = h0 - r.bottom;
-        rd.setViewport(r.left, y, r.width, r.height); rd.setScissor(r.left, y, r.width, r.height);
-        rd.clearDepth(); rd.render(sc, cam);
-        x.g.visible = false;
-        return r;
-    }
-    function veMot() {
-        if (loi || !rd) return;
-        const w0 = innerWidth, h0 = innerHeight, t = performance.now() - t0;
-        rd.setScissor(0, 0, w0, h0); rd.setViewport(0, 0, w0, h0); rd.clear();
-        dsO().forEach((o, i) => veO(o, w0, h0, t, i));
-        // logo: vẽ vào đúng chỗ (dưới thanh bên nên không thấy) rồi chép sang khung vẽ nhỏ trong thanh bên
-        if (logoImg && logoCv) {
-            const r = veO({ img: logoImg, ma: 'nguyen-tu', gon: true }, w0, h0, t, 0);
-            if (r) {
-                const p = rd.getPixelRatio(), cw = Math.round(r.width * p), ch = Math.round(r.height * p);
-                if (logoCv.width !== cw) { logoCv.width = cw; logoCv.height = ch; }
-                logoCtx.clearRect(0, 0, cw, ch);
-                logoCtx.drawImage(cv, Math.round(r.left * p), Math.round(r.top * p), cw, ch, 0, 0, cw, ch);
-                rd.setScissor(r.left, h0 - r.bottom, r.width, r.height); rd.clear();   // xoá bản vẽ tạm dưới thanh bên
-            }
+    // hình đứng yên của một khối, nhớ lại theo (mã, cỡ). Quầng sáng là màu cộng (alpha = 0) nên nâng alpha theo độ sáng để giữ quầng.
+    const hinh = {};
+    function layHinh(ma, px, gon) {
+        const khoa = ma + px + (gon ? 'g' : ''); if (hinh[khoa]) return hinh[khoa];
+        veKhoi(ma, px, null, gon);
+        const g = rd.getContext(), a = new Uint8Array(px * px * 4), c = document.createElement('canvas'), p = c.getContext('2d');
+        g.readPixels(0, 0, px, px, g.RGBA, g.UNSIGNED_BYTE, a);
+        c.width = c.height = px; const im = p.createImageData(px, px), D = im.data;
+        for (let y = 0; y < px; y++) for (let x = 0, i = (px - 1 - y) * px * 4, j = y * px * 4; x < px; x++, i += 4, j += 4) {
+            const al = Math.max(a[i], a[i + 1], a[i + 2], a[i + 3]); if (!al) continue;
+            D[j] = a[i] * 255 / al; D[j + 1] = a[i + 1] * 255 / al; D[j + 2] = a[i + 2] * 255 / al; D[j + 3] = al;
         }
+        p.putImageData(im, 0, 0); return (hinh[khoa] = c);
     }
-    // chữ kí vị trí các ô: không đổi và nguyên tử trung tâm đang ngoài màn hình thì khỏi vẽ lại (đỡ tốn pin)
-    let kiTruoc = '';
-    function khoiVe() {
-        if (!CHI_TAM_QUAY) return false;
-        let tamHien = false;
-        const ki = innerWidth + 'x' + innerHeight + dsO().map(o => { const b = o.img.getBoundingClientRect(); if (o.ma === 'nguyen-tu' && b.width > 5 && b.bottom > -b.height && b.top < innerHeight + b.height) tamHien = true;
-            return o.ma + Math.round(b.left * 4) + ',' + Math.round(b.top * 4) + ',' + Math.round(b.width * 4); }).join(';');
-        const nhu = ki === kiTruoc; kiTruoc = ki; return nhu && !tamHien;
+    function dan(cvO, ma, rong, gon) {      // chép hình vào canvas của ô; cỡ làm tròn lên bội 64 để co giãn cửa sổ không phải vẽ lại liên tục
+        const px = Math.min(1024, Math.ceil(rong * tiLe() / 64) * 64), khoa = ma + px;
+        if (cvO._k === khoa) return; cvO._k = khoa;
+        const h = layHinh(ma, px, gon); cvO.width = cvO.height = px; cvO.getContext('2d').drawImage(h, 0, 0);
+    }
+    const dat = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };
+    let theoCo = null;
+    // gắn hình vào mọi ô đang hiện; ô đang ẩn (cỡ 0) được gắn khi hiện ra (ResizeObserver báo)
+    function gan() {
+        if (loi || !rd) return;
+        CHON.forEach(([s, maCo]) => document.querySelectorAll(s).forEach(img => {
+            const ma = maCo || maTuAnh(img); if (!mo[ma]) return;
+            if (!img._theo) { img._theo = 1; theoCo.observe(img); if (img.parentElement) theoCo.observe(img.parentElement); }
+            const w = img.offsetWidth, h = img.offsetHeight; if (w < 6) return;
+            if (ma === 'nguyen-tu') {
+                if (cv.previousElementSibling !== img) img.after(cv);
+                if (tamImg !== img) { tamImg = img; theoMat.disconnect(); theoMat.observe(cv); }
+                return;
+            }
+            let o = img._o3d; if (!o || !o.isConnected) { o = img._o3d = document.createElement('canvas'); o.className = 'vlx-o-3d'; o.setAttribute('aria-hidden', 'true'); img.after(o); }
+            dat(o, 'left', img.offsetLeft - w * (NOI - 1) / 2 + 'px'); dat(o, 'top', img.offsetTop - h * (NOI - 1) / 2 + 'px'); dat(o, 'width', w * NOI + 'px'); dat(o, 'height', h * NOI + 'px');
+            dan(o, ma, w * NOI);
+        }));
+        if (logoCv) dan(logoCv, 'nguyen-tu', 52, true);
+        veTam();                            // khung WebGL vừa dùng để chụp hình tĩnh: vẽ lại nguyên tử ngay trong cùng lượt
+    }
+    let theoMat = null;
+    function veTam() {
+        if (loi || !tamImg || !cv.isConnected) return;
+        const w = cv.offsetWidth; if (w < 6) return;
+        veKhoi('nguyen-tu', Math.min(1400, Math.round(w * tiLe())), giam ? null : performance.now() - t0);
+    }
+    function theoDoi() {
+        const an = f => (...a) => { if (loi) return; try { f(...a); } catch (e) { tat(e); } };
+        theoCo = new ResizeObserver(an(gan)); nghe.push(theoCo);
+        theoMat = new IntersectionObserver(an(m => { tamHien = m[m.length - 1].isIntersecting; if (tamHien) chay(); })); nghe.push(theoMat);
+        // trang vẽ lại danh sách agent → gắn lại trước khi trình duyệt kịp hiện (không chớp)
+        const theoCay = new MutationObserver(an(ds => { if (ds.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains('vlx-o-3d') && n !== cv && (n.tagName === 'IMG' || n.querySelector('img'))))) gan(); }));
+        theoCay.observe(document.body, { childList: true, subtree: true }); nghe.push(theoCay);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) chay(); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(an(gan));
     }
     function chay() {
-        if (raf || giam) return;
-        const buoc = tg => { raf = 0; if (document.hidden || loi) return; raf = requestAnimationFrame(buoc);
-            const cuon = scrollX + '_' + scrollY; if (tg - truoc < 30 && cuon === cuonTruoc) return; truoc = tg; cuonTruoc = cuon;      // đang cuộn thì vẽ đủ nhịp để khối bám theo ô
-            try { if (!khoiVe()) veMot(); } catch (e) { tat(e); } };
+        if (raf || giam || loi || !tamHien) return;
+        const buoc = tg => { raf = 0; if (document.hidden || loi || !tamHien) return; raf = requestAnimationFrame(buoc);
+            if (tg - truoc < 30) return; truoc = tg;
+            try { veTam(); } catch (e) { tat(e); } };
         raf = requestAnimationFrame(buoc);
     }
     function tat(e) {
-        loi = true; cancelAnimationFrame(raf); console.warn('Biểu tượng 3D tắt, dùng ảnh cũ:', e);
-        H.classList.remove('vlx-3d'); if (cv) cv.remove(); if (logoCv) logoCv.remove();
+        if (loi) return; loi = true; cancelAnimationFrame(raf); nghe.forEach(n => n.disconnect()); console.warn('Biểu tượng 3D tắt, dùng ảnh cũ:', e);
+        H.classList.remove('vlx-3d'); if (cv) cv.remove(); if (logoCv) logoCv.remove(); document.querySelectorAll('.vlx-o-3d').forEach(o => o.remove());
     }
-    window.VLXBT = { veMot, _mo: () => mo,
+    window.VLXBT = { veMot: gan, _mo: () => mo,
         // dựng ảnh / phim (kiem_thu_web/dung_anh.py): một khối, nền trong suốt, u = vị trí trong nhịp đung đưa (-1…1)
         _anh(ma, co, u) {
-            loi = true; cancelAnimationFrame(raf); rd.setPixelRatio(1); rd.setSize(co, co, false); rd.setViewport(0, 0, co, co); rd.setScissor(0, 0, co, co); rd.clear();
+            loi = true; cancelAnimationFrame(raf); rd.setPixelRatio(1); rd.setSize(co, co, false); rd.clear();
             const x = mo[ma], R = Math.max(x.co.y * 0.5, Math.hypot(x.co.x, x.co.z) * 0.5), d = R / Math.sin(T.MathUtils.degToRad(14)) * ({ 'nguyen-tu': 1.04, 'nghien-cuu': 1.24, 'bao-ve': 1.22 }[ma] || 1.14);
             x.g.visible = true; x.quay.position.y = 0; x.quay.rotation.y = (GOC_NGHI[ma] || 0) + BIEN_DO * u; x.dt.forEach((e, k) => { e.rotation.y = (0.6 + 0.12 * k) * (u + 1) * Math.PI + k * 2.1; });
             cam.aspect = 1; cam.position.set(x.tam.x, x.tam.y + d * 0.3, x.tam.z + d * 0.95); cam.lookAt(x.tam); cam.updateProjectionMatrix(); rd.render(sc, cam); x.g.visible = false;
@@ -189,9 +207,9 @@
             const gltf = await new Promise((ok, no) => nap.load('ui-assets/agents-3d/agents.glb?v=4', ok, undefined, no));
             dungMoHinh(gltf);
             logoImg = document.querySelector('.vlx-nav .vlx-hieu img');
-            if (logoImg) { logoCv = document.createElement('canvas'); logoCv.className = 'vlx-logo-3d'; logoCv.setAttribute('aria-hidden', 'true'); logoCtx = logoCv.getContext('2d'); logoImg.after(logoCv); }
+            if (logoImg) { logoCv = document.createElement('canvas'); logoCv.className = 'vlx-logo-3d'; logoCv.setAttribute('aria-hidden', 'true'); logoImg.after(logoCv); }
             H.classList.add('vlx-3d');
-            veMot(); chay();
+            theoDoi(); gan(); chay();
         } catch (e) { tat(e); }
     })();
 })();
