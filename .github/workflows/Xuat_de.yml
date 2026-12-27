@@ -39,7 +39,7 @@ jobs:
 
       - name: Install dependencies quickly
         if: steps.cong.outputs.chay != 'false'
-        run: pip install --no-cache-dir gspread google-auth google-api-python-client
+        run: pip install --no-cache-dir gspread google-auth google-api-python-client requests
 
       - name: Run xuat_de.py
         if: steps.cong.outputs.chay != 'false'
@@ -80,7 +80,7 @@ jobs:
         with:
           commit_message: "🤖 Tự động cập nhật questions.json tức thì"
           branch: main
-          file_pattern: "questions.json quota_gemini.json"
+          file_pattern: "questions.json quota_gemini.json suc_khoe_agent.json"
 
       # [27/11/2026] Nếu xuat_de.py lỗi: vẫn đưa RIÊNG quota_gemini.json lên để mục "Hạn mức khoá API" luôn có số liệu.
       # questions.json (có thể bị ghi dở) KHÔNG được commit ở nhánh này.
