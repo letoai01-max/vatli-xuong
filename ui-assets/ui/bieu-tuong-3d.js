@@ -1,11 +1,13 @@
 /* =====================================================================================
-   ui-assets/ui/bieu-tuong-3d.js - BIỂU TƯỢNG AGENT BẰNG KHỐI 3D THẬT, GẮN TRONG Ô          [27/12/2026, bản 5]
+   ui-assets/ui/bieu-tuong-3d.js - BIỂU TƯỢNG AGENT BẰNG KHỐI 3D THẬT, GẮN TRONG Ô          [27/12/2026, bản 6]
    Nạp bởi dieu-hanh.js khi trang rảnh. Mô hình: ui-assets/agents-3d/agents.glb (dựng bằng dung_agent_glb.py).
    [27/12/2026, bản 5] BIỂU TƯỢNG GẮN CHẶT VÀO Ô: bỏ lớp phủ toàn màn hình. Mỗi khối được vẽ MỘT lần thành hình trong suốt rồi đặt
    vào một <canvas> nằm ngay trong ô (cạnh ảnh webp cũ), nên cuộn trang hay ô nhấc lên thì trình duyệt dời cả hai cùng lúc, không trễ.
-   Chỉ nguyên tử trung tâm là khung WebGL sống, cũng nằm hẳn trong ô của nó và quay nhẹ. Các khối khác và logo đứng yên.
+   Chỉ nguyên tử trung tâm là khung WebGL sống, cũng nằm hẳn trong ô của nó.
+   [27/12/2026, bản 6] Nguyên tử trung tâm VÀ logo góc trên bên trái quay tròn tại chỗ, GIAY_MOT_VONG giây một vòng; hai hình quay cùng nhịp
+   và dùng chung một lần vẽ. 10 biểu tượng agent vẫn đứng yên. Đổi tốc độ: sửa GIAY_MOT_VONG (số lớn hơn = chậm hơn).
    Ảnh webp cũ vẫn giữ chỗ (chỉ trong suốt) để bố cục, nút bấm, rê chuột không đổi.
-   Bản 4: vật liệu kính phát sáng ở kinh-holo.js (không cần đèn, bản đồ môi trường); nguyên tử đung đưa nhẹ quanh mặt trước,
+   Bản 4: vật liệu kính phát sáng ở kinh-holo.js (không cần đèn, bản đồ môi trường); 
    vẽ tối đa 30 khung/giây và chỉ khi đang hiện trên màn hình.
    Không có WebGL, tải thư viện lỗi, hoặc gặp lỗi bất kì → bỏ lớp này, ảnh webp hiện lại như cũ.
    Giảm chuyển động (prefers-reduced-motion): vẫn là khối 3D nhưng đứng yên.
@@ -31,12 +33,13 @@
     }
     // ô cần vẽ: [bộ chọn, mã (null = lấy theo tên ảnh)]
     const CHON = [['.vlx-vong button img', null], ['.vlx-vong > img', 'nguyen-tu'], ['.vlx-the .vlx-anh', null], ['.vlx-ag-dau img', null], ['.vlx-chon-ag img', null]];
-    const CHU_KI = 18, BIEN_DO = 0.42;      // một nhịp đung đưa 18 giây, lệch tối đa khoảng 24 độ mỗi bên
+    const GIAY_MOT_VONG = 10;               // nguyên tử và logo: 10 giây quay hết một vòng
+    const BIEN_DO = 0.42;                   // chỉ dùng khi dựng ảnh/phim (_anh)
     const NOI = 1.5;                        // vẽ rộng hơn ô ảnh 50% để quầng sáng và bệ không bị cắt
     const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2 };       // góc đẹp nhất của từng khối
     const maTuAnh = img => { const m = /icons-3d\/([a-z-]+)\.webp/.exec(img.getAttribute('src') || ''); return m ? (m[1] === 'logo' ? 'nguyen-tu' : m[1]) : ''; };
 
-    let T, K, rd, cv, sc, cam, mo = {}, logoCv = null, logoImg = null, tamImg = null, tamHien = false, raf = 0, truoc = 0, t0 = performance.now(), loi = false, nghe = [];
+    let T, K, rd, cv, sc, cam, mo = {}, logoCv = null, logoImg = null, tamImg = null, tamHien = false, logoHien = false, raf = 0, truoc = 0, t0 = performance.now(), loi = false, nghe = [];
 
     const MAU_AG = { 'kho-chung': '#A78BFA', 'khao-thi': '#38BDF8', 'giao-an': '#34D399', hsg: '#FBBF24', 'thu-thap': '#22D3EE', stem: '#2DD4BF',
         'bao-ve': '#818CF8', meta: '#FB923C', 'nghien-cuu': '#F472B6', video: '#F87171', 'nguyen-tu': '#35B9E9' };
@@ -109,7 +112,7 @@
     function veKhoi(ma, px, t, gon) {
         if (cv.width !== px || cv.height !== px) rd.setSize(px, px, false);
         const x = mo[ma], s = (t || 0) / 1000;
-        x.quay.rotation.y = (GOC_NGHI[ma] || 0) + (t === null ? 0 : BIEN_DO * Math.sin(s * Math.PI * 2 / CHU_KI));
+        x.quay.rotation.y = (GOC_NGHI[ma] || 0) + (t === null ? 0 : (s / GIAY_MOT_VONG % 1) * Math.PI * 2);
         x.quay.position.y = 0;
         x.dt.forEach((d, k) => { d.rotation.y = t === null ? k * 2.1 : s * (0.08 + 0.015 * k) * Math.PI * 2 + k * 2.1; });
         const R = Math.max(x.co.y * 0.5, Math.hypot(x.co.x, x.co.z) * 0.5), d = R / Math.sin(T.MathUtils.degToRad(14)) * (ma === 'nguyen-tu' ? 1.02 : 1.12) * (gon ? 1 : NOI);
@@ -153,19 +156,25 @@
             dat(o, 'left', img.offsetLeft - w * (NOI - 1) / 2 + 'px'); dat(o, 'top', img.offsetTop - h * (NOI - 1) / 2 + 'px'); dat(o, 'width', w * NOI + 'px'); dat(o, 'height', h * NOI + 'px');
             dan(o, ma, w * NOI);
         }));
-        if (logoCv) dan(logoCv, 'nguyen-tu', 52, true);
         veTam();                            // khung WebGL vừa dùng để chụp hình tĩnh: vẽ lại nguyên tử ngay trong cùng lượt
     }
     let theoMat = null;
     function veTam() {
-        if (loi || !tamImg || !cv.isConnected) return;
-        const w = cv.offsetWidth; if (w < 6) return;
-        veKhoi('nguyen-tu', Math.min(1400, Math.round(w * tiLe())), giam ? null : performance.now() - t0);
+        if (loi) return;
+        const w = tamImg && cv.isConnected ? cv.offsetWidth : 0, co = w >= 6, t = giam ? null : performance.now() - t0;
+        if (co) veKhoi('nguyen-tu', Math.min(1400, Math.round(w * tiLe())), t);
+        if (!logoCv) return;
+        const px = Math.round(52 * tiLe());
+        if (!co) veKhoi('nguyen-tu', px * 2, t, true);      // trang khác Tổng quan: nguyên tử lớn đang ẩn, mượn khung của nó vẽ riêng cho logo
+        if (logoCv.width !== px) logoCv.width = logoCv.height = px;
+        const p = logoCv.getContext('2d'), n = cv.width, c = co ? n / NOI : n; // khung lớn chừa lề NOI: cắt phần giữa cho sát khối
+        p.imageSmoothingQuality = 'high'; p.clearRect(0, 0, px, px); p.drawImage(cv, (n - c) / 2, (n - c) / 2, c, c, 0, 0, px, px);
     }
     function theoDoi() {
         const an = f => (...a) => { if (loi) return; try { f(...a); } catch (e) { tat(e); } };
         theoCo = new ResizeObserver(an(gan)); nghe.push(theoCo);
         theoMat = new IntersectionObserver(an(m => { tamHien = m[m.length - 1].isIntersecting; if (tamHien) chay(); })); nghe.push(theoMat);
+        if (logoCv) { const m = new IntersectionObserver(an(ds => { logoHien = ds[ds.length - 1].isIntersecting; if (logoHien) chay(); })); m.observe(logoCv); nghe.push(m); }
         // trang vẽ lại danh sách agent → gắn lại trước khi trình duyệt kịp hiện (không chớp)
         const theoCay = new MutationObserver(an(ds => { if (ds.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains('vlx-o-3d') && n !== cv && (n.tagName === 'IMG' || n.querySelector('img'))))) gan(); }));
         theoCay.observe(document.body, { childList: true, subtree: true }); nghe.push(theoCay);
@@ -173,8 +182,8 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(an(gan));
     }
     function chay() {
-        if (raf || giam || loi || !tamHien) return;
-        const buoc = tg => { raf = 0; if (document.hidden || loi || !tamHien) return; raf = requestAnimationFrame(buoc);
+        if (raf || giam || loi || !(tamHien || logoHien)) return;
+        const buoc = tg => { raf = 0; if (document.hidden || loi || !(tamHien || logoHien)) return; raf = requestAnimationFrame(buoc);
             if (tg - truoc < 30) return; truoc = tg;
             try { veTam(); } catch (e) { tat(e); } };
         raf = requestAnimationFrame(buoc);
