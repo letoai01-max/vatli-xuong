@@ -1,0 +1,22 @@
+{
+  "ten": "Thư viện mô hình 3D – Agent Kế hoạch bài dạy",
+  "phien_ban": "1.0.0",
+  "ngay": "2026-12-27",
+  "dinh_dang": "glTF 2.0 nhị phân (.glb), vật liệu PBR: KHR_materials_transmission, KHR_materials_volume, KHR_materials_ior, KHR_materials_clearcoat, KHR_materials_emissive_strength",
+  "nguon_dung": "Dựng bằng chính mã k3Nen trong GiaoDien.html (Three.js r160) rồi xuất bằng GLTFExporter – mô hình trên web và tệp GLB là một",
+  "don_vi": "1 đơn vị ≈ 10 cm",
+  "pivot": "tâm đáy (0, 0, 0), trục Y hướng lên",
+  "ban_quyen": "Tự dựng bằng mã – Vật lí xưởng, dùng nội bộ",
+  "nguoi_duyet": "Tổ Vật lí",
+  "phan_du_lieu": "Phần gắn dữ liệu thật (vòng mục tiêu, nút kiến thức, cung phân bổ, trạm hoạt động, cột kiểm định, trang phiên bản) luôn dựng bằng mã trên web, không nằm trong GLB",
+  "mo_hinh": [
+    {"id": "chon_bai", "ten": "La bàn mục tiêu", "cong_doan": 1, "glb": "chon_bai.glb", "lod_thap": "chon_bai_lod_thap.glb", "anh_du_phong": "fallback/chon_bai.webp"},
+    {"id": "phan_tich", "ten": "Mạng nút kiến thức", "cong_doan": 2, "glb": "phan_tich.glb", "lod_thap": "phan_tich_lod_thap.glb", "anh_du_phong": "fallback/phan_tich.webp"},
+    {"id": "phan_bo", "ten": "Cân và bánh răng phân bổ", "cong_doan": 3, "glb": "phan_bo.glb", "lod_thap": "phan_bo_lod_thap.glb", "anh_du_phong": "fallback/phan_bo.webp"},
+    {"id": "thiet_ke", "ten": "Lớp học mini", "cong_doan": 4, "glb": "thiet_ke.glb", "lod_thap": "thiet_ke_lod_thap.glb", "anh_du_phong": "fallback/thiet_ke.webp"},
+    {"id": "kiem_dinh", "ten": "Rubric 3D", "cong_doan": 5, "glb": "kiem_dinh.glb", "lod_thap": "kiem_dinh_lod_thap.glb", "anh_du_phong": "fallback/kiem_dinh.webp"},
+    {"id": "xuat_ban", "ten": "Bản thảo và cổng xuất", "cong_doan": 6, "glb": "xuat_ban.glb", "lod_thap": "xuat_ban_lod_thap.glb", "anh_du_phong": "fallback/xuat_ban.webp"},
+    {"id": "bieu_tuong_buoc", "ten": "Bộ 6 biểu tượng bước (chuẩn bị, soạn, kiểm tra, tự sửa, trực quan, xuất Word)", "glb": "bieu_tuong_buoc.glb"}
+  ],
+  "kiem_dinh_tep": "Khronos glTF-Validator: 0 lỗi ở cả 13 tệp (xuat_ban có 2 cảnh báo không ảnh hưởng hiển thị)"
+}
