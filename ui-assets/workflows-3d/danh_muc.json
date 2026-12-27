@@ -1,6 +1,6 @@
 {
-  "_huong_dan": "DANH MỤC CẢNH QUY TRÌNH 3D [27/12/2026]. Một nguồn cho cả tệp dựng mô hình (dung_glb.py) và trang web (quy-trinh-3d.js). Mỗi trạm: kieu = mẫu mô hình 3D; wf = workflow GitHub quyết định trạng thái của trạm; theo_buoc = các trạm dùng chung một workflow thì trạm đang sáng suy ra từ số bước GitHub báo (x/y bước), không đoán. wf rỗng = bước chạy trên Apps Script, chưa có trạng thái trên GitHub nên trạm không bao giờ sáng. Đổi tên/mô tả ở đây không cần dựng lại GLB; đổi số trạm hoặc kieu thì chạy lại dung_glb.py.",
-  "phien_ban": 1,
+  "_huong_dan": "DANH MỤC CẢNH QUY TRÌNH 3D [27/12/2026]. Một nguồn cho cả bộ trạm 3D (dung_tram_glb.py → tram.glb) và trang web (quy-trinh-3d.js). Cột tep là mô hình cũ, bản 5 không dùng. Mỗi trạm: kieu = mẫu mô hình 3D; wf = workflow GitHub quyết định trạng thái của trạm; theo_buoc = các trạm dùng chung một workflow thì trạm đang sáng suy ra từ số bước GitHub báo (x/y bước), không đoán. wf rỗng = bước chạy trên Apps Script, chưa có trạng thái trên GitHub nên trạm không bao giờ sáng. Đổi tên/mô tả ở đây không cần dựng lại GLB; đổi số trạm hoặc đổi kieu sang mẫu có sẵn cũng không cần; chỉ khi thêm kieu mới thì chạy dung_tram_glb.py và tăng phien_ban.",
+  "phien_ban": 2,
   "canh": [
     {
       "ma": "kho-chung", "ten": "Kho chung · ngân hàng câu hỏi", "mau": "#A78BFA", "tep": "kho-chung.glb",
