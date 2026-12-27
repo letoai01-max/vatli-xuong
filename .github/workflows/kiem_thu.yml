@@ -111,6 +111,9 @@ jobs:
       - name: Kiểm thử cổng Cloudflare Workers AI (neuron, trần, hết hạn mức, khác họ model)
         run: python kiem_thu_cf_ai.py
 
+      - name: Kiểm thử Cloudflare thay Groq khi hết lượt, đọc ảnh
+        run: python kiem_thu_cloudflare.py
+
       - name: Kiểm thử chỉ mục ngữ nghĩa (chiếu + nén véc-tơ, láng giềng, nhúng dần, duyet_cau chỉ ghi chú)
         run: python kiem_thu_chi_muc_ngu_nghia.py
 

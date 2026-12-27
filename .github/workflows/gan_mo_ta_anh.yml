@@ -51,6 +51,9 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # [27/12/2026] Cloudflare: thay Groq khi hết lượt, đọc ảnh (cloudflare_xuong.py)
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           # [01/12/2026] Đẩy số liệu gọi Gemini/Groq sang Meta (không đặt thì xưởng chạy như cũ)
           META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
           META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}

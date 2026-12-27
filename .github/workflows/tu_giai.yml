@@ -87,8 +87,8 @@ jobs:
           GROQ_API_KEY_HAPHUONG888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG888888888 }}
           GROQ_API_KEY_HAPHUONG88888888888: ${{ secrets.GROQ_API_KEY_HAPHUONG88888888888 }}
           # [27/12/2026] Cloudflare Workers AI: nguồn khác hãng thứ ba / trọng tài (cf_ai.py). Thiếu secret thì bỏ qua.
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           TOI_DA_CAU: ${{ inputs.so_cau || '40' }}
           THOI_GIAN_TOI_DA_PHUT: ${{ inputs.phut || '60' }}
         run: python trung_tam.py tu_giai.py

@@ -1,0 +1,24 @@
+# .github/workflows/thu_cloudflare.yml – THỬ KHOÁ CLOUDFLARE [27/12/2026]. Bấm Run workflow; tốn vài chục neuron. Chạy xong, Meta - agent hiện nhóm Cloudflare.
+name: thu_cloudflare
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  thu_cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q requests Pillow
+      - name: Thử ba khả năng của khoá Cloudflare
+        env:
+          PYTHONUNBUFFERED: "1"
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+        run: python cloudflare_xuong.py --thu

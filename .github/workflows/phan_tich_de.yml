@@ -64,6 +64,9 @@ jobs:
           OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
           OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # [27/12/2026] Cloudflare: thay Groq khi hết lượt, đọc ảnh (cloudflare_xuong.py)
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           # [30/11/2026] Nạp thêm các khoá Groq còn lại (tên biến trùng tên secret trên GitHub)
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
