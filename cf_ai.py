@@ -11,7 +11,7 @@ DÙNG KHOÁ THEO ĐÚNG SỞ TRƯỜNG
   KHÔNG dùng Cloudflare làm model chính, không dùng thay Gemini cho việc soạn đề hay duyệt câu.
 
 BIẾN MÔI TRƯỜNG (GitHub Secrets / env của workflow; ghi đè được bằng CFG_<tên> như các mô-đun khác)
-  CF_API_TOKEN, CF_ACCOUNT_ID   bắt buộc. Thiếu một trong hai → co_khoa() = False, mọi hàm trả rỗng, việc chính chạy như cũ.
+  CF_API_TOKEN, CF_ACCOUNT_ID   bắt buộc (nhận cả tên CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Thiếu một trong hai → co_khoa() = False, mọi hàm trả rỗng, việc chính chạy như cũ.
   CF_AI = 0                     tắt hẳn Cloudflare.
   CF_NEURON_NGAY                trần neuron cả ngày của xưởng (mặc định 9000: chừa 10% cho sai số ước tính).
   CF_NEURON_GIAI                trần riêng cho phần GIẢI (mặc định 3500), luôn được chừa lại; phần nhúng véc-tơ chỉ dùng phần còn lại.
@@ -85,8 +85,11 @@ def ngay_utc():
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
 
 
+TEN_KHAC = {"CF_API_TOKEN": "CLOUDFLARE_API_TOKEN", "CF_ACCOUNT_ID": "CLOUDFLARE_ACCOUNT_ID"}   # tên secret thường gặp khác
+
+
 def _bien(ten, mac_dinh=""):
-    for t in (ten, "CFG_" + ten):
+    for t in (ten, "CFG_" + ten) + ((TEN_KHAC[ten],) if ten in TEN_KHAC else ()):
         v = os.environ.get(t, "").strip()
         if v:
             return v

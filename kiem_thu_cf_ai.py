@@ -5,7 +5,7 @@ import os
 import sys
 
 for k in list(os.environ):
-    if k.startswith(("CF_", "CFG_CF_")):
+    if k.startswith(("CF_", "CFG_CF_", "CLOUDFLARE_")):
         del os.environ[k]
 
 import cf_ai as CF
@@ -55,6 +55,11 @@ def ca_khong_khoa():
     kiem("CF_AI = 0 → tắt hẳn", not CF.co_khoa())
     del os.environ["CF_AI"]
     kiem("đủ khoá → co_khoa() = True", CF.co_khoa())
+    for k in ("CF_API_TOKEN", "CF_ACCOUNT_ID"):
+        del os.environ[k]
+    os.environ.update({"CLOUDFLARE_API_TOKEN": "t2", "CLOUDFLARE_ACCOUNT_ID": "a2"})
+    kiem("nhận secret tên CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID", CF.co_khoa() and CF._bien("CF_API_TOKEN") == "t2")
+    del os.environ["CLOUDFLARE_API_TOKEN"], os.environ["CLOUDFLARE_ACCOUNT_ID"]
 
 
 def ca_nhung():
