@@ -93,7 +93,8 @@
     }
     const KIEU = '.vlx-o-3d{position:absolute;pointer-events:none;max-width:none;display:none}html.vlx-3d .vlx-o-3d{display:block}' +
         'html.vlx .vlx-vong .vlx-lop-3d{position:absolute;inset:auto;left:50%;top:46%;width:' + 33 * NOI + '%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);z-index:auto;pointer-events:none}' +
-        'html.vlx-3d .vlx-chon-ag button,html.vlx-3d .vlx-ag-dau{position:relative}';
+        'html.vlx-3d .vlx-chon-ag button,html.vlx-3d .vlx-ag-dau{position:relative}' +
+        'html.vlx-3d .vlx-the>a,html.vlx-3d .vlx-chon-ag button,html.vlx-3d .vlx-ag-dau{overflow:hidden;overflow:clip}';      // khối và quầng sáng nằm trọn trong ô
     const tiLe = () => Math.min(devicePixelRatio || 1, 2);
     function khoiTao() {
         const k = document.createElement('style'); k.textContent = KIEU; document.head.appendChild(k);
