@@ -1,0 +1,50 @@
+# .github/workflows/nghien_cuu_cf.yml – TÌM ĐỀ TÀI GẦN GIỐNG CHO AGENT NGHIÊN CỨU & SÁNG KIẾN (Cloudflare bge-m3)   [27/12/2026]
+# Workflow MỚI, tách riêng khỏi nghien_cuu.yml (không sửa workflow đang chạy). Gọi từ NangCapV24.gs khi thầy bấm
+# "Tìm đề tài gần giống" (cờ NC_CF_SEARCH). Chỉ cảnh báo tham khảo; lỗi hay thiếu khoá thì hồ sơ vẫn chạy như cũ.
+# Mọi lượt gọi Cloudflare đi qua cf_ai.py: chung trần neuron + sổ CF_SuDung, ghi Quota_SuDung và đẩy sang Meta - agent.
+name: nghien_cuu_cf
+on:
+  workflow_dispatch:
+    inputs:
+      ma:
+        description: "Mã việc (TT_SKKN-…, TT_KHKT-…)"
+        required: false
+      goi:
+        description: "File ID gói việc (goi_nc_TT_<mã>.json trên Drive)"
+        required: true
+      ket_qua:
+        description: "File ID kết quả (ket_qua_nc_TT_<mã>.json trên Drive)"
+        required: true
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: nghien-cuu-cf-${{ inputs.ma || inputs.goi }}
+  cancel-in-progress: false
+
+jobs:
+  nghien_cuu_cf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Tìm đề tài / sáng kiến gần giống (Cloudflare Workers AI)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_BILLING_TOKEN: ${{ secrets.GH_BILLING_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+          NC_CF_TRAN: "300"
+          GOI_ID: ${{ inputs.goi }}
+          KQ_ID: ${{ inputs.ket_qua }}
+        run: python trung_tam.py nc_tuong_tu.py
