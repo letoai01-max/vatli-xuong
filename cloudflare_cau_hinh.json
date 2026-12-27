@@ -1,0 +1,11 @@
+{
+  "_huong_dan": "CỔNG CLOUDFLARE WORKERS AI [27/12/2026]. Gói miễn phí: 10.000 Neuron/ngày cho cả tài khoản, đặt lại 07:00 giờ VN. neuron = [vào, ra] trên 1 triệu token (bảng giá Cloudflare 12/2026). tran = số Neuron tối đa MỖI LƯỢT CHẠY của từng việc, để một việc không dùng hết phần của việc khác; 0 = việc đó không dùng Cloudflare. Tắt hẳn: bat = false.",
+  "bat": true,
+  "model": { "giai": "@cf/openai/gpt-oss-120b", "anh": "@cf/google/gemma-4-26b-a4b-it", "nghia": "@cf/baai/bge-m3" },
+  "neuron": {
+    "@cf/openai/gpt-oss-120b": [31818, 68182],
+    "@cf/google/gemma-4-26b-a4b-it": [9091, 27273],
+    "@cf/baai/bge-m3": [1075, 0]
+  },
+  "tran": { "mac_dinh": 800, "chi_muc_trung": 4000, "gan_mo_ta_anh": 900, "tao_de": 2000, "kiem_dinh_de": 1500, "duyet_cau": 1600, "tu_giai": 1600 }
+}

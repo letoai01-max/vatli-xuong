@@ -106,6 +106,15 @@ def main():
                 except Exception as e:
                     print("ℹ️ OpenRouter lỗi, dùng Gemini: %s" % type(e).__name__, flush=True)
                 if kq is None:
+                    try:                                      # [27/12/2026] hết phần OpenRouter: đọc ảnh bằng Cloudflare, rồi mới tới Gemini
+                        import cloudflare_xuong as CF
+                        kq = CF.mo_ta_anh(LOI_NHAC % (f["duong"] or "(gốc)", f["ten"]) + "\nChỉ trả về một đối tượng JSON.", b64)
+                        if kq is not None and not tao_mo_ta(kq):
+                            kq = None
+                    except Exception as e:
+                        kq = None
+                        print("ℹ️ Cloudflare lỗi, dùng Gemini: %s" % type(e).__name__, flush=True)
+                if kq is None:
                     kq, _ = VH.goi_json([{"text": LOI_NHAC % (f["duong"] or "(gốc)", f["ten"])},
                                          {"inline_data": {"mime_type": "image/jpeg", "data": b64}}], cac_model, 0.1)
                 mo_ta = tao_mo_ta(kq if isinstance(kq, dict) else {})

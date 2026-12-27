@@ -26,6 +26,11 @@ try:
 except Exception:                       # thiếu tệp ghi hạn mức: vẫn chạy bình thường
     Q = None
 
+try:
+    import cloudflare_xuong as CF       # [27/12/2026] gpt-oss-120b trên Cloudflare thay khi Groq hết lượt
+except Exception:
+    CF = None
+
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODELS = [m.strip() for m in (os.environ.get("GROQ_MODELS") or os.environ.get("CFG_GROQ_MODELS")
           or "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",") if m.strip()]
@@ -108,6 +113,27 @@ def _ghi(model, ma, data=None, treo=False, key=""):
     Q.ghi_luot(Q.nhan_groq(model, _ten_khoa(key) if key else ""), ma, u.get("prompt_tokens", 0), u.get("completion_tokens", 0), treo)
 
 
+def _cf_duoc(models=None):
+    """[27/12] Cloudflare thay được không: chỉ khi nơi gọi cho dùng gpt-oss-120b, để phiếu cần model khác họ không bị trộn."""
+    try:
+        return bool(CF and any("gpt-oss-120b" in m for m in (models or MODELS)) and CF.san_sang())
+    except Exception:
+        return False
+
+
+def _thu_cf(model, noi_dung, max_tokens, suy_nghi):
+    if "gpt-oss-120b" not in model or not _cf_duoc([model]):
+        return None
+    try:
+        chu = CF.giai(noi_dung, max_tokens, suy_nghi)
+        if chu:
+            print("  [Cloudflare] gpt-oss-120b trả lời thay Groq.", flush=True)
+        return chu
+    except Exception as e:
+        print("  [Cloudflare] bỏ qua: %s" % type(e).__name__, flush=True)
+        return None
+
+
 def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
     """Gửi một lời nhắn; trả (chữ, tên model) hoặc (None, ''). [22/11] models: chỉ thử các model này (mặc định MODELS).
     [22/11] Xoay khoá: với mỗi model thử lần lượt các khoá còn dùng được."""
@@ -187,6 +213,9 @@ def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
                     time.sleep(5 * lan); continue
                 print("  [Groq] %s lỗi %d: %s" % (model, r.status_code, loi), flush=True)
                 break
+        chu = _thu_cf(model, noi_dung, max_tokens, suy_nghi)     # [27/12] hết khoá Groq cho model này: hỏi đúng model đó ở Cloudflare rồi mới xuống model yếu hơn
+        if chu:
+            return chu, model
     return None, ""
 
 
@@ -204,7 +233,7 @@ def giai_lo(ds, models=None):
     kq, model_dung = {}, ""
     if not san_sang() or not ds:
         return kq, model_dung
-    if THONG_MINH and not _con_cach(models):                # [22/11] mọi model/khoá đã hết hôm nay: khỏi gọi
+    if THONG_MINH and not _con_cach(models) and not _cf_duoc(models):   # [22/11] mọi model/khoá đã hết hôm nay: khỏi gọi
         return kq, model_dung
     for k in range(0, len(ds), LO):
         lo = ds[k:k + LO]
@@ -217,7 +246,7 @@ def giai_lo(ds, models=None):
                     "CÁC CÂU:\n" + json.dumps(du_lieu, ensure_ascii=False))
         text, model = goi(loi_nhan, models=models)
         if text is None:                               # [22/11] hết token/phút: chờ hết phút rồi thử lại ĐÚNG MỘT lần trước khi bỏ
-            if THONG_MINH and not _con_cach(models):   # hết hạn mức ngày thì chờ vô ích
+            if THONG_MINH and not _con_cach(models) and not _cf_duoc(models):   # hết hạn mức ngày thì chờ vô ích
                 break
             time.sleep(35)
             text, model = goi(loi_nhan, models=models)

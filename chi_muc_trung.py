@@ -76,7 +76,7 @@ def main():
         if not ma or len(nd) < 15 or r[c["Trạng thái duyệt"]].strip() == "Loại":
             continue
         van = nd + " " + r[c["Phương án"]]
-        cau.append({"ma": ma, "chu": cum(chuan_chu(van)), "dang": cum(chuan_chu(van, bo_so=True))})
+        cau.append({"ma": ma, "van": van, "chu": cum(chuan_chu(van)), "dang": cum(chuan_chu(van, bo_so=True))})
     print("Đọc %d câu (bỏ câu Loại, câu quá ngắn)." % len(cau), flush=True)
 
     # chỉ mục ngược trên cụm "dạng" (bỏ số) – tìm được cả câu đổi số liệu
@@ -126,8 +126,57 @@ def main():
     doi_so = sum(1 for h in dong[1:] if isinstance(h[2], int) and isinstance(h[3], int) and h[3] >= 85 and h[2] < 90)
     tom = "Chỉ mục %s: %d câu, %d câu có câu giống ≥%d%%; %d gần như chép lại (chữ ≥90%%), %d cùng dạng đổi số liệu. %.0f giây." % (
         luc, len(cau), so_cap, NGUONG_GHI, rat_giong, doi_so, time.time() - t0)
+    try:                                   # [27/12/2026] phần thêm: hỏng thì bỏ qua, chỉ mục chính ở trên đã ghi xong
+        tom += trung_nghia(kho, cau, nut, luc)
+    except Exception as e:
+        print("ℹ️ Bỏ qua phần tìm câu cùng ý: %s" % type(e).__name__, flush=True)
     print("📊 " + tom, flush=True)
     nhip(kho, tom)
+
+
+TAB_NGHIA = "TrungNghia"
+COT_NGHIA = ["Mã câu", "Câu gần nghĩa", "Gần nghĩa (%)", "Giống chữ (%)", "Nội dung câu 1", "Nội dung câu 2", "Cập nhật"]
+
+
+def trung_nghia(kho, cau, nut, luc):
+    """[27/12/2026] Cặp câu CÙNG Ý nhưng viết khác chữ, cách so chữ ở trên không bắt được. Vectơ nghĩa của Cloudflare (bge-m3).
+    Chỉ ghi tab TrungNghia để thầy xem; KHÔNG đổi trạng thái duyệt câu nào. Tắt: TRUNG_NGHIA = false trong tab CauHinh.
+    NGUONG_GAN_NGHIA (mặc định 90): thấy nhiều cặp không trùng thì tăng lên."""
+    if nut.get("TRUNG_NGHIA", "true").lower() in ("false", "0", "no", "off", "tat", "tắt"):
+        return ""
+    import numpy as np
+    import cloudflare_xuong as CF
+    if not CF.san_sang() or len(cau) < 2:
+        return ""
+    try:
+        nguong = min(99.0, max(75.0, float(nut["NGUONG_GAN_NGHIA"].replace(",", "."))))
+    except (KeyError, ValueError):
+        nguong = 90.0
+    v = CF.hieu_nghia([x["van"] for x in cau])
+    if v is None:
+        return ""
+    v = np.asarray(v, dtype=np.float32)
+    v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+    cap = []
+    for i in range(0, len(cau), 500):
+        d = v[i:i + 500] @ v.T
+        for a, b in np.argwhere(d >= nguong / 100):
+            p, q = i + int(a), int(b)
+            if p < q and jaccard(cau[p]["dang"], cau[q]["dang"]) * 100 < NGUONG_GHI:       # cặp giống chữ đã có trong tab ChiMucTrung
+                cap.append((float(d[a, b]) * 100, p, q))
+        if len(cap) > 20000:
+            cap = sorted(cap, reverse=True)[:1000]
+    cap.sort(reverse=True)
+    dong = [COT_NGHIA] + [[cau[p]["ma"], cau[q]["ma"], round(s), round(jaccard(cau[p]["chu"], cau[q]["chu"]) * 100),
+                          cau[p]["van"][:300], cau[q]["van"][:300], luc] for s, p, q in cap[:300]]
+    try:
+        tab = kho.worksheet(TAB_NGHIA)
+    except Exception:
+        tab = kho.add_worksheet(TAB_NGHIA, rows=320, cols=len(COT_NGHIA))
+    tab.update(range_name="A1", values=dong, value_input_option="RAW")
+    if tab.row_count > len(dong):
+        tab.batch_clear(["A%d:G%d" % (len(dong) + 1, tab.row_count)])
+    return " Cùng ý khác chữ: %d cặp (tab %s, khoảng %d Neuron Cloudflare)." % (len(cap), TAB_NGHIA, CF.da_dung())
 
 
 def nhip(kho, ghi_chu):
