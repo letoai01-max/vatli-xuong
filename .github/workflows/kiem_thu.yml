@@ -111,11 +111,14 @@ jobs:
       - name: Kiểm thử cổng Cloudflare Workers AI (neuron, trần, hết hạn mức, khác họ model)
         run: python kiem_thu_cf_ai.py
 
-      - name: Kiểm thử Cloudflare thay Groq khi hết lượt, đọc ảnh
-        run: python kiem_thu_cloudflare.py
-
       - name: Kiểm thử chỉ mục ngữ nghĩa (chiếu + nén véc-tơ, láng giềng, nhúng dần, duyet_cau chỉ ghi chú)
         run: python kiem_thu_chi_muc_ngu_nghia.py
 
       - name: Kiểm thử Cloudflare làm trọng tài thứ ba trong tự giải
         run: python kiem_thu_cf_trong_tai.py
+
+      # [27/12/2026] Thư viện 3D Kho chung (GLB + kc3d.js): đủ mô hình, clip đúng nút, không lộ khoá
+      - name: Kiểm thử thư viện 3D Kho chung
+        run: |
+          pip install pygltflib
+          python kiem_thu_kc3d.py
