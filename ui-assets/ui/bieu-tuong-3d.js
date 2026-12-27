@@ -6,6 +6,7 @@
    nút bấm, rê chuột không đổi. Logo trong thanh bên được chép sang một khung vẽ nhỏ (thanh bên nằm trên lớp WebGL).
    Bản 4: vật liệu kính phát sáng ở kinh-holo.js (không cần đèn, bản đồ môi trường); khối chỉ đung đưa nhẹ quanh mặt trước nên không
    bao giờ quay cạnh dẹt hay mặt sau ra ngoài; vẽ tối đa 30 khung/giây.
+   [27/12/2026, bản 4.1] CHỈ nguyên tử trung tâm quay nhẹ; biểu tượng agent và logo đứng yên ở góc đẹp nhất. Muốn tất cả đung đưa lại: CHI_TAM_QUAY = false.
    Không có WebGL, tải thư viện lỗi, hoặc gặp lỗi bất kì → bỏ lớp này, ảnh webp hiện lại như cũ.
    Giảm chuyển động (prefers-reduced-motion): vẫn là khối 3D nhưng đứng yên.
    ===================================================================================== */
@@ -31,6 +32,7 @@
     // ô cần vẽ: [bộ chọn, mã (null = lấy theo tên ảnh)]
     const CHON = [['.vlx-vong button img', null], ['.vlx-vong > img', 'nguyen-tu'], ['.vlx-the .vlx-anh', null], ['.vlx-ag-dau img', null], ['.vlx-chon-ag img', null]];
     const CHU_KI = 18, BIEN_DO = 0.42;      // một nhịp đung đưa 18 giây, lệch tối đa khoảng 24 độ mỗi bên
+    const CHI_TAM_QUAY = true;              // true: chỉ nguyên tử trung tâm quay; false: mọi khối đung đưa như bản 4
     const NOI = 1.5;                        // vẽ rộng hơn ô ảnh 50% để quầng sáng và bệ không bị cắt
     const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2 };       // góc đẹp nhất của từng khối
     const maTuAnh = img => { const m = /icons-3d\/([a-z-]+)\.webp/.exec(img.getAttribute('src') || ''); return m ? (m[1] === 'logo' ? 'nguyen-tu' : m[1]) : ''; };
@@ -111,11 +113,11 @@
         const b = o.img.getBoundingClientRect(), nx = b.width * (NOI - 1) / 2, ny = b.height * (NOI - 1) / 2;
         const r = o.gon ? b : { left: b.left - nx, right: b.right + nx, top: b.top - ny, bottom: b.bottom + ny, width: b.width * NOI, height: b.height * NOI };
         if (b.width < 6 || r.bottom < 0 || r.top > h0 || r.right < 0 || r.left > w0) return null;
-        const x = mo[o.ma], s = t / 1000, pha = i * 0.8;
+        const x = mo[o.ma], s = t / 1000, pha = i * 0.8, yen = giam || (CHI_TAM_QUAY && (o.ma !== 'nguyen-tu' || o.gon));
         x.g.visible = true;
-        x.quay.rotation.y = (GOC_NGHI[o.ma] || 0) + (giam ? 0 : BIEN_DO * Math.sin(s * Math.PI * 2 / CHU_KI + pha));
-        x.quay.position.y = giam || o.ma === 'nguyen-tu' ? 0 : 0.018 * (1 + Math.sin(s * Math.PI * 2 / 7 + pha));      // nổi nhẹ trên bệ
-        x.dt.forEach((d, k) => { d.rotation.y = giam ? k * 2.1 : s * (0.08 + 0.015 * k) * Math.PI * 2 + k * 2.1; });
+        x.quay.rotation.y = (GOC_NGHI[o.ma] || 0) + (yen ? 0 : BIEN_DO * Math.sin(s * Math.PI * 2 / CHU_KI + pha));
+        x.quay.position.y = yen || o.ma === 'nguyen-tu' ? 0 : 0.018 * (1 + Math.sin(s * Math.PI * 2 / 7 + pha));      // nổi nhẹ trên bệ
+        x.dt.forEach((d, k) => { d.rotation.y = yen ? k * 2.1 : s * (0.08 + 0.015 * k) * Math.PI * 2 + k * 2.1; });
         // khung hình theo hình cầu bao (khối quay nên chiều ngang thay đổi): không cắt đỉnh, không cắt cạnh
         const R = Math.max(x.co.y * 0.5, Math.hypot(x.co.x, x.co.z) * 0.5) * 1.0, nua = T.MathUtils.degToRad(14), d = R / Math.sin(Math.min(nua, Math.atan(Math.tan(nua) * r.width / r.height))) * (o.ma === 'nguyen-tu' ? 1.02 : 1.12) * (o.gon ? 1 : NOI);
         cam.aspect = r.width / r.height; cam.position.set(x.tam.x, x.tam.y + d * 0.3, x.tam.z + d * 0.95); cam.lookAt(x.tam.x, x.tam.y, x.tam.z); cam.updateProjectionMatrix();
@@ -142,11 +144,20 @@
             }
         }
     }
+    // chữ kí vị trí các ô: không đổi và nguyên tử trung tâm đang ngoài màn hình thì khỏi vẽ lại (đỡ tốn pin)
+    let kiTruoc = '';
+    function khoiVe() {
+        if (!CHI_TAM_QUAY) return false;
+        let tamHien = false;
+        const ki = innerWidth + 'x' + innerHeight + dsO().map(o => { const b = o.img.getBoundingClientRect(); if (o.ma === 'nguyen-tu' && b.width > 5 && b.bottom > -b.height && b.top < innerHeight + b.height) tamHien = true;
+            return o.ma + Math.round(b.left * 4) + ',' + Math.round(b.top * 4) + ',' + Math.round(b.width * 4); }).join(';');
+        const nhu = ki === kiTruoc; kiTruoc = ki; return nhu && !tamHien;
+    }
     function chay() {
         if (raf || giam) return;
         const buoc = tg => { raf = 0; if (document.hidden || loi) return; raf = requestAnimationFrame(buoc);
             const cuon = scrollX + '_' + scrollY; if (tg - truoc < 30 && cuon === cuonTruoc) return; truoc = tg; cuonTruoc = cuon;      // đang cuộn thì vẽ đủ nhịp để khối bám theo ô
-            try { veMot(); } catch (e) { tat(e); } };
+            try { if (!khoiVe()) veMot(); } catch (e) { tat(e); } };
         raf = requestAnimationFrame(buoc);
     }
     function tat(e) {
