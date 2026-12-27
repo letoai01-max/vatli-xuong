@@ -2442,39 +2442,6 @@
     "lop": "12"
   },
   {
-    "ma_cau": "C-1qreFutv-010",
-    "noi_dung": "Vật nào dưới đây chịu biến dạng kéo?",
-    "phuong_an": "Trụ cầu\nMóng nhà\nDây cáp của cần cẩu đang chuyển động\nCột nhà",
-    "dap_an": "C",
-    "loi_giai": "Tóm tắt: $Vật chịu biến dạng kéo$.\nPhân tích các loại biến dạng: Trụ cầu, móng nhà và cột nhà chịu biến dạng nén dưới tác dụng của trọng lực từ các công trình phía trên.\nXác định vật chịu biến dạng kéo: Dây cáp của cần cẩu chịu lực kéo căng dọc theo chiều dài của dây khi nâng vật nặng.\nDây cáp của cần cẩu là vật chịu biến dạng kéo.\nĐáp án: C.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1I-vZeRz-002",
-    "noi_dung": "Bộ giảm xóc của xe máy là ứng dụng của hiện tượng:",
-    "phuong_an": "Dao động tắt dần.\nDao động duy trì.\nDao động cưỡng bức.\nDao động điện từ.",
-    "dap_an": "A",
-    "loi_giai": "Bộ giảm xóc dùng để dập tắt dao động nhanh chóng, là ứng dụng của dao động tắt dần.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "11"
-  },
-  {
-    "ma_cau": "C-1I-vZeRz-017",
-    "noi_dung": "Tần số của máy tạo rung là 60Hz. Khi đó, vận tốc sóng truyền truyên dây là:",
-    "phuong_an": "900m/s\n36m/s\n9cm/s\n90cm/s",
-    "dap_an": "B",
-    "loi_giai": "v = λ.f = 0,6m * 60Hz = 36m/s.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "11"
-  },
-  {
     "ma_cau": "C-1LvGAwAb-028",
     "noi_dung": "Sử dụng các thông tin sau cho Câu 5 và Câu 6: Ở hình vẽ, khung dây dẫn phẳng hình chữ nhật có kích thước $10\\text{cm} \\times 20\\text{cm}$ gồm $N = 100$ vòng dây được quấn từ một sợi dây đồng có tiết diện $S_0 = 1\\text{mm}^2$ và có điện trở suất $\\rho = 1,7\\cdot 10^{-8}\\,\\Omega\\text{m}$. Cho khung quay đều với tốc độ $3000\\text{ vòng/phút}$ quanh một trục vuông góc với các đường sức từ của một từ trường đều có cảm ứng từ $B = 0,2\\text{T}$.\n[Hình: Khung dây quay trong từ trường đều]\nCâu 6: Nối hai đầu khung dây với điện trở $R = 10\\,\\Omega$ thành mạch kín thì dòng điện chạy qua điện trở có giá trị hiệu dụng là bao nhiêu A ? (làm tròn kết quả đến chữ số hàng đơn vị)",
     "phuong_an": "",
