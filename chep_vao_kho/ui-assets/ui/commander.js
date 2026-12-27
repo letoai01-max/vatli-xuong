@@ -8,7 +8,7 @@
    ===================================================================================== */
 (function () {
     'use strict';
-    const KHOA = 'vlx_giao_dien', GOC = 'ui-assets/', PB = '1';
+    const KHOA = 'vlx_giao_dien', GOC = 'ui-assets/', PB = '4';
     const doiGiaoDien = v => { try { localStorage.setItem(KHOA, v); } catch (e) { } location.reload(); };
     const tao = (the, lop, html) => { const e = document.createElement(the); if (lop) e.className = lop; if (html != null) e.innerHTML = html; return e; };
 
@@ -31,7 +31,7 @@
         { so: 8, ma: 'nghien-cuu', bt: 'fa-lightbulb', mau: '#F472B6', ngan: 'Nghiên cứu' },
         { so: 9, ma: 'video', bt: 'fa-video', mau: '#F87171', ngan: 'Video' }
     ];
-    const anh = (ma, lop) => { const i = tao('img', lop); i.src = GOC + 'icons-3d/' + ma + '.webp'; i.alt = ''; i.width = i.height = 480; i.decoding = 'async'; return i; };
+    const anh = (ma, lop) => { const i = tao('img', lop); i.src = GOC + 'icons-3d/' + ma + '.webp?v=' + PB; i.alt = ''; i.width = i.height = 480; i.decoding = 'async'; return i; };
     const $ = id => document.getElementById(id);
 
     // ---------- PHIM GIỚI THIỆU: chỉ tải khi bấm, tắt tiếng sẵn ----------
@@ -53,7 +53,7 @@
         if (lienKet) {   // bấm thay vào đúng thẻ gốc, nên giữ nguyên href và onclick của thẻ
             const b = tao('button', 'vlx-nut mo', 'Mở agent'); b.type = 'button'; b.onclick = () => lienKet.click(); hang.prepend(b);
         }
-        v.poster = GOC + 'posters/' + ma + '.webp'; v.muted = true; v.src = GOC + 'videos/' + ma + '.mp4?v=' + PB;
+        v.poster = GOC + 'posters/' + ma + '.webp?v=' + PB; v.muted = true; v.src = GOC + 'videos/' + ma + '.mp4?v=' + PB;
         hop.showModal();
         const p = v.play(); if (p) p.catch(() => { });
     }
