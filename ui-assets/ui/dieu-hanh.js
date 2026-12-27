@@ -621,7 +621,7 @@
         document.documentElement.classList.remove('vlx-ph'); GAN.forEach(([el]) => el.classList.remove('vlx-an'));
     }
     // [27/12/2026] biểu tượng agent bằng khối 3D: nạp khi trang đã rảnh, không chặn lần hiện đầu tiên
-    const napBt = () => { const s = document.createElement('script'); s.src = 'ui-assets/ui/bieu-tuong-3d.js?v=6'; s.async = true; document.body.appendChild(s); };
+    const napBt = () => { const s = document.createElement('script'); s.src = 'ui-assets/ui/bieu-tuong-3d.js?v=8'; s.async = true; document.body.appendChild(s); };
     if (document.readyState === 'complete') setTimeout(napBt, 400); else addEventListener('load', () => setTimeout(napBt, 400));
     window.VLXDH = { moPH, docRuns, DL, phanTich, canhBao };
 })();

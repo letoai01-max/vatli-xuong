@@ -108,7 +108,9 @@ with sync_playwright() as p:
     kiem("lớp 3D không chặn chuột (bấm agent vẫn được)", pg.evaluate("() => getComputedStyle(document.querySelector('.vlx-lop-3d')).pointerEvents === 'none'"))
     pg.evaluate("() => location.hash = '#/quy-trinh'"); pg.wait_for_timeout(6000)
     kiem("mở phân hệ → tải GLB của đúng 1 cảnh", sum(1 for r in st["req"] if "workflows-3d" in r[1] and ".glb" in r[1]) == 1)
-    kiem("three.js chỉ tải một lần dù có cả biểu tượng 3D và quy trình 3D", sum(1 for r in st["req"] if "build/three.min.js" in r[1]) == 1, [r[1] for r in st["req"] if "three@" in r[1]])
+    # [27/12/2026] luồng vẽ riêng (nguyen-tu-worker.js) có bản three.js của nó: trong TRANG vẫn chỉ được một thẻ script
+    n3 = pg.evaluate("() => document.querySelectorAll('script[src*=\"build/three.min.js\"]').length")
+    kiem("three.js chỉ tải một lần dù có cả biểu tượng 3D và quy trình 3D", n3 == 1, n3)
     ds = pg.evaluate("() => VLX3D._R().ds.map(x => x.st)")
     kiem("Kho chung: Đọc đề + Duyệt câu đang chạy, Tự giải chờ, Chống trùng xong, Xuất dữ liệu lỗi (khớp GitHub giả lập)", ds == ["chay", "chay", "cho", "xong", "loi"], ds)
     pg.evaluate("() => VLX3D._moCanh('stem')"); pg.wait_for_timeout(3000)
