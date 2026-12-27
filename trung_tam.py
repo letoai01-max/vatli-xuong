@@ -173,6 +173,20 @@ def _dat_dong_ho_cung(giay):
         return False
 
 
+def _ghi_not_cloudflare():
+    """[27/12/2026] Việc nào dùng Cloudflare mà không tự gọi cf_ai.ghi_so thì cộng số neuron vào sổ CF_SuDung ở đây. Lỗi thì bỏ qua."""
+    try:
+        CF = sys.modules.get("cf_ai")
+        t = CF.tom_tat() if CF and CRED_OK else {}
+        if not (t.get("goi") or t.get("loi")):
+            return
+        import doc_de as X
+        gc, _, _ = X.ket_noi()
+        CF.ghi_so(gc.open_by_key(X.ID_KHO_CHUNG))
+    except Exception as e:
+        print(f"⚠️ [Trung tâm]: Không ghi được sổ Cloudflare ({type(e).__name__}).", flush=True)
+
+
 def _ghi_not_openrouter():
     """[25/12/2026] Việc nào không tự gọi quota_xuong.ghi_sheet thì ghi nốt nhật kí định tuyến OpenRouter ở đây. Lỗi thì bỏ qua."""
     try:
@@ -232,6 +246,7 @@ def chay_viec(ten_tep, muc_tieu):
             if co_dong_ho:
                 signal.setitimer(signal.ITIMER_REAL, 0)
             _ghi_not_openrouter()
+            _ghi_not_cloudflare()
     finally:
         if QP:
             try:

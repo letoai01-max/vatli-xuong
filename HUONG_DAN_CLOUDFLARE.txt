@@ -1,9 +1,9 @@
-THÊM KHOÁ CLOUDFLARE VÀO XƯỞNG, 27/12/2026
+CLOUDFLARE CHO XƯỞNG, bản gộp 27/12/2026 (thay bản buổi sáng)
 
-1. GitHub, kho vatli-xuong > Settings > Secrets and variables > Actions > New repository secret:
-   CLOUDFLARE_API_TOKEN    khoá, tạo bằng mẫu quyền "Workers AI"
-   CLOUDFLARE_ACCOUNT_ID   mã tài khoản 32 kí tự (trang Workers AI > Use REST API)
-2. Chép đè các tệp trong gói lên kho, giữ đúng thư mục .github/workflows.
-3. Actions > thu_cloudflare > Run workflow. Ba dòng ✅ là khoá chạy được cả ba việc.
+1. Giải nén gói. Vào trang chính của kho vatli-xuong > Add file > Upload files.
+2. Mở thư mục đã giải nén, chọn TẤT CẢ, gồm cả THƯ MỤC .github, kéo vào trang. Phải kéo cả thư mục .github, không mở nó ra lấy từng tệp.
+   Danh sách hiện các dòng bắt đầu bằng .github/workflows/ là đúng. Bấm Commit changes.
+3. Actions > thu_cloudflare > Run workflow.
 
-TẮT: bat = false trong cloudflare_cau_hinh.json. Chỉ tắt phần tìm câu cùng ý: TRUNG_NGHIA = false trong tab CauHinh.
+Secret nhận một trong hai cách đặt tên: CF_API_TOKEN và CF_ACCOUNT_ID, hoặc CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID.
+Tắt Cloudflare: CF_AI = 0.

@@ -11,7 +11,7 @@ DÙNG KHOÁ THEO ĐÚNG SỞ TRƯỜNG
   KHÔNG dùng Cloudflare làm model chính, không dùng thay Gemini cho việc soạn đề hay duyệt câu.
 
 BIẾN MÔI TRƯỜNG (GitHub Secrets / env của workflow; ghi đè được bằng CFG_<tên> như các mô-đun khác)
-  CF_API_TOKEN, CF_ACCOUNT_ID   bắt buộc (nhận cả tên CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Thiếu một trong hai → co_khoa() = False, mọi hàm trả rỗng, việc chính chạy như cũ.
+  CF_API_TOKEN, CF_ACCOUNT_ID   bắt buộc. Thiếu một trong hai → co_khoa() = False, mọi hàm trả rỗng, việc chính chạy như cũ.
   CF_AI = 0                     tắt hẳn Cloudflare.
   CF_NEURON_NGAY                trần neuron cả ngày của xưởng (mặc định 9000: chừa 10% cho sai số ước tính).
   CF_NEURON_GIAI                trần riêng cho phần GIẢI (mặc định 3500), luôn được chừa lại; phần nhúng véc-tơ chỉ dùng phần còn lại.
@@ -21,7 +21,7 @@ BIẾN MÔI TRƯỜNG (GitHub Secrets / env của workflow; ghi đè được b�
 SỔ NEURON: tab CF_SuDung của Kho chung, MỘT dòng mỗi ngày UTC. Đọc khi bắt đầu (bat_dau), cộng dồn khi kết thúc (ghi_so).
   Số neuron là ƯỚC TÍNH theo bảng giá công bố (token thật nếu API trả về, không thì đếm ký tự). Cloudflare báo hết hạn mức thật
   (mã 4006 hoặc HTTP 429) → dừng mọi lượt gọi còn lại của ngày, không thử lại.
-  Lượt gọi cũng được ghi vào tab Quota_SuDung (nhãn "xưởng cf-<model>") như Gemini/Groq.
+  Lượt gọi cũng được ghi vào tab Quota_SuDung (nhãn "xưởng cloudflare-<model> [CLOUDFLARE_API_TOKEN]") như Gemini/Groq.
 Không bao giờ in hay ghi giá trị khoá; tệp cf_su_dung.json (công khai) chỉ có số liệu tổng.
 """
 import datetime as dt
@@ -85,11 +85,8 @@ def ngay_utc():
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
 
 
-TEN_KHAC = {"CF_API_TOKEN": "CLOUDFLARE_API_TOKEN", "CF_ACCOUNT_ID": "CLOUDFLARE_ACCOUNT_ID"}   # tên secret thường gặp khác
-
-
 def _bien(ten, mac_dinh=""):
-    for t in (ten, "CFG_" + ten) + ((TEN_KHAC[ten],) if ten in TEN_KHAC else ()):
+    for t in (ten, "CFG_" + ten) + ((ten.replace("CF_", "CLOUDFLARE_", 1),) if ten in ("CF_API_TOKEN", "CF_ACCOUNT_ID") else ()):   # [27/12] nhận cả hai cách đặt tên
         v = os.environ.get(t, "").strip()
         if v:
             return v
@@ -156,6 +153,11 @@ def ten_ngan(model):
     return str(model).split("/")[-1]
 
 
+def nhan(model):
+    """[27/12/2026] Nhãn cho Quota_SuDung và Meta. Có TÊN khoá để Meta - agent xếp đúng vào Cloudflare (thiếu tên thì Meta coi là Gemini)."""
+    return "xưởng cloudflare-%s [CLOUDFLARE_API_TOKEN]" % ten_ngan(model)
+
+
 def ho(model):
     """Họ model, để không lấy hai ý kiến cùng một họ (gpt-oss của Groq và gpt-oss của Cloudflare là cùng họ 'openai')."""
     m = str(model or "").lower()
@@ -178,7 +180,7 @@ def _ghi_dung(viec, model, tk_vao, tk_ra, ma_http):
         _TT["goi"] += 1
     if Q:
         try:
-            Q.ghi_luot("xưởng cf-" + ten_ngan(model), ma_http, tk_vao, tk_ra)
+            Q.ghi_luot(nhan(model), ma_http, tk_vao, tk_ra)
         except Exception:
             pass
     return n
@@ -209,7 +211,7 @@ def _xu_ly_loi(ma_http, than, model, viec):
         _TT["loi"] += 1
     if Q:
         try:
-            Q.ghi_luot("xưởng cf-" + ten_ngan(model), ma_http or None, 0, 0)
+            Q.ghi_luot(nhan(model), ma_http or None, 0, 0)
         except Exception:
             pass
     if _la_het_han_muc(ma_http, than):
