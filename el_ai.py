@@ -143,6 +143,28 @@ MODEL_TAO_ANH = [m.strip() for m in os.environ.get("MODEL_TAO_ANH", "gemini-2.5-
 
 
 def tao_anh_ai(mo_ta):
+    """[27/12/2026] Model sinh ảnh của Gemini trước; hết lượt, lỗi hoặc không ra ảnh → Cloudflare. Cả hai không được → như cũ."""
+    loi = None
+    try:
+        anh = _tao_anh_gemini(mo_ta)
+        if anh:
+            return anh
+    except Exception as e:
+        loi = e
+    try:
+        import cloudflare_xuong as CFX
+        anh = CFX.tao_anh(mo_ta)
+        if anh:
+            ghi_luong(anhAI=1)
+            return anh
+    except Exception as e:
+        print("ℹ️ Bỏ qua Cloudflare tạo ảnh: %s" % type(e).__name__, flush=True)
+    if loi:
+        raise loi
+    return None
+
+
+def _tao_anh_gemini(mo_ta):
     """Ảnh minh hoạ do model sinh ảnh tạo -> bytes hoặc None. Hết hạn mức -> HetHanMuc (nơi gọi bỏ qua ảnh AI còn lại)."""
     if not mo_ta or not MODEL_TAO_ANH:
         return None

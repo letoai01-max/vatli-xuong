@@ -112,6 +112,39 @@ def mo_ta_anh(loi_nhac, b64, mime="image/jpeg"):
     return d if isinstance(d, dict) else None
 
 
+ANH_NEURON = 100        # flux-1-schnell 1024x1024, 8 bước: 4 ô x 4,8 + 8 x 9,6 = 96
+
+
+def tao_anh(mo_ta):
+    """[27/12/2026] Ảnh minh hoạ (JPEG, bytes) bằng flux-1-schnell. Dự phòng khi model ảnh của Gemini hết lượt. Không dùng cho hình vẽ kĩ thuật."""
+    import base64
+    model = (cau_hinh().get("model") or {}).get("tao_anh")
+    if not mo_ta or not model or model in _TT["hong"] or not san_sang():
+        return None
+    d = CF.doc_json(giai('Dịch mô tả ảnh sau sang tiếng Anh, ngắn gọn, chỉ tả cái nhìn thấy. Chỉ trả JSON {"en": "..."}. Mô tả: %s' % str(mo_ta)[:600], 1500, "low") or "")
+    anh_van = str((d or {}).get("en") or "").strip() if isinstance(d, dict) else ""
+    if not anh_van:                                  # flux hiểu tiếng Việt kém: không dịch được thì thôi, tránh ảnh sai ý
+        return None
+    ma, than = CF._post("/run/" + model, {"prompt": ("Realistic photo for a high-school physics lesson: %s. Clear, simple composition, no text, no logo, no watermark, no recognizable person."
+                                                    % anh_van)[:2000], "steps": 8}, timeout=120)
+    if ma != 200:
+        try:
+            CF._xu_ly_loi(ma, than, model, "giai")
+        except CF.HetNganSach:
+            pass
+        if ma in (400, 401, 403, 404, 422):
+            _TT["hong"].add(model)
+        return None
+    CF.GIA.setdefault(model, (0.0, 1e6))              # tính theo ảnh, không theo token: ghi đúng số neuron
+    _TT["dung"] += CF._ghi_dung("giai", model, 0, ANH_NEURON, 200)
+    kq = than.get("result") if isinstance(than, dict) and isinstance(than.get("result"), dict) else than
+    try:
+        b = base64.b64decode((kq or {}).get("image") or "")
+    except (ValueError, AttributeError):
+        return None
+    return b if b[:2] == b"\xff\xd8" and len(b) > 2000 else None
+
+
 def thu():
     """Thử khoá thật với ba khả năng. Trả số mục hỏng."""
     for t in ("CF_API_TOKEN", "CF_ACCOUNT_ID"):
@@ -144,6 +177,8 @@ def thu():
     a.save(f, "JPEG")
     m = mo_ta_anh('Ảnh có hình gì, màu gì? Chỉ trả JSON {"hinh":"", "mau":""}', base64.b64encode(f.getvalue()).decode())
     bao("Đọc ảnh (gemma-4-26b)", bool(m and re.search("đỏ|red", json.dumps(m, ensure_ascii=False), re.I)), json.dumps(m, ensure_ascii=False))
+    b = tao_anh("Con lắc đơn treo trên giá đỡ trong phòng thí nghiệm")
+    bao("Tạo ảnh minh hoạ (flux-1-schnell)", bool(b), "%d KB" % (len(b) // 1024) if b else "")
     print("Lượt thử này dùng khoảng %.0f neuron." % CF.da_dung(), flush=True)
     if not (os.environ.get("META_WEBAPP_URL") and os.environ.get("META_XUONG_TOKEN")):
         print("ℹ️ Thiếu META_WEBAPP_URL hoặc META_XUONG_TOKEN: Meta - agent sẽ không thấy lượt thử này.", flush=True)

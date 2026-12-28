@@ -99,14 +99,28 @@ def tim_brave(q):
         return []
 
 
+def tim_tavily(q):
+    """[27/12/2026] Khoá dự phòng: chỉ được gọi khi DuckDuckGo và Brave cùng không cho kết quả nào."""
+    try:
+        import tavily_xuong as TV
+        return TV.tim(q, SO_KET_QUA)
+    except Exception as e:
+        print("  Bỏ qua Tavily: %s" % type(e).__name__)
+        return []
+
+
 def tim(ds_truy_van):
     kq, da_co, nguon, da_dung = [], set(), set(), []
     for q in ds_truy_van:
         if len(kq) >= SO_KET_QUA:
             break
         da_dung.append(q)
-        for ten, ham in (("DuckDuckGo", tim_ddg), ("Brave", tim_brave)):
+        co_kq = False
+        for ten, ham in (("DuckDuckGo", tim_ddg), ("Brave", tim_brave), ("Tavily", tim_tavily)):
+            if ham is tim_tavily and co_kq:
+                continue
             ds = ham(q)
+            co_kq = co_kq or bool(ds)
             if ds:
                 nguon.add(ten)
             for r in ds:

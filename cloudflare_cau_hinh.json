@@ -1,6 +1,6 @@
 {
   "_huong_dan": "Hai việc thêm cho Cloudflare [27/12/2026], đi qua cổng cf_ai.py (trần neuron ngày nằm ở đó). tran = số neuron tối đa mỗi lượt chạy của từng việc; 0 = không dùng. Tắt cả hai: bat = false.",
   "bat": true,
-  "model": { "giai": "@cf/openai/gpt-oss-120b", "anh": "@cf/google/gemma-4-26b-a4b-it" },
+  "model": { "giai": "@cf/openai/gpt-oss-120b", "anh": "@cf/google/gemma-4-26b-a4b-it", "tao_anh": "@cf/black-forest-labs/flux-1-schnell" },
   "tran": { "mac_dinh": 800, "gan_mo_ta_anh": 500, "tao_de": 1600, "duyet_cau": 1200, "tu_giai": 800, "cloudflare_xuong": 1000 }
 }

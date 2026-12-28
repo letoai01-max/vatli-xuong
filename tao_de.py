@@ -212,6 +212,18 @@ def tra_so_lieu_thuc_te(goi, p, ph=None):
             if ph:
                 ph.ghi_nhat_ky("tra số liệu phần %d" % p, tin)
             return _TRA_CUU_DA_CO[p]
+    try:                                        # [27/12/2026] Google Search hết lượt: khoá dự phòng Tavily, chỉ nhận trích đoạn có nguồn web
+        import tavily_xuong as TV
+        chu, nguon = TV.so_lieu((t0.get("dm") or {}).get("p%d" % p) or [], ch.get("grade")) if TV.san_sang() else ("", [])
+        if chu and nguon:
+            _TRA_CUU_DA_CO[p] = chu
+            tin = "Tavily, nguồn: %s" % ", ".join(nguon[:6])
+            print("🔎 Phần %d: Google Search hết lượt, đã tra bằng khoá dự phòng – %s" % (p, tin), flush=True)
+            if ph:
+                ph.ghi_nhat_ky("tra số liệu phần %d" % p, tin)
+            return chu
+    except Exception as e:
+        print("ℹ️ Bỏ qua Tavily: %s" % type(e).__name__, flush=True)
     _TRA_CUU_DA_CO[p] = ""
     print("⚠️ Phần %d: không tra được Google Search (%s) → soạn không Search." % (p, ", ".join("%s: %d" % x for x in ma_loi.items()) or "không còn khoá/model để thử"), flush=True)
     if ph:
@@ -962,6 +974,17 @@ def tim_anh_thay_the(h, thu_muc, ten, loi, tt):
             loi.append("AI tạo ảnh: hết hạn mức")
         except Exception as e:
             loi.append("AI tạo ảnh: %s" % str(e)[:100])
+    if h.get("loai") == "anhthuc":              # [27/12/2026] dự phòng Cloudflare: chỉ ảnh minh hoạ. Hình vẽ kĩ thuật không dùng, vì model này vẽ sai kí hiệu
+        try:
+            import cloudflare_xuong as CFX
+            anh = CFX.tao_anh(h.get("moTa") or tu_khoa)
+            if anh:
+                ra = os.path.join(thu_muc, ten + ".jpg")
+                with open(ra, "wb") as f:
+                    f.write(anh)
+                return ra, ""
+        except Exception as e:
+            loi.append("Cloudflare tạo ảnh: %s" % type(e).__name__)
     return None, ""
 
 
