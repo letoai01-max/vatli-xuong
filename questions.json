@@ -2484,5 +2484,27 @@
     "link_anh": "",
     "dang": "Trả lời ngắn",
     "lop": "12"
+  },
+  {
+    "ma_cau": "C-1CZsdlv2-001",
+    "noi_dung": "Đặc điểm đồ thị (d - t) cho biết chiều chuyển động [Hình: đồ thị độ dịch chuyển - thời gian với hai đường thẳng biểu diễn hai chiều chuyển động khác nhau: đường màu đỏ ứng với v > 0 (chuyển động cùng chiều) và đường màu xanh ứng với v < 0 (chuyển động ngược chiều)].",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Tự luận",
+    "lop": "10"
+  },
+  {
+    "ma_cau": "C-1oJMoOGc-034",
+    "noi_dung": "Cho một chất điểm dao động điều hòa có phương trình vận tốc $v = -20\\pi\\sin\\left(5\\pi t + \\frac{\\pi}{6}\\right)(\\text{cm}/\\text{s})$.",
+    "phuong_an": "a) Vận tốc của vật biến đổi điều hòa theo thời gian chậm pha $\\frac{\\pi}{2}$ so với li độ.\nb) Tần số góc của dao động là $5\\pi\\text{rad}/\\text{s}$.\nc) Biên độ dao động của chất điểm là $2\\text{ cm}$ (đã sửa).\nd) Gia tốc cực đại của vật có độ lớn bằng $100\\pi^2\\text{ cm}/\\text{s}^2$.",
+    "dap_an": "a) Đ, b) Đ, c) S, d) Đ",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
+    "lop": "11"
   }
 ]
