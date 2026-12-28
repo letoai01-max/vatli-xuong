@@ -1,0 +1,23 @@
+# .github/workflows/thu_tavily.yml – THỬ KHOÁ TÌM KIẾM DỰ PHÒNG [27/12/2026]. Bấm Run workflow; tốn 2 trong 1.000 lượt của tháng.
+name: thu_tavily
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  thu_tavily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q requests
+      - name: Thử khoá Tavily
+        env:
+          PYTHONUNBUFFERED: "1"
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
+        run: python tavily_xuong.py --thu

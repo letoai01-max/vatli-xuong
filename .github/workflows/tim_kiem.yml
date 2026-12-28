@@ -41,4 +41,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}   # [27/12/2026] tìm kiếm dự phòng
+          META_WEBAPP_URL: ${{ secrets.META_WEBAPP_URL }}
+          META_XUONG_TOKEN: ${{ secrets.META_XUONG_TOKEN }}
         run: python trung_tam.py tim_kiem.py

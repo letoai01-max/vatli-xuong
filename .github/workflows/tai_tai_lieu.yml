@@ -71,4 +71,5 @@ jobs:
           OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
           OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}   # [27/12/2026] tìm kiếm dự phòng
         run: python trung_tam.py tai_tai_lieu.py

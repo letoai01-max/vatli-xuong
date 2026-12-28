@@ -114,6 +114,9 @@ jobs:
       - name: Kiểm thử chỉ mục ngữ nghĩa (chiếu + nén véc-tơ, láng giềng, nhúng dần, duyet_cau chỉ ghi chú)
         run: python kiem_thu_chi_muc_ngu_nghia.py
 
+      - name: Kiểm thử khoá dự phòng (tìm kiếm Tavily, ảnh minh hoạ Cloudflare)
+        run: python kiem_thu_du_phong.py
+
       - name: Kiểm thử Cloudflare làm trọng tài thứ ba trong tự giải
         run: python kiem_thu_cf_trong_tai.py
 
