@@ -649,6 +649,16 @@ console.log(JSON.stringify({ma:x.maDe,cung:JSON.stringify(x)===JSON.stringify(y)
     out = json.loads(subprocess.run(["node", "-e", js, os.path.join(os.path.dirname(os.path.abspath(__file__)), "elearning_runtime", "player.js")], capture_output=True, text=True, check=True).stdout)
     kiem(out["cung"] and out["dau"] == "a" and out["so"] == 4 and out["ids"] == "k1,k2,k3,k4" and out["goc"] == "p1",
          f"mã đề tất định theo người học, 4 mã đề, chỉ xáo phần kiểm tra, không sửa bài gốc ({out['ma']})")
+    # [28/12/2026] lưu tiến độ SCORM quá dài: giữ điểm mọi câu; chưa trả lời thì không trừ lượt
+    js2 = r"""
+var vm=require('vm'),fs=require('fs');var ctx={Math:Math,JSON:JSON};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);var P=ctx.ELPlayer;
+var tl={},da=[];for(var i=0;i<90;i++){da.push('mh'+i);tl['mh'+i]={tl:{a:'câu trả lời dài '+i,b:'x'},lan:1+i%2,xong:true,tiLe:i%3?1:0}}
+var s=P.nenLuu({tl:tl,da:da},4000),o=P.moLuu(JSON.parse(s)),ok=da.every(function(k){return o.tl[k].tiLe===tl[k].tiLe&&o.tl[k].xong&&o.tl[k].lan===tl[k].lan});
+var ds={loai:'dung_sai',menhDe:[{id:'a'},{id:'b'}]};
+console.log(JSON.stringify({dai:s.length,ok:ok,da:o.da.length,trong:!!P.conThieu({loai:'mcq_mot'},[]),so0:P.conThieu({loai:'dien_so'},'0'),thieu:P.conThieu(ds,{a:false}),du:P.conThieu(ds,{a:false,b:true})}));"""
+    o2 = json.loads(subprocess.run(["node", "-e", js2, os.path.join(os.path.dirname(os.path.abspath(__file__)), "elearning_runtime", "player.js")], capture_output=True, text=True, check=True).stdout)
+    kiem(o2["dai"] <= 4000 and o2["ok"] and o2["da"] == 90, f"bài 90 màn: dữ liệu lưu LMS còn {o2['dai']} kí tự, giữ đủ lượt và điểm từng câu")
+    kiem(o2["trong"] and o2["so0"] == "" and "1 ý" in o2["thieu"] and o2["du"] == "", "chưa trả lời đủ thì nhắc, không trừ lượt; đáp số 0 vẫn được nhận")
 
 
 def t_lab():

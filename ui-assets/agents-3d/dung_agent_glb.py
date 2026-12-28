@@ -1,5 +1,5 @@
 """
-dung_agent_glb.py – DỰNG MÔ HÌNH 3D (GLB, PBR) CHO 10 BIỂU TƯỢNG AGENT + NGUYÊN TỬ TRUNG TÂM          [27/12/2026, bản 4]
+dung_agent_glb.py – DỰNG MÔ HÌNH 3D (GLB, PBR) CHO 11 BIỂU TƯỢNG AGENT + NGUYÊN TỬ TRUNG TÂM          [27/12/2026, bản 4]
 
 Bản 4: thân là kính màu trong suốt (vật liệu ở ui-assets/ui/kinh-holo.js) nên mỗi khối có thêm CHI TIẾT PHÁT SÁNG BÊN TRONG.
 Ngôn ngữ thiết kế chung (bản 2 – gọn, hiện đại, khoa học):
@@ -27,8 +27,8 @@ from dung_glb import hex2rgb, vl, dat, tru, cau, quay_vien  # noqa: E402
 
 TV = trimesh.visual.TextureVisuals
 TG = trimesh.transformations
-AGENT = {"e-learning": "#A3E635", "kho-chung": "#A78BFA", "khao-thi": "#38BDF8", "giao-an": "#34D399", "hsg": "#FBBF24", "thu-thap": "#22D3EE",
-         "stem": "#2DD4BF", "bao-ve": "#818CF8", "meta": "#FB923C", "nghien-cuu": "#F472B6", "video": "#F87171"}
+AGENT = {"kho-chung": "#A78BFA", "khao-thi": "#38BDF8", "giao-an": "#34D399", "hsg": "#FBBF24", "thu-thap": "#22D3EE",
+         "stem": "#2DD4BF", "bao-ve": "#818CF8", "meta": "#FB923C", "nghien-cuu": "#F472B6", "video": "#F87171", "e-learning": "#A3E635"}
 
 
 # ---------------- vật liệu ----------------
@@ -300,41 +300,24 @@ def video(m):
             (gop([dat(xuyen(0.13, 0.014, n=40, nn=8), x=x, y=0.62, z=0, rz=math.pi / 2) for x in (-0.2, 0.0, 0.2)] + [bo_hop(0.5, 0.03, 0.03, 0.01, chia=1, y=0.62)]), nhan(m, 1.4), "mh_loi")]
 
 
-def e_learning(m):
-    """[28/12/2026] E-learning: máy tính xách tay đang phát bài giảng, mũ tốt nghiệp đội trên màn hình."""
-    ng, y0, z0 = -0.2, 0.17, -0.25                           # màn ngả ra sau; bản lề ở (y0, z0)
-    def man(x, y, d):                                        # điểm trên màn: x ngang, y tính từ bản lề, d nhô ra trước
-        return dict(x=x, y=y0 + y * math.cos(ng) - d * math.sin(ng), z=z0 + y * math.sin(ng) + d * math.cos(ng), rx=ng)
-    than_ = bo_hop(1.22, 0.07, 0.74, 0.03, y=0.1, z=0.12)
-    phim = gop([bo_hop(0.078, 0.02, 0.07, 0.008, chia=1, x=-0.44 + 0.0978 * c, y=0.145, z=-0.06 + 0.095 * h) for h in range(3) for c in range(10)])
-    cham = bo_hop(0.32, 0.014, 0.14, 0.006, chia=1, y=0.142, z=0.34)
-    vo = bo_hop(1.2, 0.8, 0.06, 0.028, **man(0, 0.42, 0))
-    kinh_ = bo_hop(1.08, 0.68, 0.02, 0.008, **man(0, 0.42, 0.035))
-    ban_le = gop([ong((s * 0.22, y0 - 0.01, z0), (s * 0.44, y0 - 0.01, z0), 0.03, 20) for s in (-1, 1)])
-    phat = dun_bo(Polygon([(-0.1, -0.145), (0.16, 0), (-0.1, 0.145)]).buffer(0.018), 0.05, b=0.01, **man(0, 0.47, 0.07))
-    vong = dat(trimesh.creation.torus(0.235, 0.016, major_sections=72, minor_sections=10), **man(0, 0.47, 0.06))
-    ranh = bo_hop(0.9, 0.028, 0.016, 0.006, chia=1, **man(0, 0.155, 0.052))
-    chay = bo_hop(0.5, 0.034, 0.024, 0.01, chia=1, **man(-0.2, 0.155, 0.058))
-    nut_ = cau(0.04, 2, **{k: v for k, v in man(0.05, 0.155, 0.065).items() if k != "rx"})
-    # mũ tốt nghiệp
-    def mu(k, **v):                                          # nghiêng mũ về phía người xem rồi đặt lên mép màn
-        k.apply_transform(TG.rotation_matrix(0.34, [1, 0, 0]))
-        k.apply_translation([0, 1.12, -0.34])
-        return k
-    v = trimesh.creation.extrude_polygon(Polygon([(-0.33, -0.33), (0.33, -0.33), (0.33, 0.33), (-0.33, 0.33)]).buffer(0.02), 0.05)
-    v.apply_transform(TG.rotation_matrix(math.pi / 4, [0, 0, 1]))
-    v.apply_transform(TG.rotation_matrix(-math.pi / 2, [1, 0, 0]))
-    v.apply_transform(TG.scale_matrix(0.86, direction=[0, 0, 1]))
-    v.apply_translation([0, 0.17, 0])
-    chom = tru(0.25, 0.2, n=56, y=-0.02)
-    vien_mu = xuyen(0.252, 0.014, n=64, nn=8, y=-0.02)
-    cuc = cau(0.042, 2, y=0.235)
-    day = [(0, 0.232, 0), (0.2, 0.235, 0.1), (0.385, 0.225, 0.13), (0.4, 0.13, 0.14), (0.4, 0.0, 0.14)]
-    tua = gop([ong(day[i], day[i + 1], 0.013, 10) for i in range(4)] + [cau(0.013, 1, x=p[0], y=p[1], z=p[2]) for p in day] + [cau(0.036, 2, x=0.4, y=-0.01, z=0.14)])
-    chum = dat(trimesh.creation.cone(radius=0.05, height=0.15, sections=24), x=0.4, y=-0.15, z=0.14, rx=-math.pi / 2)
-    return [(than_, sau(m), "mh_than"), (phim, trang(), "mh_phim"), (cham, mau(m), "mh_cham"), (vo, mau(m), "mh_vo"), (kinh_, vl(hex2rgb("#0c2216"), 0.2, 0.2, ten="man"), "mh_man"), (ban_le, kim(), "mh_ban_le"),
-            (phat, nhan("#ffffff"), "mh_phat"), (vong, nhan(m), "mh_vong"), (ranh, trang(), "mh_ranh"), (gop([chay]), nhan(m), "mh_chay"), (nut_, nhan("#ffffff"), "mh_nut"),
-            (mu(v), mau(m), "mh_mu"), (mu(chom), sau(m), "mh_chom"), (mu(vien_mu), nhan(m), "mh_vien_mu"), (mu(gop([cuc, tua, chum])), nhan("#fbbf24"), "mh_tua")]
+def e_learning(m):                                          # [28/12/2026] máy tính bảng phát bài giảng đội mũ tốt nghiệp
+    y, ng = 0.6, -0.14
+    than = bo_hop(1.0, 0.72, 0.09, 0.06, y=y, rx=ng)
+    man = bo_hop(0.88, 0.6, 0.02, 0.008, y=y, z=0.05, rx=ng)
+    phat = dun_bo(Polygon([(-0.11, -0.145), (-0.11, 0.145), (0.155, 0)]).buffer(0.026), 0.06, b=0.01, x=-0.01, y=y + 0.03, z=0.1, rx=ng)
+    thanh = bo_hop(0.7, 0.032, 0.02, 0.009, chia=1, y=y - 0.225, z=0.105, rx=ng)
+    cham = cau(0.035, 3, x=0.08, y=y - 0.225, z=0.115)
+    mu_y, mu_z, mu_r = 1.13, -0.03, 0.2
+    chop = quay_vien([(0.001, 0), (0.2, 0), (0.215, 0.02), (0.2, 0.17), (0.001, 0.17)], n=48)
+    vuong = dun_bo(Polygon([(-0.44, 0), (0, -0.44), (0.44, 0), (0, 0.44)]).buffer(-0.03).buffer(0.03), 0.045, b=0.014, rx=-math.pi / 2)
+    def mu(o):
+        return dat(o, y=mu_y, z=mu_z, rx=mu_r)
+    day = gop([ong((0, 0.215, 0), (0.33, 0.215, 0.05), 0.013, 12), ong((0.33, 0.215, 0.05), (0.345, 0.03, 0.09), 0.013, 12)])
+    tua = quay_vien([(0.001, -0.13), (0.045, -0.12), (0.03, 0.0), (0.014, 0.03), (0.001, 0.03)], n=24)
+    return [(than, sau(m, 0.45), "mh_than"), (man, trang(), "mh_man"), (phat, nhan(m, 1.0), "mh_phat"), (thanh, sau(m, 0.5), "mh_thanh"), (cham, nhan("#ffffff", 1.5), "mh_cham"),
+            (mu(chop), mau(m, 0.3, 0.34), "mh_mu"), (mu(dat(vuong, y=0.195)), mau(m, 0.3, 0.34), "mh_vuong"), (mu(cau(0.035, 2, y=0.23)), nhan("#ffffff", 1.4), "mh_nut"),
+            (mu(day), nhan(m, 1.0), "mh_day"), (mu(dat(tua, x=0.345, y=0.0, z=0.09)), nhan(m, 1.1), "mh_tua"),
+            (gop([bo_hop(0.16, 0.24, 0.07, 0.03, y=0.13, z=-0.06), bo_tru(0.3, 0.05, 0.02, n=48)]), kim(), "mh_chan")]
 
 
 def nguyen_tu(m):

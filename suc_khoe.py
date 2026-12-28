@@ -1,5 +1,5 @@
 """
-suc_khoe.py – XUẤT TRẠNG THÁI THẬT CỦA 10 AGENT ra suc_khoe_agent.json cho trang điều khiển index.html.   [26/12/2026]
+suc_khoe.py – XUẤT TRẠNG THÁI THẬT CỦA 11 AGENT ra suc_khoe_agent.json cho trang điều khiển index.html.   [26/12/2026]
 
 CHỈ ĐỌC tab Agent của Kho chung (Tên agent | … | D: chu kì tối đa (giờ) | E: lần chạy tốt cuối | F: lần lỗi cuối | G: ghi chú), không ghi gì vào Sheet,
 không đụng agent con nào. Cách xét giống canh_gac.py (dùng chung doc_ngay, DU_PHONG_GIO, NGAY_LOI_GAN_DAY):
@@ -17,7 +17,10 @@ TEP = os.environ.get("SUC_KHOE_JSON", "suc_khoe_agent.json")
 AGENT = ((7, "Meta-Agent", r"\bmeta\b"), (6, "Bảo vệ & Sao lưu", r"sao luu|bao ve|backup"), (9, "Video bài giảng", r"\bvideo\b"),
          (8, "Nghiên cứu & Sáng kiến", r"khkt|skkn|nghien cuu|sang kien"), (5, "STEM & Thí nghiệm", r"\bstem\b|thi nghiem"), (3, "Ôn thi HSG", r"\bhsg\b|hoc sinh gioi"),
          (2, "Giáo án", r"giao an|bai day|khbd"), (4, "Thu thập tài liệu", r"tai tai lieu|thu thap|download"), (0, "Kho chung", r"kho chung"),
+         (10, "E-learning", r"e ?learning"),          # [28/12/2026] xét trước Khảo thí; dòng của agent trên Apps Script
          (1, "Khảo thí & Ôn tập", r"tao de|khao thi|ra de|on tap"))
+# [28/12/2026] agent 10 chưa có dòng riêng thì lấy dòng nhịp của xưởng (elearning.py tự ghi sau mỗi lượt)
+DONG_XUONG = {10: "xuong e learning python"}
 
 
 def khong_dau(s):
@@ -54,6 +57,7 @@ def lap(dong, bay, chi_dinh=None):
     for so, _, mau in AGENT:
         if so in ra: continue
         ra[so] = [i for i, r in enumerate(hang) if i not in da_dung and not khong_dau(r[0]).startswith("xuong ") and re.search(mau, khong_dau(r[0]))]
+        if not ra[so] and so in DONG_XUONG: ra[so] = [i for i, r in enumerate(hang) if khong_dau(r[0]) == DONG_XUONG[so]]
         da_dung |= set(ra[so])
     kq = []
     for so, ten, _ in sorted(AGENT):

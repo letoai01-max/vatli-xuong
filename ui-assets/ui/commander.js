@@ -30,8 +30,7 @@
         { so: 7, ma: 'meta', bt: 'fa-brain', mau: '#FB923C', ngan: 'Meta-Agent' },
         { so: 8, ma: 'nghien-cuu', bt: 'fa-lightbulb', mau: '#F472B6', ngan: 'Nghiên cứu' },
         { so: 9, ma: 'video', bt: 'fa-video', mau: '#F87171', ngan: 'Video' },
-        // [28/12/2026] agent thứ 11: chưa có trong bảng sức khoẻ (0-9) và chưa có phim giới thiệu
-        { so: null, ma: 'e-learning', bt: 'fa-graduation-cap', mau: '#A3E635', ngan: 'E-learning', khongPhim: true }
+        { so: 10, ma: 'e-learning', bt: 'fa-graduation-cap', mau: '#A3E635', ngan: 'E-learning' }      // [28/12/2026]
     ];
     const anh = (ma, lop) => { const i = tao('img', lop); i.src = GOC + 'icons-3d/' + ma + '.webp?v=' + PB; i.alt = ''; i.width = i.height = 480; i.decoding = 'async'; return i; };
     const $ = id => document.getElementById(id);
@@ -64,7 +63,7 @@
         const khung = document.querySelector('body > .max-w-7xl'), dau = khung.querySelector('header');
         dau.classList.add('vlx-dau'); dau.id = dau.id || 'vlx-tong-quan';
 
-        // ---------- TRUNG TÂM AGENT: bọc từng thẻ <a> gốc, xếp theo số hiệu 0-9 ----------
+        // ---------- TRUNG TÂM AGENT: bọc từng thẻ <a> gốc, xếp theo số hiệu 0-10 ----------
         const mucAgent = dau.nextElementSibling, luoi = mucAgent.querySelector('.grid');
         mucAgent.classList.add('vlx-agents'); luoi.classList.add('vlx-luoi');
         const theSucKhoe = Array.from(document.querySelectorAll('.agent-card'));
@@ -74,12 +73,10 @@
             const ten = a.the.querySelectorAll('span'); a.ten = ten[0].textContent.trim(); a.moTa = ten[1].textContent.trim();
             const boc = tao('div', 'vlx-the'); boc.style.setProperty('--m', a.mau);
             boc.appendChild(a.the); a.the.prepend(anh(a.ma, 'vlx-anh')); luoi.appendChild(boc);
-            const hang = tao('div', 'vlx-gt', '<span class="tt-ban"></span><button type="button">' + (a.khongPhim ? 'Mở agent' : '<i class="vlx-tam"></i>Phim') + '</button>');
-            hang.querySelector('button').setAttribute('aria-label', (a.khongPhim ? 'Mở ' : 'Xem phim giới thiệu ') + a.ten);
-            hang.querySelector('button').onclick = a.moXem = () => a.khongPhim ? a.the.click() : moPhim(a.ma, a.ten, a.moTa, a.the);
-            hang.querySelector('button').title = a.khongPhim ? 'Mở ' + a.ten : 'Xem phim giới thiệu'; ten[1].title = a.moTa;
+            const hang = tao('div', 'vlx-gt', '<span class="tt-ban"></span><button type="button"><i class="vlx-tam"></i>Giới thiệu</button>');
+            hang.querySelector('button').setAttribute('aria-label', 'Xem phim giới thiệu ' + a.ten);
+            hang.querySelector('button').onclick = () => moPhim(a.ma, a.ten, a.moTa, a.the);
             boc.appendChild(hang); a.nhan = hang.firstChild;
-            if (a.so === null) { a.nhan.textContent = 'Chưa rõ'; a.nhan.className = 'tt-ban ro'; a.nhan.title = 'Agent này chưa có trong bảng sức khoẻ'; }
         });
 
         // ---------- SỨC KHOẺ ----------
@@ -92,7 +89,7 @@
         });
 
         // ---------- KHU MỞ ĐẦU ----------
-        const hero = tao('section', 'vlx-hero', '<div class="loi"><div class="vlx-tua">Mười một agent, một xưởng Vật lí</div><p>Từ thu thập tài liệu, soạn giáo án, ra đề đến dựng video bài giảng, tất cả cùng dùng Kho chung và được Meta-Agent kiểm định.</p><div class="vlx-hang"><button type="button" class="vlx-nut"><i class="vlx-tam"></i>Xem phim giới thiệu</button><a class="vlx-nut phu" href="#vlx-agent">Chọn agent</a></div></div><div class="vlx-vong"></div>' +
+        const hero = tao('section', 'vlx-hero', '<div class="loi"><div class="vlx-tua">Mười một agent, một xưởng Vật lí</div><p>Từ thu thập tài liệu, soạn giáo án, ra đề đến dựng video và bài giảng E-learning, tất cả cùng dùng Kho chung và được Meta-Agent kiểm định.</p><div class="vlx-hang"><button type="button" class="vlx-nut"><i class="vlx-tam"></i>Xem phim giới thiệu</button><a class="vlx-nut phu" href="#vlx-agent">Chọn agent</a></div></div><div class="vlx-vong"></div>' +
             '<div class="vlx-dongho"><a href="#vlx-suc-khoe" data-o="sk"></a><a href="#quota-phut-section" data-o="phut"></a><a href="#lich-luot-section" data-o="lich"></a><a href="#han-muc-khoa-section" data-o="khoa"></a></div>');
         hero.setAttribute('aria-label', 'Tổng quan hệ sinh thái');
         hero.querySelector('.vlx-nut').onclick = () => moPhim('he-sinh-thai', 'Hệ sinh thái Vật lí Xưởng', 'Mười một agent phối hợp quanh Kho chung và Meta-Agent.', null);
@@ -111,12 +108,12 @@
                 const dat = (n, v) => l.setAttribute(n, v);
                 dat('x1', 50 + (x - 50) * .36); dat('y1', 46 + (y - 46) * .36); dat('x2', 50 + (x - 50) * .8); dat('y2', 46 + (y - 46) * .8); dat('vector-effect', 'non-scaling-stroke');
                 l.style.setProperty('--m', a.mau); svg.appendChild(l);
-                const b = tao('button'); b.type = 'button'; b.title = (a.khongPhim ? 'Mở ' : 'Xem giới thiệu ') + a.ten;
+                const b = tao('button'); b.type = 'button'; b.title = 'Xem giới thiệu ' + a.ten;
                 b.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + ((nho.matches ? 16 : 12) + 2.5 * sau) + '%';
                 b.append(anh(a.ma, ''), tao('span', '', a.ngan));
                 const bat = v => () => l.classList.toggle('bat', v);
                 b.onpointerenter = b.onfocus = bat(true); b.onpointerleave = b.onblur = bat(false);
-                b.onclick = a.moXem;
+                b.onclick = () => moPhim(a.ma, a.ten, a.moTa, a.the);
                 vong.appendChild(b);
             });
         }

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi" class="vlx">
+<head>
+<meta charset="UTF-8">
+<!-- [28/12/2026] TRANG QUY TRÌNH CỦA AGENT E-LEARNING. Sơ đồ 3D riêng (ui-assets/ui/quy-trinh-el-3d.js), không dùng chung với quy trình của agent khác.
+     Hai cách mở:
+       e-learning.html            trang đầy đủ, trạng thái đọc từ GitHub Actions (chỉ đọc, không chạy workflow nào)
+       e-learning.html?nhung=1    chỉ có sơ đồ 3D, để nhúng <iframe> vào giao diện agent trên Apps Script; agent báo tiến độ bằng postMessage
+     Cách nhúng: xem HUONG_DAN_NHUNG_E_LEARNING.md -->
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent E-learning · Quy trình 3D · THPT Thủy Sơn</title>
+<link rel="icon" href="ui-assets/icons-3d/e-learning.webp">
+<link rel="stylesheet" href="ui-assets/ui/commander.css?v=2">
+<link rel="stylesheet" href="ui-assets/ui/dieu-hanh.css?v=1">
+<style>
+    *{box-sizing:border-box}
+    html.vlx body{margin:0;padding:22px 28px 48px;font-size:15px;line-height:1.55;background:var(--nen) radial-gradient(1000px 560px at 74% -160px,#2f5a3a55,transparent 70%) no-repeat}
+    .khung{max-width:1480px;margin:0 auto}
+    .dau{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .dau img{width:92px;height:92px;margin:-10px 0 -10px -8px}
+    .dau h1{margin:0;font-size:30px;line-height:1.15;font-weight:700;color:#fff}
+    .dau p{margin:4px 0 0;color:var(--phu);max-width:64ch}
+    .dau .nut{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+    .so-lieu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:22px 0 18px;border-block:1px solid #1f3a57}
+    .so-lieu div{padding:12px 18px}.so-lieu div+div{border-left:1px solid #1f3a57}
+    .so-lieu b{display:block;font:650 24px/1.2 'Saira',sans-serif;color:#fff}.so-lieu span{font-size:13px;color:var(--phu)}
+    #canh .vlx-o-dau{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+    #canh .vlx-o-dau h3{margin:0;font-size:20px;color:#fff}#canh label.vlx-nguon{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+    #canh .vlx-chu-thich{color:var(--phu);font-size:13px;max-width:96ch}
+    .nk{margin-top:30px}.nk h2{margin:0 0 4px;font-size:20px;color:#fff}.nk>p{margin:0 0 12px;color:var(--phu);font-size:13.5px}
+    .nk table{width:100%;border-collapse:collapse;font-size:14px}.nk th{text-align:left;font-weight:600;color:var(--phu);font-size:13px;padding:8px 12px 8px 0;border-bottom:1px solid #24405f}
+    .nk td{padding:10px 12px 10px 0;border-bottom:1px solid #1a3049;vertical-align:middle}.nk td:first-child{color:#fff;font-weight:600}.nk a{color:var(--sang)}
+    .cuon{overflow-x:auto}
+    html.nhung body{padding:10px;background:transparent}html.nhung :is(.dau,.so-lieu,.nk){display:none}html.nhung #canh .vlx-chu-thich{display:none}
+    @media(max-width:1000px){.dau .nut{margin-left:0}.so-lieu{grid-template-columns:repeat(2,minmax(0,1fr))}.so-lieu div:nth-child(3){border-left:0}.so-lieu div:nth-child(n+3){border-top:1px solid #1f3a57}}
+    @media(max-width:640px){html.vlx body{padding:16px 14px 36px}.dau h1{font-size:24px}.dau img{width:72px;height:72px}.so-lieu div{padding:10px 12px}.nk .an-hep{display:none}}
+</style>
+</head>
+<body>
+<div class="khung">
+    <header class="dau">
+        <img src="ui-assets/icons-3d/e-learning.webp" alt="" width="92" height="92">
+        <div><h1>Agent E-learning</h1><p>Từ giáo án Word tới bài giảng số có tương tác: AI đề xuất, thầy duyệt, kiểm định đạt mới xuất bản.</p></div>
+        <div class="nut"><a class="vlx-nut" target="_blank" rel="noopener" href="https://script.google.com/macros/s/AKfycbxXLKoZQc6PKA36A61Id5OEyL7UW32QnR_8pVkBnnW1KbtKdzipnRGvQjmof5a23rGI8Q/exec">Mở Agent E-learning</a><a class="vlx-nut phu" href="index.html#/agent">Trung tâm điều hành</a></div>
+    </header>
+    <section class="so-lieu" id="so-lieu" aria-label="Số liệu lượt chạy"></section>
+    <section id="canh" aria-label="Quy trình E-learning"></section>
+    <section class="nk"><h2>Lượt chạy gần đây</h2><p id="nk-nguon"></p><div class="cuon" id="nk-bang"></div></section>
+</div>
+<script>
+(function () {
+    'use strict';
+    const Q = new URLSearchParams(location.search), NHUNG = Q.get('nhung') === '1', $ = id => document.getElementById(id);
+    if (NHUNG) document.documentElement.classList.add('nhung');
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const TEN = { el_phan_tich: 'Phân tích giáo án', el_nang_cap: 'AI đề xuất nâng cấp', el_ap_dung: 'Áp dụng thay đổi', el_storyboard: 'Storyboard', el_hoc_lieu: 'Học liệu hình', el_video: 'Video mô phỏng',
+        el_giong_doc: 'Lời giảng', el_lab: 'Phòng thí nghiệm ảo', el_cau_hoi: 'Ngân hàng câu hỏi', el_kiem_dinh: 'Kiểm định', el_xuat_ban: 'Xuất bản' };
+    const LOAI = Object.keys(TEN).concat('gv_duyet'), TT = ['CHO', 'DANG_LAM', 'XONG', 'LOI', 'HOAN'];
+    const DL = { runs: [], jobs: {}, el: null }; let loi = '', luc = 0, sanSang = false;
+    const nhom = r => r.st === 'in_progress' ? 'chay' : ['queued', 'waiting', 'pending', 'requested'].indexOf(r.st) >= 0 ? 'cho' : r.kl === 'success' ? 'xong' : r.kl === 'cancelled' || r.kl === 'skipped' ? 'huy' : r.kl === 'action_required' ? 'can' : 'loi';
+    const NHAN = { chay: 'Đang chạy', cho: 'Đang chờ', xong: 'Hoàn thành', loi: 'Lỗi', huy: 'Đã huỷ', can: 'Cần can thiệp' };
+    const loaiCua = r => (/el_[a-z_]+/.exec(r.tieuDe || '') || [''])[0];
+    const phut = r => (new Date(r.cn) - new Date(r.bd)) / 60000, tl = p => p < 1 ? 'dưới 1 phút' : Math.round(p) + ' phút';
+
+    function kho() {
+        let k = '', ma = ''; try { k = (localStorage.getItem('quotaPhut_kho') || '').trim(); ma = (localStorage.getItem('quotaPhut_maGitHub') || '').trim(); } catch (e) { }
+        if (!k && location.hostname.endsWith('.github.io')) k = location.hostname.split('.')[0] + '/' + (location.pathname.split('/')[1] || 'vatli-xuong');
+        return { k, ma };
+    }
+    async function doc() {
+        const { k, ma } = kho();
+        if (!k) { loi = 'Chưa biết kho GitHub của xưởng: nhập ở Trung tâm điều hành → Quản trị.'; ve(); return; }
+        try {
+            const h = { Accept: 'application/vnd.github+json' }; if (ma) h.Authorization = 'Bearer ' + ma;
+            const r = await fetch('https://api.github.com/repos/' + k + '/actions/workflows/elearning.yml/runs?per_page=50', { headers: h, cache: 'no-store' });
+            if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+            DL.runs = ((await r.json()).workflow_runs || []).map(x => ({ id: x.id, wf: 'elearning', st: x.status, kl: x.conclusion, bd: x.run_started_at || x.created_at, cn: x.updated_at, url: x.html_url, tieuDe: x.display_title || '' }));
+            luc = Date.now(); loi = '';
+            const dang = DL.runs.find(x => x.st === 'in_progress');          // bước đang làm của lượt đang chạy (thêm 1 lượt đọc)
+            if (dang) try {
+                const j = await fetch('https://api.github.com/repos/' + k + '/actions/runs/' + dang.id + '/jobs?per_page=5', { headers: h, cache: 'no-store' });
+                if (j.ok) { const b = [].concat(...((await j.json()).jobs || []).map(x => (x.steps || []).map(y => ({ ten: y.name, st: y.status })))); DL.jobs[dang.id] = { buoc: b, xong: b.filter(x => x.st === 'completed').length, dang: (b.find(x => x.st === 'in_progress') || {}).ten || '' }; }
+            } catch (e) { /* phần phụ: không có số bước vẫn hiện trạng thái */ }
+        } catch (e) { loi = e.status === 403 || e.status === 429 ? 'GitHub tạm giới hạn lượt đọc, trang sẽ tự thử lại.' : 'Chưa đọc được lượt chạy từ GitHub (' + e.message + ').'; }
+        ve();
+    }
+    function ve() {
+        if (sanSang) window.VLX3D.capNhat();
+        if (NHUNG) return;
+        const d = DL.runs, bay = Date.now(), dem = g => d.filter(r => nhom(r) === g).length, tuan = d.filter(r => nhom(r) === 'xong' && bay - new Date(r.cn) < 7 * 864e5);
+        const tg = d.filter(r => nhom(r) === 'xong').map(phut).sort((a, b) => a - b), o = (b, s) => '<div><b>' + b + '</b><span>' + s + '</span></div>', co = luc > 0;
+        $('so-lieu').innerHTML = o(co ? dem('chay') + (dem('cho') ? ' + ' + dem('cho') : '') : '–', dem('cho') ? 'đang chạy + đang chờ' : 'lượt đang chạy') + o(co ? tuan.length : '–', 'lượt hoàn thành trong 7 ngày') +
+            o(co ? d.filter(r => nhom(r) === 'loi' && bay - new Date(r.cn) < 7 * 864e5).length : '–', 'lượt lỗi trong 7 ngày') + o(tg.length ? tl(tg[tg.length >> 1]) : '–', 'thời gian chạy thường gặp');
+        $('nk-nguon').textContent = loi || (luc ? 'Đọc từ GitHub Actions lúc ' + new Date(luc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + '. Trang chỉ đọc, không tự chạy tác vụ nào.' : 'Đang đọc…');
+        $('nk-bang').innerHTML = !d.length ? (luc ? '<p>Tác vụ E-learning chưa có lượt chạy nào.</p>' : '') : '<table><thead><tr><th>Tác vụ</th><th>Trạng thái</th><th>Bắt đầu</th><th class="an-hep">Thời gian chạy</th><th>Nhật kí</th></tr></thead><tbody>' + d.slice(0, 12).map(r => {
+            const g = nhom(r); return '<tr><td>' + esc(TEN[loaiCua(r)] || 'Chưa ghi loại việc') + '</td><td><span class="vlx-chip ' + (g === 'can' ? 'loi' : g) + '">' + NHAN[g] + '</span></td><td>' + new Date(r.bd).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) +
+                '</td><td class="an-hep">' + tl(g === 'chay' ? (bay - new Date(r.bd)) / 60000 : phut(r)) + '</td><td><a href="' + esc(r.url) + '" target="_blank" rel="noopener">Mở</a></td></tr>'; }).join('') + '</tbody></table>';
+    }
+
+    // ----- nhúng: agent gửi { nguon: 'vlx-elearning', viec: [{ loai, trangThai, phanTram, buoc }] }; chỉ dùng để HIỂN THỊ, mọi chữ đều được thoát ký tự
+    const tinCay = o => o === location.origin || /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/.test(o) || o === 'https://script.google.com';
+    let noiCha = '';
+    if (NHUNG) addEventListener('message', e => {
+        if (e.source !== parent || !tinCay(e.origin) || !e.data || e.data.nguon !== 'vlx-elearning' || !Array.isArray(e.data.viec)) return;
+        noiCha = e.origin; const el = {};
+        e.data.viec.slice(0, 40).forEach(v => {
+            if (!v || LOAI.indexOf(v.loai) < 0 || TT.indexOf(v.trangThai) < 0) return;
+            const p = Number(v.phanTram); el[v.loai] = { trangThai: v.trangThai, phanTram: v.phanTram != null && isFinite(p) ? Math.max(0, Math.min(100, p)) : null, buoc: String(v.buoc || '').slice(0, 120) };
+        });
+        DL.el = el; DL.runs = []; ve();
+    });
+    const khiChon = t => { if (NHUNG && noiCha && t.loai) parent.postMessage({ nguon: 'vlx-elearning', chon: t.loai }, noiCha); };
+
+    const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-el-3d.js?v=1';
+    s.onload = async () => {
+        await window.VLX3D.khoiTao($('canh'), { DL, nhom, tenWf: () => 'Xưởng E-learning', khiChon, chiCanh: 'e-learning' });
+        $('canh').querySelector('h3') && ($('canh').querySelector('h3').textContent = 'Quy trình tạo bài giảng số'); sanSang = true; ve();
+        if (NHUNG && parent !== window) parent.postMessage({ nguon: 'vlx-elearning', sanSang: true }, '*');
+    };
+    s.onerror = () => { $('canh').innerHTML = '<p class="vlx-bao canh">Không tải được sơ đồ 3D. Kiểm tra mạng rồi tải lại trang.</p>'; };
+    document.body.appendChild(s);
+    const nhip = () => { if (!document.hidden && !DL.el) doc(); setTimeout(nhip, kho().ma ? 45000 : DL.runs.some(r => r.st === 'in_progress') ? 150000 : 120000); };
+    ve(); setTimeout(nhip, NHUNG ? 4000 : 0);
+    document.addEventListener('visibilitychange', () => { if (sanSang) window.VLX3D.tamDung(document.hidden); if (!document.hidden && !DL.el && Date.now() - luc > 60000) doc(); });
+})();
+</script>
+</body>
+</html>

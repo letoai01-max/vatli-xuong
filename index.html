@@ -83,8 +83,8 @@
     </style>
     <!-- [26/12/2026] LỚP GIAO DIỆN MỚI (chỉ trình bày). Bỏ 2 dòng dưới và dòng commander.js cuối tệp là về y như bản cũ -->
     <script>try { if (localStorage.getItem('vlx_giao_dien') !== 'cu') document.documentElement.classList.add('vlx'); } catch (e) { document.documentElement.classList.add('vlx'); }</script>
-    <link rel="stylesheet" href="ui-assets/ui/commander.css?v=3">
-    <link rel="stylesheet" href="ui-assets/ui/dieu-hanh.css?v=2"> <!-- [27/12/2026] 7 phân hệ AI Command Center: bỏ dòng này và dòng dieu-hanh.js cuối tệp là về bố cục 26/12 -->
+    <link rel="stylesheet" href="ui-assets/ui/commander.css?v=2">
+    <link rel="stylesheet" href="ui-assets/ui/dieu-hanh.css?v=1"> <!-- [27/12/2026] 7 phân hệ AI Command Center: bỏ dòng này và dòng dieu-hanh.js cuối tệp là về bố cục 26/12 -->
 </head>
 <body class="min-h-screen p-4 md:p-6">
 
@@ -103,7 +103,7 @@
             </div>
             <div class="flex items-center gap-3">
                 <span class="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span id="sk-huy-hieu">Trực tuyến: 10/10 Agent</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span id="sk-huy-hieu">Trực tuyến: 11/11 Agent</span>
                 </span>
             </div>
         </header>
@@ -190,19 +190,19 @@
         <!-- MAIN LAYOUT -->
         <div class="space-y-6">
 
-            <!-- 10 AGENTS HEALTH GRID (ĐÃ THU GỌN: chỉ Tốt / Chưa tốt) -->
+            <!-- 11 AGENTS HEALTH GRID (ĐÃ THU GỌN: chỉ Tốt / Chưa tốt) -->
             <div class="glass-panel rounded-xl p-5 space-y-3">
                 <div class="flex justify-between items-center">
                     <div>
                         <h2 class="text-base font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-shield-halved text-sky-400"></i> Sức Khỏe & Trạng Thái Toàn Bộ 10 Agent (0–9)
+                            <i class="fa-solid fa-shield-halved text-sky-400"></i> Sức Khỏe & Trạng Thái Toàn Bộ 11 Agent (0–10)
                         </h2>
                         <p id="sk-nguon" class="text-xs text-slate-400">Đồng bộ trực tiếp với tab Agent trong Google Sheet Kho chung</p>
                     </div>
                 </div>
 
                 <!-- Muốn báo agent "Chưa tốt": thêm class chua-tot vào agent-card, đổi tt-tot thành tt-chua-tot và chữ Tốt thành Chưa tốt -->
-                <div class="grid grid-cols-5 lg:grid-cols-10 gap-2">
+                <div class="grid grid-cols-5 lg:grid-cols-11 gap-2">
                     <div class="agent-card rounded-md px-2 py-1.5" title="0. Kho Chung"><div class="text-[10px] font-semibold text-white truncate">0. Kho Chung</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
                     <div class="agent-card rounded-md px-2 py-1.5" title="1. Khảo Thí"><div class="text-[10px] font-semibold text-white truncate">1. Khảo Thí</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
                     <div class="agent-card rounded-md px-2 py-1.5" title="2. Kế Hoạch Bài Dạy"><div class="text-[10px] font-semibold text-white truncate">2. Kế Hoạch Bài Dạy</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
@@ -213,6 +213,7 @@
                     <div class="agent-card rounded-md px-2 py-1.5" title="7. Meta-Agent"><div class="text-[10px] font-semibold text-white truncate">7. Meta-Agent</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
                     <div class="agent-card rounded-md px-2 py-1.5" title="8. Nghiên Cứu & SKKN"><div class="text-[10px] font-semibold text-white truncate">8. Nghiên Cứu & SKKN</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
                     <div class="agent-card rounded-md px-2 py-1.5" title="9. Video Bài Giảng"><div class="text-[10px] font-semibold text-white truncate">9. Video Bài Giảng</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
+                    <div class="agent-card rounded-md px-2 py-1.5" title="10. E-learning"><div class="text-[10px] font-semibold text-white truncate">10. E-learning</div><div class="tt tt-tot"><span class="cham"></span> Tốt</div></div>
                 </div>
             </div>
 
@@ -2986,7 +2987,7 @@
             } finally { llDangLuu = false; llVeThanhLuu(); }
         }
         // =====================================================================================================
-        // [26/12/2026] TRẠNG THÁI THẬT CỦA 10 AGENT. Đọc suc_khoe_agent.json (xưởng xuất từ tab Agent, xem suc_khoe.py), không gọi agent nào.
+        // [26/12/2026] TRẠNG THÁI THẬT CỦA 11 AGENT. Đọc suc_khoe_agent.json (xưởng xuất từ tab Agent, xem suc_khoe.py), không gọi agent nào.
         // Trước đây chữ "Tốt" và "10/10" viết cứng trong HTML. Chưa có số liệu → ghi "Chưa rõ", không báo Tốt.
         // Hạn chạy được so với giờ hiện tại nên agent quá hạn sau lần xuất cuối vẫn bị phát hiện. Tắt (về chữ viết cứng): BAT_SUC_KHOE_THAT = false.
         // =====================================================================================================

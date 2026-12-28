@@ -46,7 +46,7 @@ def route(r):
         st = [{"name": n, "status": t, "conclusion": "success" if t == "completed" else None} for n, t in
               [("Set up job", "completed"), ("Checkout", "completed"), ("Cổng ngân sách phút", "completed"), ("Cài thư viện", "completed"), ("Duyệt câu theo lô", "in_progress"), ("Đưa kết quả lên", "queued")]]
         return r.fulfill(status=200, content_type="application/json", body=json.dumps({"jobs": [{"steps": st}]}))
-    if "api.github.com" in u and "/actions/runs" in u:
+    if "api.github.com" in u and re.search(r"/actions/(workflows/[\w.]+/)?runs", u):
         return r.fulfill(status=200, content_type="application/json", body=json.dumps(runs()))
     if "api.github.com" in u:
         return r.fulfill(status=200, content_type="application/json", body="[]")

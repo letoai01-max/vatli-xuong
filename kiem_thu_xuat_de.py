@@ -47,7 +47,7 @@ A = [["Tên agent", "", "", "Chu kì", "Tốt", "Lỗi", "Ghi chú", ""], ["Meta
      ["Agent Giáo án", "", "", "26", g(3), g(1), "TypeError bí mật", ""], ["Ôn thi HSG", "", "", "26", g(3), g(1), "429 quota", ""], ["Agent tải tài liệu", "", "", "26", g(1), "", "", ""],
      ["Xưởng Video (Python)", "", "", "26", g(1), "", "", ""], ["STEM", "", "", "26", "", "", "", ""]]
 r = S.lap(A, bay); tt = {a["so"]: a["trang_thai"] for a in r["agent"]}
-kiem("đủ 10 agent 0–9", [a["so"] for a in r["agent"]] == list(range(10)))
+kiem("đủ 11 agent 0–10", [a["so"] for a in r["agent"]] == list(range(11)))
 kiem("đúng nhịp → tốt; quá chu kì → chưa tốt; theo yêu cầu → tốt", (tt[7], tt[0], tt[1], tt[4]) == ("tot", "chua_tot", "tot", "tot"))
 kiem("lỗi gần đây → chưa tốt; hết lượt 429 → không tính là hỏng", (tt[2], tt[3]) == ("chua_tot", "tot"))
 kiem("dòng Xưởng không tính cho agent con; thiếu dòng → chưa rõ, không báo Tốt bừa", tt[9] == "chua_ro" and tt[6] == "chua_ro")

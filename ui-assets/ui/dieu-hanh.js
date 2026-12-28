@@ -45,7 +45,7 @@
         { ma: 'meta', ten: 'Meta-Agent', so: 7, mau: '#FB923C', wf: ['bo_nao', 'quota_gemini'] },
         { ma: 'nghien-cuu', ten: 'Nghiên cứu & Sáng kiến', so: 8, mau: '#F472B6', wf: ['nghien_cuu'] },
         { ma: 'video', ten: 'Video bài giảng', so: 9, mau: '#F87171', wf: ['video'] },
-        { ma: 'e-learning', ten: 'E-learning', so: null, mau: '#A3E635', wf: [], khongPhim: true }   // [28/12/2026]
+        { ma: 'e-learning', ten: 'E-learning', so: 10, mau: '#A3E635', wf: ['elearning'] }          // [28/12/2026]
     ];
     const TEN_WF = {
         doc_de: 'Đọc đề', duyet_cau: 'Duyệt câu', tu_giai: 'Tự giải', chi_muc_trung: 'Chỉ mục chống trùng', chi_muc_ngu_nghia: 'Chỉ mục ngữ nghĩa',
@@ -304,7 +304,7 @@
         const o = (nhan, gt, phu, muc, nguon, den) => '<a class="vlx-kpi-o"' + (muc ? ' data-muc="' + muc + '"' : '') + ' href="#/' + den + '"><span class="nhan">' + nhan + '</span><span class="vlx-so">' + gt + '</span><span class="phu">' + phu + '</span>' + nguon + '</a>';
         kpi.innerHTML =
             o('Agent', String(AGENT.length), 'agent chuyên môn', '', nhanNguon('danh mục', null), 'agent') +
-            o('Agent chạy tốt', tot == null ? '–' : tot + '<small> / ' + sk.agent.length + '</small>', tot == null ? 'chưa có số liệu sức khoẻ' : (sk.agent.length - tot) + ' agent chưa tốt / chưa rõ', tot == null ? '' : tot >= 8 ? 'tot' : tot >= 5 ? 'canh' : 'loi', nhanNguon('suc_khoe_agent.json', sk && sk.cap_nhat, !skCo), 'agent') +
+            o('Agent chạy tốt', tot == null ? '–' : tot + '<small> / ' + AGENT.length + '</small>', tot == null ? 'chưa có số liệu sức khoẻ' : (AGENT.length - tot) + ' agent chưa tốt / chưa rõ', tot == null ? '' : tot >= 8 ? 'tot' : tot >= 5 ? 'canh' : 'loi', nhanNguon('suc_khoe_agent.json', sk && sk.cap_nhat, !skCo), 'agent') +
             o('Tác vụ đang chạy', p ? p.dem.chay + (p.dem.cho ? '<small> + ' + p.dem.cho + ' chờ</small>' : '') : '–', p ? (p.quaGio.length ? p.quaGio.length + ' lượt chạy lâu bất thường' : 'không lượt nào quá giờ') : 'chưa đọc được GitHub', p ? (p.quaGio.length ? 'canh' : 'tot') : '', nhanNguon('GitHub Actions', DL.runsLuc || null, !!DL.runsLoi), 'tac-vu') +
             o('Tác vụ lỗi 24 giờ', p ? String(p.loi24.length) : '–', p ? (p.loi24.length ? 'xem ở Trung tâm tác vụ' : 'không có lượt lỗi') : 'chưa đọc được GitHub', p ? (p.loi24.length ? 'loi' : 'tot') : '', nhanNguon('GitHub Actions', DL.runsLuc || null, !!DL.runsLoi), 'tac-vu') +
             o('Khoá API còn hạn mức', con == null ? '–' : con + '<small> / ' + khoa.length + '</small>', cf ? 'Cloudflare ' + so(cfHn) + '/' + so(cf.tran_xuong) + ' neuron' : 'Gemini, Groq, OpenRouter', con == null ? '' : con === 0 ? 'loi' : con < khoa.length ? 'canh' : 'tot', nhanNguon('quota_gemini.json', q && q.cap_nhat, !khoa), 'phan-tich');
@@ -408,9 +408,9 @@
             const goc = $$('.vlx-the').find(t => t.querySelector('img.vlx-anh') && t.querySelector('img.vlx-anh').src.indexOf('/' + a.ma + '.webp') >= 0);
             const lk = goc && goc.querySelector('a'), moTa = lk ? (lk.querySelectorAll('span')[1] || {}).textContent || '' : '';
             const ttSk = s ? { tot: 'Tốt', chua_tot: 'Chưa tốt', chua_ro: 'Chưa rõ' }[s.trang_thai] || 'Chưa rõ' : 'Chưa rõ';
-            ct = '<div class="vlx-ag-dau" style="--m:' + a.mau + '"><img src="ui-assets/icons-3d/' + a.ma + '.webp" alt="" width="120" height="120"><div><h3>' + (a.so === null ? '' : a.so + '. ') + esc(a.ten) + '</h3><p>' + esc(moTa) + '</p>' +
+            ct = '<div class="vlx-ag-dau" style="--m:' + a.mau + '"><img src="ui-assets/icons-3d/' + a.ma + '.webp" alt="" width="120" height="120"><div><h3>' + a.so + '. ' + esc(a.ten) + '</h3><p>' + esc(moTa) + '</p>' +
                 '<p><span class="vlx-chip ' + (s && s.trang_thai === 'tot' ? 'xong' : s && s.trang_thai === 'chua_tot' ? 'loi' : 'huy') + '">' + ttSk + '</span> ' + esc(s ? s.ly_do || '' : 'chưa có số liệu sức khoẻ') + (s && s.chay_tot_cuoi ? ' · chạy tốt lần cuối ' + gio(s.chay_tot_cuoi) : '') + '</p>' +
-                '<div class="vlx-hang">' + (lk ? '<button type="button" class="vlx-nut" data-mo-agent>Mở agent</button>' : '') + '' + (a.khongPhim ? '' : '<button type="button" class="vlx-nut phu" data-phim>Phim giới thiệu</button>') + (a.wf.length ? '<a class="vlx-nut phu" href="#/quy-trinh">Xem quy trình 3D</a>' : '') + '</div></div></div>' +
+                '<div class="vlx-hang">' + (lk ? '<button type="button" class="vlx-nut" data-mo-agent>Mở agent</button>' : '') + '<button type="button" class="vlx-nut phu" data-phim>Phim giới thiệu</button>' + (a.wf.length ? '<a class="vlx-nut phu" href="' + (a.ma === 'e-learning' ? 'e-learning.html' : '#/quy-trinh') + '">Xem quy trình 3D</a>' : '') + '</div></div></div>' +
                 '<h4>Tác vụ xưởng Python của agent</h4>' + (a.wf.length ? '<ul class="vlx-ds-wf">' + a.wf.map(w => {
                     const r = runs.find(x => x.wf === w), n = r ? nhom(r) : '';
                     const tg = !r ? '' : n === 'chay' ? 'đã chạy ' + thoiLuong(Date.now() - new Date(r.bd)) : n === 'cho' ? 'chờ từ ' + truoc(r.bd) : truoc(r.cn);

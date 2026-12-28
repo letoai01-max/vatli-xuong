@@ -39,7 +39,7 @@
     const GIAY_MOT_VONG = 10;               // nguyên tử và logo: 10 giây quay hết một vòng
     const BIEN_DO = 0.42;                   // chỉ dùng khi dựng ảnh/phim (_anh)
     const NOI = 1.5;                        // vẽ rộng hơn ô ảnh 50% để quầng sáng và bệ không bị cắt
-    const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2, 'e-learning': -0.3 };       // góc đẹp nhất của từng khối
+    const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2, 'e-learning': -0.22 };       // góc đẹp nhất của từng khối
     const maTuAnh = img => { const m = /icons-3d\/([a-z-]+)\.webp/.exec(img.getAttribute('src') || ''); return m ? (m[1] === 'logo' ? 'nguyen-tu' : m[1]) : ''; };
 
     let T, K, rd, tho = null, cvTam = null, guiCuoi = '', rdLogo = null, rongTam = 0, net = 1, cham = 0, dem = 0, cv, sc, cam, mo = {}, logoCv = null, logoImg = null, tamImg = null, tamHien = false, logoHien = false, raf = 0, truoc = 0, t0 = performance.now(), loi = false, nghe = [];
@@ -54,7 +54,6 @@
         if (ten === 'sau_vien') return [K.kinh(ag, { giua: 0.05, mep: 0.6, vien: 1.0, bong: 0.3 }), 0.28];
         if (/^sau/.test(ten)) return [K.kinh(ag, { giua: 0.07, mep: 0.62, vien: 0.95, bong: 0.42, mu: 2.6 }), 0.3];
         if (/^mau/.test(ten)) return [K.kinh(ag, { giua: 0.2, mep: 0.72, vien: 1.15, bong: 0.6 }), 0.5];
-        if (ten === 'man') return [K.kinh('#0b2a1c', { giua: 0.86, mep: 0.95, vien: 0.5, bong: 0.55, lechMau: 0, mauVien: ag }), 0.5];   // màn hình tối của agent E-learning
         if (ten === 'may') return [K.kinh(ag, { giua: 0.12, mep: 0.75, vien: 1.3, bong: 0.7 }), 0];
         if (/^(trang|giay)/.test(ten)) return [K.kinh('#cfe6ff', { giua: 0.42, mep: 0.85, vien: 0.8, bong: 0.4, lechMau: 0 }), 0.35];
         if (ten === 'kinh') return [K.kinh(ag, { giua: 0.07, mep: 0.62, vien: 1.5, bong: 1, mu: 2.4 }), 0];

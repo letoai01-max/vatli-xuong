@@ -141,6 +141,46 @@ with sync_playwright() as p:
     kiem("không lỗi JavaScript", not st["loi"], st["loi"])
     b.close()
 
+    # [28/12/2026] E-learning: quy trình riêng, tia sáng, mô phỏng, trang e-learning.html
+    print("10. E-learning")
+    def el_runs():
+        d = xem.runs_goc()
+        for i, (t, st, kl, p) in enumerate([("E-learning · el_video", "in_progress", None, 5), ("E-learning · el_storyboard", "completed", "success", 60), ("E-learning · el_kiem_dinh", "completed", "failure", 90)]):
+            d["workflow_runs"].insert(0, {"id": 500 + i, "name": "elearning", "path": ".github/workflows/elearning.yml", "status": st, "conclusion": kl, "event": "workflow_dispatch", "run_started_at": xem.bay_gio(p),
+                                          "created_at": xem.bay_gio(p), "updated_at": xem.bay_gio(max(0, p - 4)), "html_url": "https://github.com/x/y/actions/runs/1", "run_attempt": 1, "display_title": t})
+        return d
+    xem.runs_goc = xem.runs
+    b, pg, st = mo(p)
+    pg.goto("http://127.0.0.1:%d/e-learning.html" % xem.PORT); pg.wait_for_timeout(7000)
+    kiem("trang E-learning có đủ sơ đồ 12 trạm, 14 đường nối", pg.evaluate("() => VLX3D._R().c.ma === 'e-learning' && VLX3D._R().tram.length === 12 && VLX3D._R().tia.length === 14"))
+    kiem("không có lượt chạy → mô phỏng, nhãn góc ghi MÔ PHỎNG, trạng thái thật (R.ds) và chip không đổi",
+         pg.evaluate("() => { const R = VLX3D._R(); return !!R.mp && R.bang.textContent.includes('MÔ PHỎNG') && !R.ds.some(x => x.st === 'chay') && !document.querySelector('.vlx-qt-ds .vlx-chip.chay'); }"))
+    pg.evaluate("() => VLX3D._tua(4 * 3.15 + 2.6)")
+    kiem("mô phỏng tới Storyboard: 4 tia bay cùng lúc sang học liệu / video / lời giảng / thí nghiệm", pg.evaluate("() => VLX3D._R().tia.filter(e => e.dau.visible).length") == 4)
+    pg.click("[data-mp]"); pg.wait_for_timeout(300)
+    kiem("bỏ chọn mô phỏng → tắt tia, ẩn nhãn, cảnh đứng yên", pg.evaluate("() => { const R = VLX3D._R(); return !R.mp && R.bang.hidden && !R.tia.some(e => e.dau.visible); }"))
+    pg.goto("http://127.0.0.1:%d/index.html" % xem.PORT); pg.wait_for_timeout(5000)
+    kiem("agent E-learning có thẻ, có trong vòng quỹ đạo và lưới sức khoẻ", pg.evaluate("() => document.querySelectorAll('.vlx-the').length === 11 && document.querySelectorAll('.vlx-vong button').length === 11 && document.querySelectorAll('.agent-card').length === 11"))
+    kiem("không lỗi JavaScript", not st["loi"], st["loi"]); b.close()
+    xem.runs = el_runs
+    b, pg, st = mo(p)
+    pg.goto("http://127.0.0.1:%d/e-learning.html" % xem.PORT); pg.wait_for_timeout(7000)
+    ds = pg.evaluate("() => VLX3D._R().ds.map(x => x.st)")
+    kiem("tên lượt chạy có loại việc → đúng trạm Video sáng, Storyboard xong, Kiểm định lỗi", ds[6] == "chay" and ds[4] == "xong" and ds[10] == "loi" and ds.count("chay") == 1, ds)
+    kiem("có lượt thật → không mô phỏng, nhãn ghi ĐANG CHẠY THẬT", pg.evaluate("() => !VLX3D._R().mp && VLX3D._R().bang.textContent.includes('ĐANG CHẠY THẬT')"))
+    kiem("trang E-learning chỉ đọc (không POST) và không lỗi JavaScript", not [r for r in st["req"] if r[0] != "GET"] and not st["loi"], st["loi"]); b.close()
+    b, pg, st = mo(p)
+    pg.goto("http://127.0.0.1:%d/kiem_thu_web/xem.py" % xem.PORT)
+    pg.set_content("<iframe id=o src='/e-learning.html?nhung=1' style='width:1200px;height:720px'></iframe>"); pg.wait_for_timeout(7000)
+    pg.evaluate("""() => o.contentWindow.postMessage({nguon: 'vlx-elearning', viec: [{loai: 'el_storyboard', trangThai: 'XONG'}, {loai: 'el_lab', trangThai: 'DANG_LAM', phanTram: 45, buoc: '<img src=x onerror=alert(1)>'}, {loai: 'la', trangThai: 'DANG_LAM'}]}, '*')"""); pg.wait_for_timeout(500)
+    f = pg.frames[1]; f.evaluate("() => document.querySelectorAll('.vlx-qt-ds button')[8].click()")
+    kiem("nhúng: agent báo el_lab 45% → đúng trạm sáng, chữ lạ được thoát ký tự", f.evaluate("() => VLX3D._R().ds[8].st === 'chay' && VLX3D._R().ds[4].st === 'xong' && document.querySelector('.vlx-qt-panel').textContent.includes('45% <img') && !document.querySelector('.vlx-qt-panel dd img')"))
+    b.close()
+    b, pg, st = mo(p, w=390, h=844)
+    pg.goto("http://127.0.0.1:%d/e-learning.html" % xem.PORT); pg.wait_for_timeout(3500)
+    kiem("trang E-learning trên màn 390 px: không tràn ngang, có ảnh dự phòng", pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.du-phong').naturalWidth > 0"), pg.evaluate("() => document.documentElement.scrollWidth"))
+    b.close(); xem.runs = xem.runs_goc
+
 if LOI:
     print("\n❌ HỎNG %d ca: %s" % (len(LOI), "; ".join(LOI))); sys.exit(1)
 print("\nTẤT CẢ ĐẠT")
