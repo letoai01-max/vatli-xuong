@@ -83,6 +83,7 @@ CAU_HINH_VIEC = {
     "bo_nao":        {"muc": 3, "loai": "yeu_cau", "phut": 15,  "toi_thieu": 3},    # [28/11] Bộ não AI (bo_nao.py)
     "elearning":     {"muc": 3, "loai": "yeu_cau", "phut": 40,  "toi_thieu": 3},    # [18/12] Agent E-learning (elearning.py): nâng cấp giáo án, storyboard, kiểm định, xuất bản
     "kiem_thu":      {"muc": 3, "loai": "yeu_cau", "phut": 15,  "toi_thieu": 1, "ngoai": True},
+    "kiem_thu_giao_dien": {"muc": 3, "loai": "yeu_cau", "phut": 10, "toi_thieu": 1, "ngoai": True},   # [28/12/2026] Playwright: trang xưởng + trang Kho chung
 }
 CAU_HINH_MAC_DINH_LA = {"muc": 2, "loai": "dinh_ky", "phut": 30, "toi_thieu": 5, "lich": False}     # việc chưa khai báo
 # tên tệp Python → tên workflow (khi chạy ngoài GitHub Actions, không có GITHUB_WORKFLOW_REF)

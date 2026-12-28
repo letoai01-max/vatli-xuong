@@ -1,0 +1,74 @@
+/* mock_google.js – giả lập google.script.run cho trang Kho chung (kiểm thử, dữ liệu bịa, KHÔNG phải số liệu thật). [28/12/2026] */
+window.__KHOCHUNG_MA='x';
+(function(){
+const lop={'10':4060,'11':9372,'12':8287}, now=Date.now();
+const bai=[];
+[['10',30],['11',36],['12',30]].forEach(([l,n])=>{for(let i=1;i<=n;i++){const t=Math.floor(Math.random()*400); bai.push({ma:'VL'+l+'-B'+String(i).padStart(2,'0'),lop:l,ten:'Bài '+i+' – chủ đề vật lí số '+i,ppct:true,n:[Math.round(t*.3),Math.round(t*.35),Math.round(t*.25),i%7?Math.round(t*.1):0,i%5],tong:t,duyet:Math.round(t*.8)});}});
+bai[3].n=[0,0,0,0,0];bai[3].tong=0;bai[3].duyet=0;
+bai.push({ma:'VL11-B99',lop:'11',ten:'',ppct:false,n:[3,2,1,0,0],tong:6,duyet:2});
+const D={
+ wdkDashboard:()=>({chuaDatMa:false,linkKho:'https://docs.google.com/x',capNhat:'18:35 20/12',loi:[],phienBan:'3.0',
+  kho:{tong:57343,moi:288,tt:{'Chưa duyệt':4343,'AI duyệt':17263,'Đã duyệt':17,'Cần người xem':166,'Cần sửa':0,'Loại':35554},lop:lop,muc:{'Nhận biết':7083,'Thông hiểu':7398,'Vận dụng':5436,'Vận dụng cao':896},dang:{'Nhiều lựa chọn':17839,'Đúng/sai':1734,'Trả lời ngắn':1629,'Tự luận':395}},
+  xuLy:{tong:39400,cho:39200,xong:120,xongTuan:12,soCauTuan:288,loi:['De_HK1_VL11.pdf: API key not valid. Please pass a valid API key','gemini-3.5-flash: 403 permission']},
+  taiVe:{tongFile:137,fileMoi:0,soLuot:0,soDeHSG:23,lanCuoi:'13:41 14/12',ngung:true},
+  doPhu:{baiTrong:12,tongBai:96,uuTien:['VL12-B08 Bài tập về vật lí hạt nhân (2 câu)']},
+  lich:[{ham:'tgChay',ten:'Tự giải câu hỏi',gio:'30 phút',dangBat:true,soKhung:1,chuKy:30,cacChuKy:[15,30,60]},{ham:'xuLyDeMotLuot',ten:'Xử lý đề mới',gio:'Mỗi đêm',dangBat:true,soKhung:5}],
+  model:{chinh:'gemini-3.8-flash',duPhong:['gemini-3.5-flash-lite'],treo:['gemini-3.5-flash'],tamNghiDen:''},
+  quota:[{model:'gemini-3.8-flash',goi:412,ok:398,q429:4,loi:10,treo:0,token:120000,cuoi:'18:20',gioiHan:500}],
+  nhip:{ok:'16:43 20/12',loi:'',ghiChu:'xuLyDeMotLuot',tre:false,loiMoiHon:false},
+  mucTieu:{NB:20,TH:20,VD:15,VDC:5},
+  moRong:{tinhLuc:now-4*60000,gioTinh:'18:31 20/12',tuBoNho:true,giayTinh:8.4,loi:[],
+   chatLuong:{mau:21789,thieuDapAn:812,apDungDapAn:21394,thieuLoiGiai:6400,thieuPhanLoai:1500,thieuYCCD:3100,thieuNguon:40,nghiTrung:233,coCotTrung:true,dayDu:19300,khongApDungDapAn:395,chuaRaCT:4120},
+   doPhu:{bai:bai,lopMuc:{'10':{NB:1200,TH:1500,VD:1100,VDC:200,'?':60,tong:4060},'11':{NB:3000,TH:3300,VD:2600,VDC:400,'?':72,tong:9372},'12':{NB:2800,TH:2600,VD:2500,VDC:0,'?':387,tong:8287},'?':{NB:0,TH:0,VD:0,VDC:0,'?':70,tong:70}},khongMaBai:410,coDanhMuc:true}},
+  agent:{ds:[{ten:'Agent kho chung',goi:'Miễn phí',chuKy:26,ok:'16:43 20/12',loi:'',tt:'tot',ghiChu:'xuLyDeMotLuot',laMinh:true},{ten:'Download Agent',goi:'Miễn phí',chuKy:26,ok:'13:41 14/12',loi:'',tt:'tre',ghiChu:''},{ten:'Agent tạo đề',goi:'Miễn phí',chuKy:24,ok:'09:00 20/12',loi:'10:12 20/12',tt:'loi',ghiChu:'Quota exceeded for gemini-3.8-flash'},{ten:'Agent giáo án',goi:'',chuKy:48,ok:'',loi:'',tt:'chua',ghiChu:''},{ten:'Meta-agent',goi:'Miễn phí',chuKy:6,ok:'18:00 20/12',loi:'',tt:'tot',ghiChu:'điều phối'}],lenh7:{tong:14,theoAgent:{'Agent #tao_de':9,'Trang điều khiển':5}}},
+  hoatDong:[{ms:now,gio:'18:30 20/12',loai:'api',muc:'ok',chu:'gemini-3.8-flash · giải gộp 6 câu',nguon:'TuGiai'},{ms:now,gio:'18:12 20/12',loai:'xuly',muc:'loi',chu:'Lỗi – bỏ qua: "De_HK1.pdf" – API key not valid',nguon:'Xử lý đề'},{ms:now,gio:'17:50 20/12',loai:'xuly',muc:'ok',chu:'Tách 24 câu từ "Đề thi thử Sở Thanh Hoá 2026"',nguon:'Xử lý đề'},{ms:now,gio:'10:12 20/12',loai:'nhip',muc:'loi',chu:'Báo lỗi: Quota exceeded',nguon:'Agent tạo đề'},{ms:now,gio:'09:01 20/12',loai:'agent',muc:'ok',chu:'loc_hinh: chạy một lượt',nguon:'Agent #tao_de'}]
+ }),
+ wdkTimCau:(q)=>({tong:1234,trang:q.trang||1,soTrang:62,co:20,giay:2.1,ds:[1,2,3].map(i=>({dong:100+i,ma:[(window.__MA_GAN_NGHIA||'KC-1'),'KC-2','KC-3'][i-1],maBai:'VL11-B08',yccd:'VL11.3.2',lop:'11',muc:'Thông hiểu',dang:'Nhiều lựa chọn',tt:i==2?'Cần người xem':'AI duyệt',noiDung:'Một con lắc lò xo dao động điều hoà với biên độ $A = 5$ cm và chu kì $T=0{,}5$ s. Tính tốc độ cực đại của vật nặng trong quá trình dao động là bao nhiêu? '.repeat(2),phuongAn:'A. 20π cm/s\nB. 10π cm/s',dapAn:'A',loiGiai:'v = ωA = 20π cm/s',kiemTra:'',trung:i==3?'Trùng câu KC-9 (giống 93% chữ)':'',nguon:'Thi thử, Sở GD Thanh Hoá, 2025-2026',tenFile:'de.pdf',link:'https://x',thoiGian:'20/12/2026'}))}),
+ wdkNhatKyLoc:()=>({luc:'12:50 28/12',ds:[...Array(40)].map((_,i)=>({ts:Date.now()-i*1800e3,tg:'--',nguon:['gemini-3.5-flash','Duyệt câu','Bảo mật · SAI_MA_HAM','Trang web'][i%4],loai:['api','agent','baomat','thaotac','loi'][i%5],ok:i%5!==4,chiTiet:'Chi tiết dòng '+i}))}),
+ wdkCloudflareTrangThai:()=>({bat:true,coKhoa:true,coTaiKhoan:true,hopLe:true,aiDung:true,trangThai:'SAN_SANG',chiTiet:'Khoá hợp lệ, Workers AI trả kết quả (@cf/baai/bge-m3).',model:'@cf/baai/bge-m3',daDungHomNay:57,luc:'12:51 28/12',agent:'Kho chung Vật lí'}),
+ wdkSapTheoY:(tu,ds)=>({model:'@cf/baai/bge-m3',thuTu:ds.map((x,i)=>({ma:x.ma,dong:x.dong,diem:[.61,.83,.72][i%3]})).sort((a,b)=>b.diem-a.diem)}),
+ wdkDocKiemTraTrung:()=>({link:'',trangThai:'Đã kiểm 2 câu lúc 10:00',dong:[{cau:'1',ketLuan:'Trùng',giong:'92%',noiDung:'Một con lắc lò xo gồm vật nặng $m=100$ g dao động điều hoà với biên độ 5 cm. Tính cơ năng của con lắc.',maGoc:'KC-77',nguon:'Đề thi thử Sở GD Thanh Hoá',link:'https://x',noiDungGoc:'Con lắc lò xo gồm vật nặng $m=100$ g dao động điều hoà với biên độ 4 cm. Tính cơ năng của con lắc lò xo.',lyDo:'Chỉ khác số liệu'},{cau:'2',ketLuan:'Không trùng',noiDung:'Câu khác hẳn',maGoc:''}]}),
+ wdkTrungNghiaDs:(o)=>{const c=(m,t,nd)=>({ma:m,dong:9,tt:t,maBai:'VL11-B03',lop:'11',muc:'Thông hiểu',dang:'Nhiều lựa chọn',noiDung:nd,phuongAn:'A. 1 s\nB. 2 s',dapAn:'B',nguon:'Đề thi thử, 2025-2026',link:'https://x'});
+   return {tong:3,trang:1,soTrang:1,nguong:88,capNhat:'28/12/2026 03:25',ds:[{giong:93,a:c('C-A1','AI duyệt','Một con lắc đơn dài 1 m dao động nhỏ tại nơi có g = 9,8 m/s². Chu kì dao động của con lắc là'),b:c('C-B1','Chưa duyệt','Con lắc đơn dài 1 m dao động nhỏ tại nơi có g = 9,8 m/s². Chu kì của con lắc bằng')},
+     {giong:90,a:c('C-A2','AI duyệt','Sóng cơ truyền trên dây với tốc độ 2 m/s, tần số 10 Hz. Bước sóng là'),b:c('C-B2','AI duyệt','Một sóng cơ truyền trên dây với tốc độ 2 m/s và tần số 10 Hz. Bước sóng bằng')},
+     {giong:89,a:c('C-A3','Đã duyệt','Điện trở 10 Ω mắc vào nguồn 12 V. Cường độ dòng điện là'),b:c('C-B3','AI duyệt','Mắc điện trở 10 Ω vào nguồn điện 12 V thì cường độ dòng điện qua điện trở là')}]};},
+ wdkTrungNghiaXuLy:(hd,giu,loai,g)=>({ok:true,hanhDong:hd,ma:loai}),
+ wdkBuCauThieu:(p)=>({ok:true,khoa:'Meta·MY_GITHUB_TOKEN',thamSo:{che_do:p.cheDo,nguon:'12',so_bien_the:String(p.soBienThe),ma_bai:p.bai.join(','),muc:p.muc.join(',')}}),
+ wdkLuuMucTieu:(m)=>m, wdkNhatKy:()=>[], wdkXuatCau:()=>({tieuDe:['a'],dong:[['1']],tong:1})
+};
+
+D.wdkTacVu=()=>{const n=Date.now();return {bayGio:n,gioiHanPhut:6.5,ghLoi:'',tat:false,
+ xuongKhac:[{ten:'tao_de',dang:true,gioBd:'19:55 20/12',url:'https://github.com'}],
+ lichSu:[{ma:'duyetCau',ten:'Duyệt câu',gioBd:'19:30 20/12',giay:212,nguon:'lich',ok:true,gc:'40 mục'},{ma:'docDe',ten:'Đọc đề',gioBd:'19:00 20/12',giay:361,nguon:'tay',ok:false,gc:'Quota exceeded'}],
+ ds:[
+ {ma:'docDe',ten:'Đọc đề',mo:'Tách câu hỏi từ file đề mới tải về',ic:'xuly',coGs:true,coXuong:true,tt:'chay',gs:{dang:true,bd:n-102000,nguon:'lich',gioBd:'19:58'},xuong:[{dang:true,bdMs:n-600000,su:'workflow_dispatch',url:'https://github.com',gioBd:'19:50'}]},
+ {ma:'duyetCau',ten:'Duyệt câu',mo:'AI đối chiếu đáp án gốc, 5 tầng kiểm',ic:'ai',coGs:true,coXuong:true,tt:'chay',gs:{dang:true,bd:n-330000,nguon:'tay'},xuong:[]},
+ {ma:'tuGiai',ten:'Tự giải',mo:'Model độc lập giải lại để đối chiếu',ic:'mat',coGs:true,coXuong:true,tt:'cho',gs:null,xuong:[{cho:true,bdMs:n,gioBd:'20:00 20/12',url:'https://github.com'}]},
+ {ma:'kiemTrung',ten:'Kiểm trùng',mo:'Chỉ mục chống trùng',ic:'trung',coGs:true,coXuong:true,tt:'nghi',gs:{kt:n-3600000,bd:n-3700000,ok:true,gioKt:'19:00 20/12',gc:'233 nghi trùng'},xuong:[]},
+ {ma:'raSoat',ten:'Rà soát CT 2018',mo:'Kiểm câu ngoài chương trình',ic:'phu',coGs:true,coXuong:false,tt:'treo',gs:{bd:n-900000,gioBd:'19:45 20/12'},xuong:[]},
+ {ma:'cuuLoai',ten:'Cứu câu loại',mo:'Xem lại câu bị loại oan',ic:'xong',coGs:false,coXuong:true,tt:'loi',gs:null,xuong:[{ktMs:n-7200000,gioKt:'18:00 20/12',ket:'failure',url:'https://github.com'}]},
+ {ma:'lamGon',ten:'Làm gọn bảng',mo:'Dọn dòng trống',ic:'kho',coGs:true,coXuong:false,tt:'nghi',gs:null,xuong:[]}
+ ]}};
+const _d=D.wdkDashboard; D.wdkDashboard=()=>Object.assign(_d(),{tacVu:D.wdkTacVu()});
+
+D.wdkCauXemDay=()=>({tong:215,loc:'Cần người xem',ds:[0,1,2].map(k=>({ma:'C-18Bcki_Vp-02'+k,dong:12+k,noiDung:k==1?'Một vật khối lượng m chuyển động tròn đều với tốc độ góc ω trên đường tròn bán kính r. Kết luận nào về điều kiện vật không trượt?':'Một con lắc lò xo dao động điều hoà theo phương ngang với biên độ $A=5$ cm. Xét các phát biểu sau:',phuongAn:k==1?'':'a) Cơ năng không đổi\nb) Động năng cực đại tại biên\nc) Lực đàn hồi hướng về VTCB\nd) Chu kì phụ thuộc biên độ',dapAn:k==1?'Vật bị trượt':'a) Đúng b) Sai c) Đúng d) Sai',loiGiai:k==1?'Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. Trong chuyển động tròn đều, lực đóng vai trò là lực hướng tâm để giữ vật chuyển động trên quỹ đạo tròn. ':'',loai:k==1?'tuluan':'ds',dang:k==1?'Tự luận':'Đúng/sai',lop:'11',muc:'Vận dụng cao',yccd:'VL11-B18-VD1',nguon:'HSG, Sở GD&ĐT Vĩnh Phúc, 2024-2025',kiemTra:'[AI 04/12] Không có đáp án; AI giải chưa thống nhất | [CT2018 14/12] ✓ thuộc chương trình',link:'https://drive.google.com',tenFile:'CHỦ ĐỀ 1 - DAO ĐỘNG ĐIỀU HÒA - HS (câu 1)',linkAnh:''}))});
+D.wdkLuuCau=()=>({ok:true,daSua:[]});
+
+(function(){const f=D.wdkTacVu;const NH={docDe:1,locHinh:1,lamGon:1,duyetCau:2,tuGiai:2,sangLoc:2,raSoat:2,kiemTrung:2,cuuLoai:3,cauMau:3,xuatDuLieu:3};
+D.wdkTacVu=()=>{const d=f();const n=Date.now();d.ds.push({ma:'sangLoc',ten:'Sàng lọc',mo:'Xếp nhóm',ic:'duyet',coGs:true,coXuong:false,tt:'nghi',gs:{kt:n-3e6,bd:n-3.3e6,ok:true,gioKt:'08:03 24/12',gc:'Sàng lọc 230 câu'},xuong:[]},{ma:'locHinh',ten:'Lọc hình',mo:'Gỡ hình',ic:'mau',coGs:true,coXuong:true,tt:'nghi',gs:{kt:n-5e6,bd:n-5.05e6,ok:true,gioKt:'16:43 24/12'},xuong:[]},{ma:'cauMau',ten:'Câu mẫu',mo:'Nhân bản',ic:'kho',coGs:false,coXuong:true,tt:'nghi',gs:null,xuong:[]},{ma:'xuatDuLieu',ten:'Xuất dữ liệu',mo:'Xuất json',ic:'tai',coGs:false,coXuong:true,tt:'nghi',gs:null,xuong:[]});
+d.ds.forEach(t=>{t.nhom=NH[t.ma];t.cach=[];if(t.coGs)t.cach.push({cach:'gs',ten:'Apps Script · một lượt',mo:'Chạy ngay trên Google, tối đa khoảng 6 phút',gem:t.ma=='duyetCau'||t.ma=='docDe'});if(t.coXuong)t.cach.push({cach:'x.yml',ten:'Xưởng Python · '+t.ma,mo:'Gửi lệnh cho GitHub Actions chạy nền'});});d.nhom={1:'Nhập đề',2:'Kiểm định',3:'Bổ sung & xuất bản'};return d;};
+const _d2=D.wdkDashboard; D.wdkDashboard=()=>Object.assign(_d2(),{tacVu:D.wdkTacVu()});
+D.wdkChayTacVu=(m,c)=>({ten:m,cach:c,giay:3,loi:'',nhatKy:['ok']});})();
+
+(function(){let lan=0;D.wdkSuKien=(moc)=>{lan++;const n=Date.now();const ev=[
+ {event_id:'e1',timestamp:n-50000,job_id:'GS-docDe-1',agent_id:'docDe',event_type:'agent_started',status:'running',message:'Bắt đầu (theo lịch)'},
+ {event_id:'e2',timestamp:n-200000,job_id:'GH-ab12',agent_id:'tuGiai',event_type:'job_created',status:'queued',message:'Xưởng nhận lệnh tu_giai.yml'},
+ {event_id:'e3',timestamp:n-400000,job_id:'F-1a2b',agent_id:'docDe',event_type:'output_created',status:'completed',message:'Tách 24 câu từ "Đề thi thử Sở Thanh Hoá"'},
+ {event_id:'e4',timestamp:n-500000,job_id:'',agent_id:'api:gemini-3.8-flash',event_type:'quota_exceeded',status:'warning',message:'KhoChung · 429 quota exceeded'},
+ {event_id:'e5',timestamp:n-900000,job_id:'GH-cd34',agent_id:'cuuLoai',event_type:'agent_failed',status:'failed',message:'Xưởng cuu_loai.yml: failure',metrics:{url:'https://github.com'}},
+ {event_id:'e6',timestamp:n-1200000,job_id:'',agent_id:'agent:Agent tạo đề',event_type:'agent_failed',status:'failed',message:'Báo lỗi: Quota exceeded'}];
+ if(lan>1) ev.unshift({event_id:'e9'+lan,timestamp:n,job_id:'GS-sangLoc-9',agent_id:'sangLoc',event_type:'agent_started',status:'running',message:'Bắt đầu (chạy tay)'});
+ return {suKien:ev,trangThai:D.wdkTacVu(),bayGio:n,nguonLoi:[],thuLai:{bat:false,toiDa:1,homNay:{}},dieuPhoi:'Chưa có bộ điều phối riêng: việc được giao bởi lịch trigger, Meta-agent và nút chạy tay. Thử lại / chuyển agent dự phòng chưa tự động.'};};})();
+const mk=()=>{let ok=()=>{},er=()=>{};const p=new Proxy({},{get(_,k){if(k==='withSuccessHandler')return f=>{ok=f;return p};if(k==='withFailureHandler')return f=>{er=f;return p};if(window.__LOI&&k===window.__LOI)return (...a)=>setTimeout(()=>er(new Error('MA_SAI: Mã truy cập chưa đúng.')),50);if(!D[k]||(window.__XOA&&(k==='wdkDashboard'||k==='wdkTimCau')))return k==='wdkTongQuan'?(ma)=>setTimeout(()=>ok(D.wdkDashboard()),100):undefined;return (ma,...a)=>{(window.__GOI=window.__GOI||[]).push([k,a]);setTimeout(()=>ok(JSON.parse(JSON.stringify(D[k](...a)))),150)}}});return p};
+window.google={script:{get run(){return mk()}}};
+})();

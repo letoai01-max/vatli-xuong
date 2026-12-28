@@ -170,6 +170,14 @@ kiem("YCCĐ ít câu được xếp trước (C, D trước B)", ma.index("C-1-0
 ns2 = C.chon_nguon(d, toi_da=50, so_bt=3, tran=3, dang_ok={"TN", "TLN"})
 kiem("trần mỗi YCCĐ: YCCĐ B chỉ nhận 3 biến thể tổng cộng", sum(s["can"] for s in ns2 if s["yccd"] == "VL10-B") <= 3)
 kiem("trần số câu nguồn mỗi lượt", len(C.chon_nguon(d, toi_da=2, so_bt=3, tran=30, dang_ok={"TN", "TLN"})) == 2)
+# [28/12/2026] lọc theo Độ phủ (Kho chung gửi mã bài / mức độ còn thiếu)
+kiem("lọc mã bài không khớp → không có nguồn", C.chon_nguon(d, toi_da=50, so_bt=3, tran=30, dang_ok={"TN", "TLN"}, loc_bai={"VL11-9"}, loc_muc=set()) == [])
+kiem("lọc đúng mã bài (không phân biệt hoa thường) → giữ nguồn", len(C.chon_nguon(d, toi_da=50, so_bt=3, tran=30, dang_ok={"TN", "TLN"}, loc_bai={"VL10-1"}, loc_muc=set())) == len(ma))
+kiem("lọc mức độ bỏ dấu: 'van dung' khớp 'Vận dụng'", len(C.chon_nguon(d, toi_da=50, so_bt=3, tran=30, dang_ok={"TN", "TLN"}, loc_bai=set(), loc_muc={C._bo_dau("Vận Dụng")})) == len(ma))
+kiem("lọc mức độ khác → không có nguồn", C.chon_nguon(d, toi_da=50, so_bt=3, tran=30, dang_ok={"TN", "TLN"}, loc_bai=set(), loc_muc={"nhan biet"}) == [])
+kiem("bảng thiếu cột Mã bài mà có lọc → không chọn (an toàn)", C.chon_nguon([[t for t in TD if t != "Mã bài"]] + [r[:2] + r[3:] for r in d[1:]], toi_da=50, so_bt=3, tran=30, dang_ok={"TN", "TLN"}, loc_bai={"VL10-1"}, loc_muc=set()) == [])
+os.environ["CAU_MAU_BAI"] = " vl10-1 ; VL11-2,"
+kiem("đọc biến môi trường CAU_MAU_BAI (tách , ; và chữ hoa)", C._doc_loc("CAU_MAU_BAI", lambda x: x.strip().upper()) == {"VL10-1", "VL11-2"})
 
 # ---------- 7. dòng ghi vào kho ----------
 nguon_dong = dict(zip(TD, hang("C-1-001", yccd="VL10-A")))

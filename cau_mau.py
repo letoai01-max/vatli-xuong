@@ -49,6 +49,22 @@ LO = 3                                   # số câu nguồn mỗi lượt hỏi
 SINH_DU = 3                              # sinh dư để lọc biến thể không hợp lệ
 RE_MA_BT = re.compile(r"-BT(\d+)$")
 
+
+# [28/12/2026] Bù câu thiếu theo Độ phủ: Kho chung gửi danh sách mã bài (và mức độ) còn thiếu câu.
+# Để trống = chọn nguồn trên toàn kho như cũ. Chỉ thu hẹp tập nguồn, không đổi cách sinh / kiểm biến thể.
+def _bo_dau(s):
+    import unicodedata
+    s = unicodedata.normalize("NFD", str(s or "")).replace("đ", "d").replace("Đ", "D")
+    return re.sub(r"\s+", " ", "".join(ch for ch in s if unicodedata.category(ch) != "Mn")).strip().lower()
+
+
+def _doc_loc(ten, chuan):
+    return {chuan(x) for x in re.split(r"[,;]+", os.environ.get(ten, "")) if x.strip()}
+
+
+LOC_BAI = _doc_loc("CAU_MAU_BAI", lambda x: x.strip().upper())
+LOC_MUC = _doc_loc("CAU_MAU_MUC", _bo_dau)
+
 # ============================== 1. HỘP CÁT ==============================
 CHO_PHEP_IMPORT = {"math", "random", "fractions"}
 CAM_TEN = {"eval", "exec", "compile", "open", "input", "getattr", "setattr", "delattr", "globals", "locals", "vars",
@@ -332,11 +348,17 @@ def co_hinh(nd):
     return "[Hình" in nd or "[[DO_THI" in nd or bool(D.RE_NHAC_HINH.search(nd))
 
 
-def chon_nguon(d, toi_da=None, so_bt=None, tran=None, dang_ok=None):
-    """d = toàn bộ giá trị tab (dòng đầu là tiêu đề). Trả danh sách nguồn kèm 'can' (số biến thể còn thiếu)."""
+def chon_nguon(d, toi_da=None, so_bt=None, tran=None, dang_ok=None, loc_bai=None, loc_muc=None):
+    """d = toàn bộ giá trị tab (dòng đầu là tiêu đề). Trả danh sách nguồn kèm 'can' (số biến thể còn thiếu).
+    loc_bai / loc_muc [28/12]: tập mã bài (chữ hoa) / mức độ (bỏ dấu, thường); None = theo biến môi trường; rỗng = không lọc."""
     toi_da, so_bt, tran, dang_ok = toi_da or TOI_DA_NGUON, so_bt or SO_BIEN_THE, tran or TOI_DA_MOI_YCCD, dang_ok or DANG_CHO_PHEP
+    loc_bai = LOC_BAI if loc_bai is None else loc_bai
+    loc_muc = LOC_MUC if loc_muc is None else loc_muc
     td = d[0]
-    c = {t: td.index(t) for t in ("Mã câu", "Mã YCCĐ", "Dạng", "Nội dung", "Phương án", "Đáp án", "Kiểm tra", "Trạng thái duyệt") if t in td}
+    c = {t: td.index(t) for t in ("Mã câu", "Mã YCCĐ", "Mã bài", "Mức độ", "Dạng", "Nội dung", "Phương án", "Đáp án", "Kiểm tra", "Trạng thái duyệt") if t in td}
+    if (loc_bai and "Mã bài" not in c) or (loc_muc and "Mức độ" not in c):
+        print("⚠ Bảng thiếu cột Mã bài / Mức độ nên không lọc được theo Độ phủ: không chọn nguồn nào.", flush=True)
+        return []
     c_anh = next((i for i, t in enumerate(td) if t.strip().lower() == "link ảnh"), None)
     dem_yccd, bt_yccd, bt_cua, ung = collections.Counter(), collections.Counter(), collections.Counter(), []
     for r in d[1:]:
@@ -348,6 +370,8 @@ def chon_nguon(d, toi_da=None, so_bt=None, tran=None, dang_ok=None):
         if m:
             bt_yccd[y] += 1; bt_cua[ma[:m.start()]] += 1
         if tt != D.TT["AI"] or m or DAU in kt: continue
+        if loc_bai and r[c["Mã bài"]].strip().upper() not in loc_bai: continue
+        if loc_muc and _bo_dau(r[c["Mức độ"]]) not in loc_muc: continue
         loai = D.loai_dang(r[c["Dạng"]])
         nd, pa, da = r[c["Nội dung"]], r[c["Phương án"]], r[c["Đáp án"]].strip()
         if loai not in dang_ok or not da or co_hinh(nd) or (c_anh is not None and r[c_anh].strip()): continue
@@ -490,6 +514,8 @@ def chay(tab, d, cac_model, goi, che_do):
     for s in nguon: s["dong"] = dong_cua[s["ma"]]
     print("Chọn %d câu nguồn (trần %d, mỗi câu tối đa %d biến thể, dạng %s). Chế độ: %s." % (
         len(nguon), TOI_DA_NGUON, SO_BIEN_THE, "/".join(sorted(DANG_CHO_PHEP)), che_do), flush=True)
+    if LOC_BAI or LOC_MUC:
+        print("Bù câu thiếu theo Độ phủ – mã bài: %s · mức độ: %s" % (", ".join(sorted(LOC_BAI)) or "tất cả", ", ".join(sorted(LOC_MUC)) or "tất cả"), flush=True)
     tk, mau = collections.Counter(), []
     ngay = dt.datetime.now(X.TZ).strftime("%d/%m")
     luc = dt.datetime.now(X.TZ).strftime("%d/%m/%Y %H:%M")

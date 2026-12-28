@@ -216,6 +216,13 @@
         "toi_thieu": 1,
         "ngoai": true
       },
+      "kiem_thu_giao_dien": {
+        "muc": 3,
+        "loai": "yeu_cau",
+        "phut": 10,
+        "toi_thieu": 1,
+        "ngoai": true
+      },
       "chi_muc_ngu_nghia": {
         "muc": 2,
         "loai": "dinh_ky",
