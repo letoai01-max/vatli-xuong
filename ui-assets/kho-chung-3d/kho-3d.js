@@ -22,7 +22,10 @@
     'điều hành': 'dieuhanh', 'tổng quan': 'tongquan', 'kho câu hỏi': 'timkiem',
     'duyệt câu': 'duyetcau', 'duyệt mẫu': 'duyetmau', 'độ phủ': 'dophu',
     'kiểm trùng': 'trung', 'vận hành agent': 'vanhanh', 'hạn mức & nhật kí': 'hanmuc',
-    'hạn mức & nhật ký': 'hanmuc'
+    'hạn mức & nhật ký': 'hanmuc',
+    // [28/12/2026] nhãn của thanh điều hướng trái 4 nhóm (bản nâng cấp Kho chung 28/12)
+    'ai command center': 'dieuhanh', 'không gian 3d': 'dieuhanh', 'các agent': 'vanhanh',
+    'hạn mức': 'hanmuc', 'nhật ký': 'hanmuc', 'nhật kí': 'hanmuc'
   };
   var NUT = {
     'file đã tải': 'tai', 'chờ tách câu': 'tach', 'câu hợp lệ': 'db',
