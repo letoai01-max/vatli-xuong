@@ -43,6 +43,11 @@ def _nap(ten):
 
 
 CCL = _nap("cong_chat_luong")    # cổng chất lượng: giải độc lập bằng code + Groq
+
+
+def _gon(tt):
+    """[28/12/2026] Tóm tắt kiểm định để ghi log (bỏ bảng đối chiếu từng câu)."""
+    return CCL.gon(tt) if hasattr(CCL, "gon") else tt
 KD = _nap("kiem_dinh_de")        # goi_gemini đúng chữ ký của cong_chat_luong
 VH = _nap("ve_hinh")             # vẽ hình bằng code (matplotlib) + Gemini kiểm lại
 KT = _nap("xuat_de")             # chỉ mục chống trùng Ngân hàng câu hỏi
@@ -784,7 +789,7 @@ def cong_chat_luong(goi, de, model_soan, cac_model, ph):
             tt = {"boQua": "cổng kiểm định lỗi: %s" % str(e)[:150]}      # [23/12/2026] báo cáo không được ghi "khớp" khi chưa giải
             break
         sua, canh = phan_loai_bang_chung(bang_chung)
-        ph.ghi_nhat_ky("kiểm định", "%s · cần soạn lại %d câu" % (json.dumps(tt, ensure_ascii=False), len(sua)))
+        ph.ghi_nhat_ky("kiểm định", "%s · cần soạn lại %d câu" % (json.dumps(_gon(tt), ensure_ascii=False), len(sua)))
         if not sua:
             break
         if vong >= SO_VONG_SUA_DAP_AN:               # hết lượt sửa: còn lệch thì báo thầy xem
@@ -1261,8 +1266,8 @@ def main():
             tom_tat.update({"ketLuan": bc["ketLuan"], "khoaHS": bc["khoaHS"]})
         ph.extra["baoCaoKiemDinh"] = bao_cao
         ph.xong(de, tep=goi["dich"], tom_tat=tom_tat, model=model)
-        print("✅ Xong đề %s: %s" % (goi["ma"], json.dumps(tom_tat, ensure_ascii=False)), flush=True)
-        bao_telegram("✅ Xưởng Python đã soạn xong đề %s (%d cảnh báo). %s" % (goi["ma"], len(ph.canh_bao), json.dumps(tt_kd, ensure_ascii=False)[:200]))
+        print("✅ Xong đề %s: %s" % (goi["ma"], json.dumps(dict(tom_tat, kiemDinh=_gon(tt_kd)), ensure_ascii=False)), flush=True)
+        bao_telegram("✅ Xưởng Python đã soạn xong đề %s (%d cảnh báo). %s" % (goi["ma"], len(ph.canh_bao), json.dumps(_gon(tt_kd), ensure_ascii=False)[:200]))
     except X.HetHanMuc as e:
         theo_ngay, phut_cho = phan_loai_hoan(e)
         ph.hoan(str(e), phut_cho, de_dang_soan=de, tien_do_luu=tien)

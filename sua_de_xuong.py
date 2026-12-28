@@ -328,7 +328,7 @@ def kiem_dinh_cau_sua(goi, de, da_sua, model, cac_model, ph):
         sua, canh = TD.phan_loai_bang_chung(bang_chung)
         sua = [(p, ax.get((p, i), 0), ly) for p, i, ly in sua if ax.get((p, i))]
         canh = [re.sub(r"phần (\d) câu (\d+)", lambda m: "phần %s câu %d" % (m.group(1), ax.get((int(m.group(1)), int(m.group(2))), int(m.group(2)))), c) for c in canh]
-        ph.ghi_nhat_ky("kiểm định", "%s · lệch %d câu" % (json.dumps(tt, ensure_ascii=False), len(sua)))
+        ph.ghi_nhat_ky("kiểm định", "%s · lệch %d câu" % (json.dumps(TD.CCL.gon(tt) if hasattr(TD.CCL, "gon") else tt, ensure_ascii=False), len(sua)))
         tt = dict(tt or {}, phamVi="cauSua", canhCon=[c for c in canh if c.startswith("Kiểm định")])   # [23/12/2026] báo cáo theo Bộ quy tắc
         if not sua:
             for c in canh:

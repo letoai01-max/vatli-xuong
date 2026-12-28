@@ -124,6 +124,11 @@ def giai_openrouter(de_md, dap_an_md, cac_cau, model_groq=""):
         return {}, ""
 
 
+def gon(tt):
+    """[28/12/2026] Bản tóm tắt để ghi log: bỏ bảng chi tiết từng câu."""
+    return {k: v for k, v in (tt or {}).items() if k not in ("chiTiet", "nguon")} if isinstance(tt, dict) else tt
+
+
 def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
     """Chạy cổng. Trả về (bao_cao_md, tom_tat dict, bang_chung_cho_ra_soat str)."""
     loi_chung = []
@@ -154,6 +159,7 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
     tt = {"tong": 0, "dat": 0, "lech": 0, "nhieu_dap_an": 0, "chua_giai": 0, "luat": 0, "dinh_tinh": 0, "goi_y": 0,
           "groq_xac_nhan": 0, "nen_sua": 0}
     bang_chung = []
+    chi_tiet = []                                  # [28/12/2026] bảng đối chiếu từng câu cho trang Kiểm định (chỉ dữ liệu, không đổi kết luận)
     for c in cac_cau:
         so, loai = str(c["so"]).strip(), loai_dang(c.get("dang"))
         da = chuan(loai, c.get("dap_an"))
@@ -175,11 +181,14 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
             dong.append("| %s | %s | %s | %s |" % (so, da, "–", "ℹ️ câu định tính – máy không đối chiếu bằng số, thầy xem" +
                                                  ("; " + "; ".join(van_de) if van_de else "")))
             bang_chung.append("- Câu %s: câu định tính, cần thầy xem" % so)
+            chi_tiet.append({"so": so, "dang": loai, "agent": str(da)[:80], "may": "", "yKien": [], "kq": "dinhTinh",
+                             "vanDe": [str(v)[:160] for v in van_de][:6], "goiY": ""})
             continue
         # tầng 3–4: so khớp
         if loai == "TN" and len(pa) > 1:
             tt["nhieu_dap_an"] += 1
             van_de.append("máy thấy %d phương án cùng đúng (%s)" % (len(pa), ", ".join(pa)))
+        y_kien = []                                # [28/12/2026] ý kiến vòng 2 (Groq, OpenRouter) cho bảng đối chiếu
         goi_y = ""                                 # [29/10/2026] nhiễu dễ loại chỉ là GỢI Ý chất lượng, không làm câu "không đạt"
         if g and g.get("nhieu_vo_li"):
             goi_y = "ℹ️ gợi ý: phương án %s có thể quá dễ loại" % ", ".join(map(str, g["nhieu_vo_li"]))
@@ -202,10 +211,13 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
         phieu = [(ten, chuan(loai, kq_[so])) for ten, kq_ in (("Groq", groq_kq), ("OpenRouter", or_kq)) if so in kq_] if da and so in dang_tranh_chap else []
         if da and so in or_kq and so not in dang_tranh_chap and m and khop(loai, m, da, SAI_SO):      # agent và máy đã khớp: chấm điểm model, lệch thì nhắc thầy
             dor = chuan(loai, or_kq[so])
-            OR.ghi_diem(model_or, bool(khop(loai, dor, da, SAI_SO)))
+            y_kien.append({"nguon": "OpenRouter", "da": str(dor)[:80], "khop": bool(khop(loai, dor, da, SAI_SO))})
+            if OR is not None:
+                OR.ghi_diem(model_or, bool(khop(loai, dor, da, SAI_SO)))
             if not khop(loai, dor, da, SAI_SO):
                 goi_y = (goi_y + " · " if goi_y else "") + "ℹ️ OpenRouter ra %s, khác – thầy liếc lại" % dor
                 tt["or_khac"] = tt.get("or_khac", 0) + 1
+        y_kien += [{"nguon": ten, "da": str(d)[:80], "khop": bool(khop(loai, d, da, SAI_SO))} for ten, d in phieu]
         if phieu:
             cung_agent = [ten for ten, d in phieu if khop(loai, d, da, SAI_SO)]
             cung_may = [ten for ten, d in phieu if m and khop(loai, d, m, SAI_SO)]
@@ -233,6 +245,9 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
             van_de.append("máy không chắc chắn")
         dat = not van_de
         tt["dat"] += 1 if dat else 0
+        chi_tiet.append({"so": so, "dang": loai, "agent": str(da or "")[:80], "may": str(m or (", ".join(pa) if pa else ""))[:80],
+                         "yKien": y_kien, "kq": "dat" if dat else ("sua" if any(str(v).startswith("NÊN SỬA") for v in van_de) else "xem"),
+                         "vanDe": [str(v)[:160] for v in van_de][:6], "goiY": goi_y[:200], "tuTin": str((g or {}).get("tu_tin", ""))[:20]})
         dong.append("| %s | %s | %s | %s |" % (so, da or "–", m or (", ".join(pa) if pa else "–"),
                                               ("✔ đạt" if dat else "⚠️ " + "; ".join(van_de)) + (" · " + goi_y if goi_y else "")))
         if not dat:
@@ -247,4 +262,6 @@ def kiem_dinh(goi_gemini, de_md, dap_an_md, cac_model, model_soan):
         dong.append("Vòng 2 (%s): %d câu được xác nhận, %d câu nên sửa đáp án." % (ten_v2, tt["groq_xac_nhan"], tt["nen_sua"]) +
                     (" OpenRouter giải %d câu, %d câu khác đáp án đã khớp." % (len(or_kq), tt.get("or_khac", 0)) if or_kq else ""))
     if loi_chung: dong.append("Lưu ý chung: " + "; ".join(loi_chung))
+    tt["chiTiet"] = chi_tiet[:60]
+    tt["nguon"] = {"may": model_giai, "groq": model_groq or "", "openrouter": model_or or ""}
     return "\n".join(dong) + "\n", tt, "\n".join(bang_chung)
