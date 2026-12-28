@@ -1,5 +1,6 @@
 """kiem_thu_goi_gemini.py – giả lập 429 theo phút / theo ngày, 404, phản hồi rỗng, khoá hỏng (400 API_KEY_INVALID) để kiểm tra de_cuong.goi_gemini / doc_de.goi_gemini.
 Chạy: python kiem_thu_goi_gemini.py (không cần khoá thật). Sai kết quả mong đợi → thoát mã khác 0 (GitHub Actions báo đỏ)."""
+import os as _os; _os.environ["SO_HET_LUOT"] = "0"      # [28/12] bài này kiểm phần không có sổ chung; sổ chung: kiem_thu_so_het_luot.py
 import sys, types, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 for ten in ("gspread", "googleapiclient", "googleapiclient.http", "googleapiclient.discovery", "google", "google.oauth2", "google.oauth2.service_account"):

@@ -1,4 +1,5 @@
 """kiem_thu_du_phong.py – [27/12/2026] khoá dự phòng: Tavily cho tìm kiếm, Cloudflare cho ảnh minh hoạ. Không mạng, không khoá thật."""
+import os as _os; _os.environ["SO_HET_LUOT"] = "0"      # [28/12] bài này kiểm phần không có sổ chung; sổ chung: kiem_thu_so_het_luot.py
 import base64, json, os, sys, tempfile
 for t in [t for t in os.environ if t.startswith(("GEMINI_", "OPENROUTER", "GROQ", "META_", "CLOUDFLARE", "CF_", "CFG_", "TAVILY", "BRAVE", "MODEL_T"))]: del os.environ[t]
 os.environ["GEMINI_API_KEY"] = "G0"

@@ -169,6 +169,14 @@ def tao_anh(mo_ta):
     return b if b[:2] == b"\xff\xd8" and len(b) > 2000 else None
 
 
+def _bao_meta(nhan, ma):
+    try:
+        import quota_xuong as Q
+        Q.ghi_luot(nhan, ma)
+    except Exception:
+        pass
+
+
 def thu():
     """Thử khoá thật với ba khả năng. Trả số mục hỏng."""
     for t in ("CF_API_TOKEN", "CF_ACCOUNT_ID"):
@@ -180,6 +188,7 @@ def thu():
         for ten, token, tk in CF.ds_khoa():
             try:
                 r = requests.post((CF.GOC % tk) + "/run/@cf/baai/bge-m3", timeout=60, headers={"Authorization": "Bearer " + token}, json={"text": ["thử khoá"]})
+                _bao_meta("xưởng cloudflare-bge-m3 [%s]" % ten, r.status_code)      # để khoá dự phòng hiện trên Bản đồ khoá của Meta - agent
                 print("%s %s: %s" % (("✅", ten, "dùng được") if r.status_code == 200 else ("❌", ten, "HTTP %d, kiểm tra lại token và ACCOUNT_ID cùng số" % r.status_code)), flush=True)
             except requests.RequestException as e:
                 print("⚠️ %s: không kiểm được (%s)" % (ten, type(e).__name__), flush=True)

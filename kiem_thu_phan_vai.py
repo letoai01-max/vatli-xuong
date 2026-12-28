@@ -1,4 +1,5 @@
 """kiem_thu_phan_vai.py – [26/12/2026] model giỏi dùng hết trên mọi khoá trước; việc số lượng lớn không đụng model giỏi. Không cần mạng."""
+import os as _os; _os.environ["SO_HET_LUOT"] = "0"      # [28/12] bài này kiểm phần không có sổ chung; sổ chung: kiem_thu_so_het_luot.py
 import json, os, sys
 for t in [t for t in os.environ if t.startswith(("GEMINI_API", "OPENROUTER", "GROQ", "META_", "PHAN_VAI", "CFG_"))]: del os.environ[t]
 os.environ.update({"GEMINI_API_KEY": "k0", "GEMINI_API_KEY_1": "k1", "GEMINI_API_KEY_2": "k2"})

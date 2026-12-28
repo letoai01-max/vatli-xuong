@@ -31,6 +31,11 @@ try:
 except Exception:
     CF = None
 
+try:
+    import so_het_luot as SO         # [28/12/2026] sổ chung khoá hết lượt ngày (thiếu tệp thì chạy như cũ)
+except Exception:
+    SO = None
+
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODELS = [m.strip() for m in (os.environ.get("GROQ_MODELS") or os.environ.get("CFG_GROQ_MODELS")
           or "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",") if m.strip()]
@@ -71,7 +76,7 @@ def _con_cach(models=None):
     for m in (models or MODELS):
         if m in _HONG:
             continue
-        if any((m, k) not in _HET_NGAY for k in ks):
+        if any((m, k) not in _HET_NGAY and not (SO and SO.het(_ten_khoa(k), m)) for k in ks):
             return True
     return False
 
@@ -148,7 +153,7 @@ def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
         for key in ks:
             if sang_model:
                 break
-            if key in _KHOA_HONG or (model, key) in _HET_NGAY:
+            if key in _KHOA_HONG or (model, key) in _HET_NGAY or (SO and SO.het(_ten_khoa(key), model)):   # [28/12] sổ chung
                 continue
             body = {"model": model, "messages": [{"role": "user", "content": noi_dung}], "temperature": 0.2,
                     "max_completion_tokens": max_tokens, "response_format": {"type": "json_object"}, "reasoning_effort": suy_nghi}
@@ -186,6 +191,11 @@ def goi(noi_dung, max_tokens=None, suy_nghi="medium", models=None):
                     _HONG.add(model); print("  [Groq] %s đã ngừng (404), bỏ qua." % model, flush=True)
                     sang_model = True
                     break
+                if r.status_code == 429 and SO and SO.bat() and re.search(r"tokens per day|requests per day|\(TPD\)|\(RPD\)", loi_day_du, re.I):
+                    SO.danh_dau(_ten_khoa(key), model, SO.groq_mo_lai(loi_day_du))      # [28/12] hết lượt ngày: ghi sổ, đổi khoá ngay, không chờ
+                    if not THONG_MINH:
+                        print("  [Groq] %s hết hạn mức NGÀY, đổi khoá." % model, flush=True)
+                        break
                 if r.status_code == 429 and THONG_MINH:
                     if re.search(r"tokens per day|requests per day|\(TPD\)|\(RPD\)", loi_day_du, re.I):
                         with _KHOA_LUONG:

@@ -1,4 +1,5 @@
 """kiem_thu_cloudflare.py – [27/12/2026] cổng Cloudflare: thiếu khoá thì im, trần Neuron, hết lượt, thay Groq đúng model, đọc ảnh. Không cần mạng."""
+import os as _os; _os.environ["SO_HET_LUOT"] = "0"      # [28/12] bài này kiểm phần không có sổ chung; sổ chung: kiem_thu_so_het_luot.py
 import json, os, sys
 for t in [t for t in os.environ if t.startswith(("GEMINI_API", "OPENROUTER", "GROQ", "META_", "CLOUDFLARE", "CF_", "CFG_"))]: del os.environ[t]
 import cf_ai as C0, cloudflare_xuong as CF, groq_xuong as G, trung_tam as TT, gan_mo_ta_anh as GM, quota_xuong as Q

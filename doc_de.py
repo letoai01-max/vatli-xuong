@@ -52,6 +52,10 @@ try:
 except Exception:
     PV = None
 try:
+    import so_het_luot as SO         # [28/12/2026] sổ chung khoá hết lượt ngày (thiếu tệp thì chạy như cũ)
+except Exception:
+    SO = None
+try:
     import openrouter_xuong as OR   # [25/12/2026] cổng OpenRouter dùng chung
 except Exception:
     OR = None
@@ -595,6 +599,13 @@ def _goi_gemini_theo_vai(payload, ds_model):
             with _KHOA:
                 if ten in TRANG_THAI_KHOA["hong"] or (ten, model) in TRANG_THAI_KHOA.setdefault("model_het", set()):
                     continue
+            if SO and SO.het(ten, model):                        # [28/12] tác vụ khác đã báo hết lượt ngày
+                with _KHOA:
+                    TRANG_THAI_KHOA["ngay"] = True
+                continue
+            if SO and SO.con_nghen(ten, model):                  # [28/12] vừa quá lượt phút: để dành, không gõ lại
+                nghen.append((model, ten, k))
+                continue
             try:
                 kq = _goi_gemini_mot_khoa(payload, [model], k, ten, cho=False)
                 PV.da_dung(kq[1])
@@ -614,7 +625,15 @@ def _goi_gemini_theo_vai(payload, ds_model):
                 print("⚠️ %s / %s gặp lỗi tạm: %s" % (ten, model, str(e)[:160]), flush=True)
                 if so_loi >= 2:
                     break                                        # lỗi của model hoặc của yêu cầu, không phải của khoá: sang model kế
+    if SO:                                                       # [28/12] giữ thứ tự model, trong mỗi model chọn khoá sắp mở lại nhất
+        thu_tu = {m: i for i, m in enumerate(ds_model)}
+        nghen = [x for x in nghen if SO.con_nghen(x[1], x[0]) <= 95]      # khoá nghẽn lâu: không ngồi chờ
+        nghen.sort(key=lambda x: (thu_tu.get(x[0], 9), SO.con_nghen(x[1], x[0])))
     for model, ten, k in nghen[:3]:
+        cho_them = SO.con_nghen(ten, model) if SO else 0
+        if cho_them:
+            print("⏳ Mọi khoá đang quá lượt phút, chờ %.0f giây." % cho_them, flush=True)
+            time.sleep(cho_them + 1)
         try:
             kq = _goi_gemini_mot_khoa(payload, [model], k, ten)
             PV.da_dung(kq[1])
@@ -713,6 +732,7 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa="", cho=True):
         # (trước đây mỗi lần gọi đều thử lại model đã hết lượt ngày → hàng chục lượt 429 vô ích trong tab Xuong_TrucTiep).
         with _KHOA:
             da_het = (ten_khoa, model) in TRANG_THAI_KHOA.setdefault("model_het", set())
+        da_het = da_het or bool(SO and SO.het(ten_khoa, model))      # [28/12] sổ chung
         if da_het:
             ds_loi.append("%s: đã hết lượt ngày (bỏ qua trong lượt chạy này)" % model)
             thay_ngay = True
@@ -737,6 +757,8 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa="", cho=True):
             if r.status_code == 200:
                 data = r.json()
                 _ghi_quota(model, ten_khoa, 200, data)
+                if SO:
+                    SO.thong(ten_khoa, model)
                 return data, model
             _ghi_quota(model, ten_khoa, r.status_code)
             try:
@@ -753,6 +775,10 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa="", cho=True):
                 if het_ngay:
                     with _KHOA:
                         TRANG_THAI_KHOA.setdefault("model_het", set()).add((ten_khoa, model))
+                    if SO and not payload.get("tools") and ten_khoa != "GEMINI_API_KEY_TRA_PHI":   # [28/12] lời gọi kèm Search có hạn mức riêng: không ghi sổ
+                        SO.danh_dau(ten_khoa, model)
+                elif SO and r.status_code == 429:
+                    SO.nghen(ten_khoa, model, giay)
                 if cho and not het_ngay and 0 < giay <= 90 and lan < 2:
                     print("⏳ %s chạm giới hạn theo phút, chờ %.0fs rồi thử lại." % (ten_khoa or model, giay), flush=True)
                     time.sleep(giay + 2); lan += 1

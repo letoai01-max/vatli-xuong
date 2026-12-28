@@ -184,7 +184,7 @@ def tra_so_lieu_thuc_te(goi, p, ph=None):
     het_gio, ma_loi = time.time() + TRA_CUU_TOI_DA_GIAY, {}
     for ten, k in X.ds_khoa_mien_phi():
         for model in MODEL_TIM_KIEM:
-            if (ten, model) in _TRA_CUU_BO_QUA:
+            if (ten, model) in _TRA_CUU_BO_QUA or (X.SO and (X.SO.het(ten, "search:" + model) or X.SO.het(ten, model))):   # [28/12] sổ chung
                 continue
             if time.time() > het_gio:
                 break
@@ -195,6 +195,8 @@ def tra_so_lieu_thuc_te(goi, p, ph=None):
                 if rq.status_code != 200:
                     ma_loi[rq.status_code] = ma_loi.get(rq.status_code, 0) + 1
                     _TRA_CUU_BO_QUA.add((ten, model))
+                    if X.SO and rq.status_code == 429 and X.phan_tich_429(rq)[0]:      # [28/12] hạn mức Search tính riêng nên ghi nhãn riêng
+                        X.SO.danh_dau(ten, "search:" + model)
                     continue
                 data = rq.json()
                 chu = _doc_text(data).strip()

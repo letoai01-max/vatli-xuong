@@ -178,6 +178,8 @@ def thu():
     for ten, k in ds_khoa():                     # xem từng khoá còn sống không; lệnh này không tìm kiếm
         try:
             r = requests.get("https://api.tavily.com/usage", timeout=15, headers={"Authorization": "Bearer " + k})
+            if Q:
+                Q.ghi_luot("xưởng tavily-kiem-tra [%s]" % ten, r.status_code)       # để khoá dự phòng hiện trên Bản đồ khoá của Meta - agent
             u = (r.json().get("key") or {}) if r.status_code == 200 else {}
             print("%s %s: %s" % ("✅" if r.status_code == 200 else "❌", ten, "dùng được, đã dùng %s/%s lượt tháng này" % (u.get("usage"), u.get("limit") or "không giới hạn riêng")
                                  if r.status_code == 200 else "HTTP %d" % r.status_code), flush=True)

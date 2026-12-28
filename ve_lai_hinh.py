@@ -76,6 +76,12 @@ def _so_nguyen(ten, mac_dinh, toi_thieu=0):
         return mac_dinh
 
 
+try:
+    import so_het_luot as SO         # [28/12/2026] sổ chung khoá hết lượt ngày (thiếu tệp thì chạy như cũ)
+except Exception:
+    SO = None
+
+
 class HetHan(Exception):
     """Hết hạn mức / không còn khoá dùng được (duyet_cau đổi thành X.HetHanMuc)."""
 
@@ -117,6 +123,10 @@ def goi_gemini_anh(prompt, anh=(), models=(), timeout=150):
     loi_cuoi = ""
     for m in ds_model:
         for k in ks:
+            if SO and SO.het(SO.ten_khoa(k), m):              # [28/12] sổ chung: khoá này đã hết lượt ngày
+                het += 1
+                loi_cuoi = "hết lượt ngày"
+                continue
             req = urllib.request.Request(
                 "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % urllib.parse.quote(m, safe="-._"),
                 data=body, headers={"Content-Type": "application/json", "x-goog-api-key": k})
@@ -129,6 +139,12 @@ def goi_gemini_anh(prompt, anh=(), models=(), timeout=150):
                     return txt
                 loi_cuoi = "trả rỗng (%s)" % ung.get("finishReason", "?")
             except urllib.error.HTTPError as e:
+                if e.code == 429 and SO:                      # [28/12] hết lượt ngày thì ghi sổ chung
+                    try:
+                        if re.search(r"PerDay|per day|daily", e.read().decode("utf-8", "replace"), re.I):
+                            SO.danh_dau(SO.ten_khoa(k), m)
+                    except Exception:
+                        pass
                 if e.code in (429, 503):
                     het += 1
                     loi_cuoi = "HTTP %d" % e.code
