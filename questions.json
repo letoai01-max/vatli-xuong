@@ -2090,39 +2090,6 @@
     "lop": "11"
   },
   {
-    "ma_cau": "C-1BLGRr6G-018",
-    "noi_dung": "Câu 18. Một nhiệt lượng kế bằng đồng thau có khối lượng 128 gam chứa 210 gam nước ở nhiệt độ $8{,}4^\\circ\\text{C}$. Người ta thả một miếng kim loại có khối lượng 192 gam đã đun nóng tới nhiệt độ $100^\\circ\\text{C}$ vào nhiệt lượng kế. Biết nhiệt độ khi có sự cân bằng nhiệt là $21{,}5^\\circ\\text{C}$ và biết nhiệt dung riêng của đồng thau là 128\\text{ J/kg.K} và của nước là 4180\\text{ J/kg.K}. Bỏ qua sự truyền nhiệt ra môi trường xung quanh. Nhiệt dung riêng của miếng kim loại là",
-    "phuong_an": "A. 777,2\\text{ J/kg.K}.\nB. 772,7\\text{ J/kg.K}.\nC. 727,7\\text{ J/kg.K}.\nD. 727,2\\text{ J/kg.K}.",
-    "dap_an": "A",
-    "loi_giai": "Tóm tắt: $m_1 = 128\\text{ g} = 0{,}128\\text{ kg}$; $c_1 = 128\\text{ J/kg.K}$; $m_2 = 210\\text{ g} = 0{,}21\\text{ kg}$; $c_2 = 4180\\text{ J/kg.K}$; $t_1 = 8{,}4^\\circ\\text{C}$; $m_3 = 192\\text{ g} = 0{,}192\\text{ kg}$; $t_2 = 100^\\circ\\text{C}$; $t = 21{,}5^\\circ\\text{C}$.\nNhiệt lượng thu vào: Nhiệt lượng do nhiệt lượng kế bằng đồng thau và nước thu vào để tăng nhiệt độ từ $t_1$ đến $t$ là\n$$Q_{\\text{thu}} = (m_1 c_1 + m_2 c_2)(t - t_1) = (0{,}128\\cdot 128 + 0{,}21\\cdot 4180)(21{,}5 - 8{,}4) = 11713{,}8104\\text{ J}$$\nNhiệt lượng tỏa ra: Nhiệt lượng do miếng kim loại tỏa ra khi giảm nhiệt độ từ $t_2$ xuống $t$ là\n$$Q_{\\text{tỏa}} = m_3 c_3 (t_2 - t) = 0{,}192\\cdot c_3\\cdot (100 - 21{,}5) = 15{,}072 c_3\\text{ (J)}$$\nNhiệt dung riêng của miếng kim loại: Bỏ qua sự truyền nhiệt ra môi trường xung quanh, áp dụng phương trình cân bằng nhiệt $Q_{\\text{tỏa}} = Q_{\\text{thu}}$\n$$15{,}072 c_3 = 11713{,}8104 \\Rightarrow c_3 \\approx 777{,}2\\text{ J/kg.K}$$\nNhiệt dung riêng của miếng kim loại là $777{,}2\\text{ J/kg.K}$.\nĐáp án: A.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1BLGRr6G-020",
-    "noi_dung": "Câu 20. Công suất trung bình của một động cơ xe máy nếu khi nó chạy với tốc độ 25\\text{ km/h} thì tiêu thụ 1,7 lít xăng cho mỗi 100\\text{ km} là P. Cho biết hiệu suất của động cơ là 20\\% và năng suất tỏa nhiệt của xăng là $46\\cdot 10^6\\text{ J/kg}$. Cho biết khối lượng riêng của xăng là 700\\text{ kg/m}^3. Giá trị của P gần giá trị nào nhất sau đây?",
-    "phuong_an": "A. 580 W.\nB. 675 W.\nC. 780 W.\nD. 760 W.",
-    "dap_an": "D",
-    "loi_giai": "Tóm tắt: $v = 25\\text{ km/h}$; $s = 100\\text{ km}$; $V = 1{,}7\\text{ lít} = 1{,}7\\cdot 10^{-3}\\text{ m}^3$; $H = 20\\%$; $q = 46\\cdot 10^6\\text{ J/kg}$; $\\rho = 700\\text{ kg/m}^3$.\nThời gian xe di chuyển: Thời gian để xe di chuyển quãng đường 100 km là $t = \\frac{s}{v} = \\frac{100}{25} = 4\\text{ h} = 14400\\text{ s}$.\nKhối lượng xăng tiêu thụ: Khối lượng xăng tiêu thụ khi xe chạy quãng đường 100 km là $m = \\rho\\cdot V = 700\\cdot 1{,}7\\cdot 10^{-3} = 1{,}19\\text{ kg}$.\nNhiệt lượng tỏa ra từ xăng: Nhiệt lượng tỏa ra khi đốt cháy hoàn toàn lượng xăng trên là $Q = m\\cdot q = 1{,}19\\cdot 46\\cdot 10^6 = 54{,}74\\cdot 10^6\\text{ J}$.\nCông cơ học thực hiện: Công có ích do động cơ thực hiện được là $A = H\\cdot Q = 0{,}2\\cdot 54{,}74\\cdot 10^6 = 10{,}948\\cdot 10^6\\text{ J}$.\nCông suất trung bình của động cơ: Công suất trung bình của động cơ là $P = \\frac{A}{t} = \\frac{10{,}948\\cdot 10^6}{14400} \\approx 760{,}28\\text{ W}$.\nGiá trị công suất trung bình của động cơ gần nhất với giá trị 760 W.\nĐáp án: D.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "10"
-  },
-  {
-    "ma_cau": "C-1BLGRr6G-022",
-    "noi_dung": "Câu 2. Một khí cầu chứa khí oxygen có thể tích là 22,4\\text{ lít} ở điều kiện tiêu chuẩn ($0^\\circ\\text{C}$ và 1 atm). Biết bán kính của Trái Đất là 6400 km, bán kính của phân tử oxygen là $10^{-10}\\text{ m}$, và $N_A = 6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$.",
-    "phuong_an": "a) Số phân tử oxygen trong khí cầu là $6{,}02\\cdot 10^{23}$.\nb) Một khối lượng 16 g khí oxygen tương ứng với 1 mol khí oxygen.\nc) Tổng chiều dài của các phân tử Oxi là L = $1{,}204\\cdot 10^{14}\\text{ m}$ (xếp liên tục thành chuỗi dọc)\nd) Nếu xếp tất cả các phân tử oxygen trong khí cầu thành một chuỗi dọc theo xích đạo của Trái Đất, thì chuỗi đó sẽ bao quanh Trái Đất được khoảng 1,5 lần.",
-    "dap_an": "a) Đúng; b) Sai; c) Đúng; d) Sai",
-    "loi_giai": "Tóm tắt: $V = 22{,}4\\text{ lít (đktc)}$; $R = 6400\\text{ km} = 6{,}4\\cdot 10^6\\text{ m}$; $r = 10^{-10}\\text{ m}$; $N_A = 6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$.\nÝ a) Ở điều kiện tiêu chuẩn, $22{,}4\\text{ lít}$ khí tương ứng với số mol là $n = 1\\text{ mol}$. Số phân tử oxygen trong khí cầu là:\n$$N = n\\cdot N_A = 1\\cdot 6{,}02\\cdot 10^{23} = 6{,}02\\cdot 10^{23}$$\nÝ b) Khí oxygen là phân tử $O_2$ có khối lượng mol $M = 32\\text{ g/mol}$, do đó khối lượng $16\\text{ g}$ khí oxygen tương ứng với:\n$$n = \\frac{m}{M} = \\frac{16}{32} = 0{,}5\\text{ mol}$$\nÝ c) Đường kính của mỗi phân tử oxygen là $d = 2r = 2\\cdot 10^{-10}\\text{ m}$. Khi xếp liên tục thành chuỗi dọc, tổng chiều dài của chuỗi là:\n$$L = N\\cdot d = 6{,}02\\cdot 10^{23}\\cdot 2\\cdot 10^{-10} = 1{,}204\\cdot 10^{14}\\text{ m}$$\nÝ d) Chu vi của Trái Đất theo đường xích đạo là $C = 2\\pi R = 2\\cdot 3{,}14\\cdot 6{,}4\\cdot 10^6 \\approx 4{,}02\\cdot 10^7\\text{ m}$. Số lần chuỗi phân tử bao quanh Trái Đất là:\n$$k = \\frac{L}{C} = \\frac{1{,}204\\cdot 10^{14}}{4{,}02\\cdot 10^7} \\approx 3\\cdot 10^6\\text{ (lần)}$$\nÝ a) Đúng; Ý b) Sai; Ý c) Đúng; Ý d) Sai.\nĐáp án: a) Đúng; b) Sai; c) Đúng; d) Sai.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
-    "lop": "12"
-  },
-  {
     "ma_cau": "C-1BLGRr6G-025",
     "noi_dung": "Câu 5. Có hai bóng đèn $120\\text{ V} - 60\\text{ W}$ và $120\\text{ V} - 45\\text{ W}$. Mắc hai bóng đèn trên vào hiệu điện thế $U = 240\\text{ V}$ như hình vẽ. [Hình: sơ đồ mạch điện hai bóng đèn]",
     "phuong_an": "a) Điện trở hai đèn có giá trị lần lượt là $R_1 = 240\\Omega, R_2 = 320\\Omega$.\nb) Khi hai đèn sáng bình thường thì hiệu điện thế giữa hai đầu điện trở R có giá trị là 100 V.\nc) Cường độ dòng điện qua 2 đèn lần lượt là $I_1 = 0{,}5\\text{ A}, I_2 = 0{,}375\\text{ A}$.\nd) Để hai bóng đèn sáng bình thường thì điện trở R có giá trị là $140\\Omega$.",
@@ -2187,17 +2154,6 @@
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
     "lop": "11"
-  },
-  {
-    "ma_cau": "C-175m8uxb-018",
-    "noi_dung": "Câu 18: Một tua bin điện gió có ba sải cánh giống nhau, cùng chiều dài 30 m, được đánh số theo thứ tự ở đầu mút (1); (2); (3). Biết ba sải cánh đồng phẳng cùng trong mặt phẳng thẳng đứng, từng đôi một hợp với nhau một góc 120^0. Cho các sải cánh quay đều với tốc độ 20 vòng/phút ngược chiều kim đồng hồ quanh một trục cố định như hình dưới. [Hình: Tua bin điện gió]. Vào lúc giữa trưa, các tia sáng mặt trời chiếu vuông góc với mặt đất nằm ngang. Chọn t = 0 là lúc sải cánh số (1) song song với mặt đất theo chiều dương của trục Ox. Tại thời điểm t = 0,75 s tốc độ hình chiếu đầu mút của sải cánh số (2) trên mặt đất bằng",
-    "phuong_an": "A. 10\\pi\\text{ m/s}.\nB. 10\\pi\\sqrt{3}\\text{ m/s}.\nC. 10\\pi\\sqrt{2}\\text{ m/s}.\nD. 20\\pi\\text{ m/s}.",
-    "dap_an": "A",
-    "loi_giai": "Tóm tắt: $R = 30\\text{ m}$; $n = 20\\text{ v\\`ong/ph\\acute{u}t}$; $t = 0{,}75\\text{ s}$.\nTính tốc độ góc của tua bin: Tốc độ góc của các sải cánh được xác định bởi\n$$\\omega = \\frac{20\\cdot 2\\pi}{60} = \\frac{2\\pi}{3}\\text{ rad/s}$$\nXác định góc quay của sải cánh sau thời gian t: Góc quay của các sải cánh sau thời gian $t = 0{,}75\\text{ s}$ là\n$$\\Delta \\alpha = \\omega t = \\frac{2\\pi}{3}\\cdot 0{,}75 = \\frac{\\pi}{2}\\text{ rad} = 90^0$$\nXác định pha dao động của hình chiếu đầu mút sải cánh (2) Do tia sáng mặt trời chiếu vuông góc với mặt đất nằm ngang nên hình chiếu của đầu mút sải cánh lên mặt đất là dao động điều hòa theo phương ngang $Ox$. Tại thời điểm $t = 0$, sải cánh (1) nằm dọc theo chiều dương trục $Ox$ nên pha ban đầu của sải cánh (2) là $\\varphi_{02} = \\pm 120^0$. Tại thời điểm $t = 0{,}75\\text{ s}$, pha của sải cánh (2) là $\\varphi_2 = \\varphi_{02} + \\Delta \\alpha = \\pm 120^0 + 90^0$.\nTính tốc độ hình chiếu của đầu mút sải cánh (2) Tốc độ hình chiếu của đầu mút sải cánh (2) trên mặt đất bằng\n$$v = \\omega R |\\sin\\varphi_2| = \\frac{2\\pi}{3}\\cdot 30\\cdot |\\sin(210^0)| = 20\\pi\\cdot 0{,}5 = 10\\pi\\text{ m/s}$$\nTốc độ hình chiếu đầu mút của sải cánh số (2) trên mặt đất là $10\\pi\\text{ m/s}$, do đó chọn phương án A.\nĐáp án: A.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "10"
   },
   {
     "ma_cau": "C-175m8uxb-021",

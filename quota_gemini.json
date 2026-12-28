@@ -1,5 +1,5 @@
 {
-  "cap_nhat": "2026-12-28T00:28:14+07:00",
+  "cap_nhat": "2026-12-28T10:06:16+07:00",
   "khoa": [
     {
       "nhan": "cloudflare-gemma-4-26b-a4b-it · khoá phụ 1",
@@ -21,115 +21,193 @@
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá phụ 2",
-      "da_dung": 17,
+      "da_dung": 220,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · khoá phụ 3",
+      "da_dung": 12,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · khoá phụ 4",
+      "da_dung": 176,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · khoá phụ 5",
+      "da_dung": 217,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · khoá phụ 6",
+      "da_dung": 211,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · khoá phụ 7",
+      "da_dung": 10,
       "gioi_han": 450,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 272,
+      "da_dung": 498,
       "gioi_han": 450,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.6-flash · khoá phụ 2",
-      "da_dung": 9,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá phụ 3",
-      "da_dung": 1,
+      "da_dung": 15,
       "gioi_han": 15,
       "trang_thai": "het"
     },
     {
-      "nhan": "gemini-3.6-flash · khoá phụ 4",
+      "nhan": "gemini-3.6-flash · khoá phụ 3",
       "da_dung": 6,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá phụ 4",
+      "da_dung": 11,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.6-flash · khoá phụ 5",
-      "da_dung": 1,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá gốc",
-      "da_dung": 13,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 2",
-      "da_dung": 16,
+      "da_dung": 109,
       "gioi_han": 15,
       "trang_thai": "het"
     },
     {
-      "nhan": "gemini-3.8-flash · khoá phụ 3",
-      "da_dung": 6,
+      "nhan": "gemini-3.6-flash · khoá phụ 6",
+      "da_dung": 11,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
-      "nhan": "gemini-3.8-flash · khoá phụ 4",
-      "da_dung": 7,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 5",
+      "nhan": "gemini-3.6-flash · khoá phụ 7",
       "da_dung": 8,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
+      "nhan": "gemini-3.6-flash · khoá phụ 8",
+      "da_dung": 95,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá gốc",
+      "da_dung": 22,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 2",
+      "da_dung": 18,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 3",
+      "da_dung": 10,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 4",
+      "da_dung": 13,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 5",
+      "da_dung": 49,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
       "nhan": "gemini-3.8-flash · khoá phụ 6",
-      "da_dung": 3,
+      "da_dung": 6,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.8-flash · khoá phụ 7",
-      "da_dung": 4,
+      "da_dung": 14,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
-      "nhan": "gemini-3.8-flash · khoá gốc",
-      "da_dung": 21,
+      "nhan": "gemini-3.8-flash · khoá phụ 8",
+      "da_dung": 32,
       "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá gốc",
+      "da_dung": 26,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "groq-gpt-oss-120b · khoá phụ 9",
+      "da_dung": 155,
+      "gioi_han": 90,
       "trang_thai": "het"
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 1,
+      "da_dung": 179,
+      "gioi_han": 90,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · khoá phụ 9",
+      "da_dung": 62,
       "gioi_han": 90,
       "trang_thai": "con"
     },
     {
-      "nhan": "openrouter-glm-5.3:free · khoá phụ 8",
-      "da_dung": 3,
+      "nhan": "groq-qwen3.8-27b · khoá phụ 10",
+      "da_dung": 17,
+      "gioi_han": 90,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "groq-qwen3.8-27b · khoá gốc",
+      "da_dung": 189,
+      "gioi_han": 90,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "openrouter-glm-5.3:free · khoá phụ 11",
+      "da_dung": 16,
       "gioi_han": null,
       "trang_thai": "het"
     },
     {
-      "nhan": "openrouter-nemotron-3-ultra-550b-a55b:free · khoá phụ 8",
-      "da_dung": 2,
+      "nhan": "openrouter-nemotron-3-ultra-550b-a55b:free · khoá phụ 11",
+      "da_dung": 4,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
-      "nhan": "openrouter-nemotron-3.5-lightning:free · khoá phụ 8",
+      "nhan": "openrouter-nemotron-3.5-lightning:free · khoá phụ 11",
       "da_dung": 1,
       "gioi_han": null,
       "trang_thai": "con"
     },
     {
-      "nhan": "openrouter-nemotron-3.5-super-vl:free · khoá phụ 8",
-      "da_dung": 3,
+      "nhan": "openrouter-nemotron-3.5-super-vl:free · khoá phụ 11",
+      "da_dung": 6,
       "gioi_han": null,
       "trang_thai": "con"
     }
