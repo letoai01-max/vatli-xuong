@@ -78,6 +78,16 @@ jobs:
           # [27/12/2026] Cloudflare: thay Groq khi hết lượt, đọc ảnh (cloudflare_xuong.py)
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN1: ${{ secrets.CLOUDFLARE_API_TOKEN1 || secrets.CLOUDFLARE_API_TOKEN_1 }}
+          CLOUDFLARE_ACCOUNT_ID1: ${{ secrets.CLOUDFLARE_ACCOUNT_ID1 || secrets.CLOUDFLARE_ACCOUNT_ID_1 }}
+          CLOUDFLARE_API_TOKEN2: ${{ secrets.CLOUDFLARE_API_TOKEN2 || secrets.CLOUDFLARE_API_TOKEN_2 }}
+          CLOUDFLARE_ACCOUNT_ID2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID2 || secrets.CLOUDFLARE_ACCOUNT_ID_2 }}
+          CLOUDFLARE_API_TOKEN3: ${{ secrets.CLOUDFLARE_API_TOKEN3 || secrets.CLOUDFLARE_API_TOKEN_3 }}
+          CLOUDFLARE_ACCOUNT_ID3: ${{ secrets.CLOUDFLARE_ACCOUNT_ID3 || secrets.CLOUDFLARE_ACCOUNT_ID_3 }}
+          CLOUDFLARE_API_TOKEN4: ${{ secrets.CLOUDFLARE_API_TOKEN4 || secrets.CLOUDFLARE_API_TOKEN_4 }}
+          CLOUDFLARE_ACCOUNT_ID4: ${{ secrets.CLOUDFLARE_ACCOUNT_ID4 || secrets.CLOUDFLARE_ACCOUNT_ID_4 }}
+          CLOUDFLARE_API_TOKEN5: ${{ secrets.CLOUDFLARE_API_TOKEN5 || secrets.CLOUDFLARE_API_TOKEN_5 }}
+          CLOUDFLARE_ACCOUNT_ID5: ${{ secrets.CLOUDFLARE_ACCOUNT_ID5 || secrets.CLOUDFLARE_ACCOUNT_ID_5 }}
           # [30/11/2026] Nạp thêm các khoá Groq còn lại (tên biến trùng tên secret trên GitHub)
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}

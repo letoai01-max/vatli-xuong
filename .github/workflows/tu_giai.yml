@@ -89,6 +89,16 @@ jobs:
           # [27/12/2026] Cloudflare Workers AI: nguồn khác hãng thứ ba / trọng tài (cf_ai.py). Thiếu secret thì bỏ qua.
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN1: ${{ secrets.CLOUDFLARE_API_TOKEN1 || secrets.CLOUDFLARE_API_TOKEN_1 }}
+          CLOUDFLARE_ACCOUNT_ID1: ${{ secrets.CLOUDFLARE_ACCOUNT_ID1 || secrets.CLOUDFLARE_ACCOUNT_ID_1 }}
+          CLOUDFLARE_API_TOKEN2: ${{ secrets.CLOUDFLARE_API_TOKEN2 || secrets.CLOUDFLARE_API_TOKEN_2 }}
+          CLOUDFLARE_ACCOUNT_ID2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID2 || secrets.CLOUDFLARE_ACCOUNT_ID_2 }}
+          CLOUDFLARE_API_TOKEN3: ${{ secrets.CLOUDFLARE_API_TOKEN3 || secrets.CLOUDFLARE_API_TOKEN_3 }}
+          CLOUDFLARE_ACCOUNT_ID3: ${{ secrets.CLOUDFLARE_ACCOUNT_ID3 || secrets.CLOUDFLARE_ACCOUNT_ID_3 }}
+          CLOUDFLARE_API_TOKEN4: ${{ secrets.CLOUDFLARE_API_TOKEN4 || secrets.CLOUDFLARE_API_TOKEN_4 }}
+          CLOUDFLARE_ACCOUNT_ID4: ${{ secrets.CLOUDFLARE_ACCOUNT_ID4 || secrets.CLOUDFLARE_ACCOUNT_ID_4 }}
+          CLOUDFLARE_API_TOKEN5: ${{ secrets.CLOUDFLARE_API_TOKEN5 || secrets.CLOUDFLARE_API_TOKEN_5 }}
+          CLOUDFLARE_ACCOUNT_ID5: ${{ secrets.CLOUDFLARE_ACCOUNT_ID5 || secrets.CLOUDFLARE_ACCOUNT_ID_5 }}
           TOI_DA_CAU: ${{ inputs.so_cau || '40' }}
           THOI_GIAN_TOI_DA_PHUT: ${{ inputs.phut || '60' }}
         run: python trung_tam.py tu_giai.py
