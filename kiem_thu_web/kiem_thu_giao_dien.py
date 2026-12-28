@@ -104,7 +104,7 @@ with sync_playwright() as p:
     pg.goto("http://127.0.0.1:%d/index.html" % xem.PORT); pg.wait_for_timeout(3000)
     kiem("mở trang (Tổng quan) không tải GLB quy trình", not any("workflows-3d" in r[1] and ".glb" in r[1] for r in st["req"]))
     pg.wait_for_timeout(5000)
-    kiem("biểu tượng agent là khối 3D: lớp WebGL sẵn sàng, đủ 11 mô hình, ảnh cũ chỉ giữ chỗ", pg.evaluate("() => document.documentElement.classList.contains('vlx-3d') && Object.keys(VLXBT._mo()).length === 11 && getComputedStyle(document.querySelector('.vlx-vong button img')).opacity === '0'"))
+    kiem("biểu tượng agent là khối 3D: lớp WebGL sẵn sàng, đủ 12 mô hình, ảnh cũ chỉ giữ chỗ", pg.evaluate("() => document.documentElement.classList.contains('vlx-3d') && Object.keys(VLXBT._mo()).length === 12 && getComputedStyle(document.querySelector('.vlx-vong button img')).opacity === '0'"))
     kiem("lớp 3D không chặn chuột (bấm agent vẫn được)", pg.evaluate("() => getComputedStyle(document.querySelector('.vlx-lop-3d')).pointerEvents === 'none'"))
     pg.evaluate("() => location.hash = '#/quy-trinh'"); pg.wait_for_timeout(6000)
     kiem("mở phân hệ → tải GLB của đúng 1 cảnh", sum(1 for r in st["req"] if "workflows-3d" in r[1] and ".glb" in r[1]) == 1)

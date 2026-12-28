@@ -82,19 +82,19 @@ html.vlx .vlx-vung{display:block;font:650 1.55rem/1.2 'Saira',sans-serif;color:#
 /* Trung tâm agent */
 html.vlx .vlx-agents{background:none;border:0;box-shadow:none;padding:0}
 html.vlx .vlx-agents>h2{display:none}
-html.vlx .vlx-luoi{max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+html.vlx .vlx-luoi{max-width:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .vlx-the{display:contents}
 html.vlx .vlx-the{--m:var(--sang);display:flex;flex-direction:column;position:relative;border-radius:16px;border:1px solid color-mix(in srgb,var(--m) 26%,#1b3049);background:radial-gradient(130% 62% at 50% 20%,color-mix(in srgb,var(--m) 20%,transparent),transparent 72%),linear-gradient(180deg,#14243b,#0c1627);box-shadow:inset 0 1px 0 #ffffff14,0 14px 26px -18px #000;transition:transform .2s ease-out,border-color .2s,box-shadow .2s}
 html.vlx .vlx-the:hover,html.vlx .vlx-the:focus-within{transform:translateY(-4px);border-color:var(--m);box-shadow:inset 0 1px 0 #ffffff22,0 20px 34px -20px color-mix(in srgb,var(--m) 70%,#000)}
-html.vlx .vlx-the>a{display:flex!important;flex:1;background:none;border:0;transform:none!important;padding:8px 16px 6px;border-radius:16px;align-items:stretch}
+html.vlx .vlx-the>a{display:flex!important;flex:1;background:none;border:0;transform:none!important;padding:4px 12px 2px;border-radius:16px;align-items:stretch}
 html.vlx .vlx-the>a>i{display:none}
-html.vlx .vlx-the .vlx-anh{display:block;width:min(100%,176px);aspect-ratio:1;margin:0 auto 4px;object-fit:contain;transition:transform .25s ease-out}
+html.vlx .vlx-the .vlx-anh{display:block;width:min(100%,84px);aspect-ratio:1;margin:0 auto 2px;object-fit:contain;transition:transform .25s ease-out}
 html.vlx .vlx-the:hover .vlx-anh{transform:scale(1.05)}
 html.vlx .vlx-the>a>span{white-space:normal;overflow:visible}
-html.vlx .vlx-the>a>span:nth-of-type(1){font:650 1.08rem/1.25 'Saira',sans-serif;color:#fff}
-html.vlx .vlx-the>a>span:nth-of-type(2){font-size:13px;line-height:1.45;color:var(--phu)}
-html.vlx .vlx-gt{display:flex;align-items:center;justify-content:space-between;margin:8px 16px 14px;font-size:13px;color:var(--phu)}
-.vlx-gt button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--vien);background:#0a1424;color:var(--chu);border-radius:8px;padding:7px 11px;cursor:pointer;font-weight:600}
+html.vlx .vlx-the>a>span:nth-of-type(1){font:650 .95rem/1.2 'Saira',sans-serif;color:#fff}
+html.vlx .vlx-the>a>span:nth-of-type(2){font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--phu)}
+html.vlx .vlx-gt{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 12px 9px;font-size:12px;white-space:nowrap;color:var(--phu)}
+.vlx-gt button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--vien);background:#0a1424;color:var(--chu);border-radius:7px;padding:4px 8px;cursor:pointer;font-weight:600}
 .vlx-gt button:hover{border-color:var(--m)}.vlx-gt .vlx-tam{border-width:5px 0 5px 8px;border-left-color:var(--m)}
 .vlx-gt .tt-ban{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--tot)}
 .vlx-gt .tt-ban::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}.vlx-gt .tt-ban.xau{color:var(--loi)}.vlx-gt .tt-ban.ro{color:var(--phu)}
@@ -155,7 +155,7 @@ html.vlx #danh-sach-cau-hoi .question-card{background:#0c1829;border-color:#1f3a
   .vlx-nav a.muc{white-space:nowrap;border-left:0;padding:10px 12px}
   .vlx-nav .duoi{margin:0;padding:0}.vlx-nav .duoi button{white-space:nowrap}
   html.vlx .vlx-hero{grid-template-columns:1fr}
-  html.vlx .vlx-luoi{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.vlx .vlx-luoi{grid-template-columns:repeat(4,minmax(0,1fr))}
   html.vlx .vlx-suckhoe{grid-template-columns:repeat(3,minmax(0,1fr))}
   html.vlx #hk-noi-dung .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -165,8 +165,8 @@ html.vlx #danh-sach-cau-hoi .question-card{background:#0c1829;border-color:#1f3a
   .vlx-vong button{font-size:11px}.vlx-vong button span{white-space:normal;width:max-content;max-width:82px}
   .vlx-dongho{grid-template-columns:1fr 1fr}.vlx-dongho a{padding:14px}.vlx-dongho a:nth-child(3){border-left:0}.vlx-dongho a:nth-child(n+3){border-top:1px solid #1d3550}
   html.vlx .vlx-luoi,html.vlx .vlx-suckhoe{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  html.vlx .vlx-the>a{padding:4px 12px}html.vlx .vlx-the .vlx-anh{width:min(100%,130px)}
-  html.vlx .vlx-gt{margin:6px 12px 12px;flex-wrap:wrap;gap:8px}
+  html.vlx .vlx-the>a{padding:4px 10px 2px}html.vlx .vlx-the .vlx-anh{width:min(100%,76px)}
+  html.vlx .vlx-gt{margin:5px 10px 9px;gap:6px}html.vlx .vlx-gt button{padding:7px 9px}
   html.vlx #hk-noi-dung .grid{grid-template-columns:1fr}
   html.vlx .glass-panel:not(.vlx-agents,.vlx-dau){padding:16px}
   html.vlx .qp-bieu-do{gap:2px;height:130px}

@@ -103,7 +103,7 @@ html.vlx-ph .vlx-hero .vlx-dongho{display:none}
 .vlx-ds-cb [data-muc=success]{border-left-color:var(--tot)}.vlx-ds-cb [data-muc=success] .muc{color:var(--tot)}
 
 /* ---- Agent ---- */
-.vlx-chon-ag{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.vlx-chon-ag{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .vlx-chon-ag button{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:10px;border:1px solid #1f3a57;background:var(--o2);color:var(--chu);font-size:13px;font-weight:600;text-align:left;cursor:pointer}
 .vlx-chon-ag button:hover{border-color:var(--m)}
 .vlx-chon-ag button[aria-pressed=true]{border-color:var(--m);background:color-mix(in srgb,var(--m) 14%,#0c1829)}

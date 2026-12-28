@@ -39,13 +39,13 @@
     const GIAY_MOT_VONG = 10;               // nguyên tử và logo: 10 giây quay hết một vòng
     const BIEN_DO = 0.42;                   // chỉ dùng khi dựng ảnh/phim (_anh)
     const NOI = 1.5;                        // vẽ rộng hơn ô ảnh 50% để quầng sáng và bệ không bị cắt
-    const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2 };       // góc đẹp nhất của từng khối
+    const GOC_NGHI = { 'khao-thi': -0.3, video: -0.55, 'bao-ve': -0.22, 'giao-an': -0.12, hsg: 0.12, 'thu-thap': -0.2, 'e-learning': -0.3 };       // góc đẹp nhất của từng khối
     const maTuAnh = img => { const m = /icons-3d\/([a-z-]+)\.webp/.exec(img.getAttribute('src') || ''); return m ? (m[1] === 'logo' ? 'nguyen-tu' : m[1]) : ''; };
 
     let T, K, rd, tho = null, cvTam = null, guiCuoi = '', rdLogo = null, rongTam = 0, net = 1, cham = 0, dem = 0, cv, sc, cam, mo = {}, logoCv = null, logoImg = null, tamImg = null, tamHien = false, logoHien = false, raf = 0, truoc = 0, t0 = performance.now(), loi = false, nghe = [];
 
     const MAU_AG = { 'kho-chung': '#A78BFA', 'khao-thi': '#38BDF8', 'giao-an': '#34D399', hsg: '#FBBF24', 'thu-thap': '#22D3EE', stem: '#2DD4BF',
-        'bao-ve': '#818CF8', meta: '#FB923C', 'nghien-cuu': '#F472B6', video: '#F87171', 'nguyen-tu': '#35B9E9' };
+        'bao-ve': '#818CF8', meta: '#FB923C', 'nghien-cuu': '#F472B6', video: '#F87171', 'e-learning': '#A3E635', 'nguyen-tu': '#35B9E9' };
     // tên vật liệu trong agents.glb → vật liệu kính phát sáng; trả [vật liệu, độ sáng đường cạnh]
     function vatLieu(m, ma) {
         const ten = (m.name || '').replace(/[._]\d+$/, ''), ag = MAU_AG[ma], goc = '#' + m.color.clone().convertLinearToSRGB().getHexString();
@@ -54,6 +54,7 @@
         if (ten === 'sau_vien') return [K.kinh(ag, { giua: 0.05, mep: 0.6, vien: 1.0, bong: 0.3 }), 0.28];
         if (/^sau/.test(ten)) return [K.kinh(ag, { giua: 0.07, mep: 0.62, vien: 0.95, bong: 0.42, mu: 2.6 }), 0.3];
         if (/^mau/.test(ten)) return [K.kinh(ag, { giua: 0.2, mep: 0.72, vien: 1.15, bong: 0.6 }), 0.5];
+        if (ten === 'man') return [K.kinh('#0b2a1c', { giua: 0.86, mep: 0.95, vien: 0.5, bong: 0.55, lechMau: 0, mauVien: ag }), 0.5];   // màn hình tối của agent E-learning
         if (ten === 'may') return [K.kinh(ag, { giua: 0.12, mep: 0.75, vien: 1.3, bong: 0.7 }), 0];
         if (/^(trang|giay)/.test(ten)) return [K.kinh('#cfe6ff', { giua: 0.42, mep: 0.85, vien: 0.8, bong: 0.4, lechMau: 0 }), 0.35];
         if (ten === 'kinh') return [K.kinh(ag, { giua: 0.07, mep: 0.62, vien: 1.5, bong: 1, mu: 2.4 }), 0];
@@ -127,7 +128,7 @@
                     if (e.data.viec === 'san') het({ w, c1, c2 });
                     else if (e.data.viec === 'loi') { if (xong && tho) tat(new Error('luồng vẽ: ' + e.data.ly)); else het(false); }
                 };
-                w.postMessage({ viec: 'mo', tam: o1, logo: o2, cdn: CDN, glb: u('ui-assets/agents-3d/agents.glb?v=4'), kinh: u('ui-assets/ui/kinh-holo.js?v=4'), pxTam: Math.round(330 * tiLe()), pxLogo: Math.round(52 * tiLe()), giay: GIAY_MOT_VONG, giam, NOI }, o2 ? [o1, o2] : [o1]);
+                w.postMessage({ viec: 'mo', tam: o1, logo: o2, cdn: CDN, glb: u('ui-assets/agents-3d/agents.glb?v=5'), kinh: u('ui-assets/ui/kinh-holo.js?v=4'), pxTam: Math.round(330 * tiLe()), pxLogo: Math.round(52 * tiLe()), giay: GIAY_MOT_VONG, giam, NOI }, o2 ? [o1, o2] : [o1]);
             } catch (e) { het(false); }
         });
     }
@@ -251,7 +252,7 @@
             await thuVien(); T = window.THREE; K = window.VLXKINH(T);
             khoiTao();
             const nap = new T.GLTFLoader(); if (window.MeshoptDecoder) nap.setMeshoptDecoder(window.MeshoptDecoder);
-            const gltf = await new Promise((ok, no) => nap.load('ui-assets/agents-3d/agents.glb?v=4', ok, undefined, no));
+            const gltf = await new Promise((ok, no) => nap.load('ui-assets/agents-3d/agents.glb?v=5', ok, undefined, no));
             dungMoHinh(gltf);
             const kq = await moTho(imgLogo); logoImg = imgLogo;      // mở sau khi thư viện và mô hình đã tải: luồng riêng lấy lại từ bộ nhớ đệm, không tải thêm qua mạng
             if (kq) { tho = kq.w; cvTam = kq.c1; cvTam.className = 'vlx-lop-3d'; logoCv = kq.c2; }
