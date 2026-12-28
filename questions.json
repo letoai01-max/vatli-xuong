@@ -2134,6 +2134,61 @@
     "lop": "11"
   },
   {
+    "ma_cau": "C-1Q3GxVbx-003",
+    "noi_dung": "Câu 3: Một xilanh kín có pit-tông dịch chuyển được, chứa 20 g khí helium. Cho pit-tông dịch chuyển để trạng thái của lượng khí biến đổi chậm từ trạng thái (1) sang trạng thái (2) theo đồ thị trong hệ tọa độ (p,V) như hình bên. Cho biết hằng số khí lí tưởng R = 8,314 J/mol.K; $1\\text{ atm} = 1,013.10^5\\text{ N/m}^2$, khối lượng mol của helium là 4 g/mol. Trong quá trình trên, nhiệt độ lớn nhất mà lượng khí đạt được gần nhất với giá trị là",
+    "phuong_an": "A. 490 K.\nB. 582 K.\nC. 563 K.\nD. 468 K.",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1Q3GxVbx-011",
+    "noi_dung": "Câu 11: Cho ba bản kim loại phẳng A, B, C giống hệt nhau được tích điện đều, đặt song song và cố định. Biết trong khoảng không gian đối diện giữa các bản, điện trường được coi là đều và cường độ điện trường có giá trị lần lượt là: $E_1 = 4.10^4\\text{ V/m}$, $E_2 = 5.10^4\\text{ V/m}$; có chiều như hình vẽ bên. Cho khoảng cách giữa các bản A và B là $d_1 = 5\\text{ cm}$, B và C là $d_2 = 8\\text{ cm}$. Nếu chọn gốc tính điện thế tại bản A thì điện thế của bản B và bản C lần lượt là",
+    "phuong_an": "A. $V_B = 2000\\text{ V}, V_C = -2000\\text{ V}$.\nB. $V_B = -2000\\text{ V}, V_C = 2000\\text{ V}$.\nC. $V_B = 1200\\text{ V}, V_C = -1600\\text{ V}$.\nD. $V_B = -1200\\text{ V}, V_C = 1600\\text{ V}$.",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-1Q3GxVbx-014",
+    "noi_dung": "Câu 14: Gia đình bạn An sử dụng một số thiết bị điện cơ bản hoạt động ở điện áp ổn định 220 V. Thông số, số lượng các thiết bị và thời gian bình quân sử dụng mỗi ngày như bảng sau:\n[Hình: Bảng thông số thiết bị điện của gia đình bạn An]\nĐiện năng tiêu thụ trung bình của nhà bạn An trong 1 tháng (Mỗi tháng coi như có 30 ngày) là",
+    "phuong_an": "A. 15335 kWh.\nB. 1689 kWh.\nC. 5603 kWh.\nD. 507 kWh.",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-1Q3GxVbx-025",
+    "noi_dung": "Câu 5: Cho một khối khí lí tưởng đơn nguyên tử thực hiện các quá trình biến đổi trạng thái được mô tả trên đồ thị (p,V) như hình bên.\n- Từ trạng thái (1) sang trạng thái (2) là đường thẳng kéo dài đi qua gốc tọa độ O.\n- Từ trạng thái (2) sang trạng thái (3) là quá trình đẳng nhiệt.\n- Từ trạng thái (3) sang trạng thái (1) là quá trình đẳng áp.\nBiết áp suất, thể tích và nhiệt độ tuyệt đối của khối khí ở trạng thái (1) lần lượt là $p_1 = 1\\text{ atm}$, $V_1 = 5\\text{ lít}$ và $T_1 = 300\\text{ K}$; áp suất ở trạng thái (2) $p_2 = 2\\text{ atm}$; lấy $1\\text{ atm} = 1,013.10^5\\text{ N/m}^2$.",
+    "phuong_an": "a) Quá trình biến đổi từ trạng thái (1) sang trạng thái (2) là quá trình đẳng nhiệt.\nb) Nhiệt độ của khối khí ở trạng thái (2) là 1200 K.\nc) Thể tích của khối khí ở trạng thái (3) là 20 lít.\nd) Độ lớn công của khối khí thực hiện khi chuyển từ trạng thái (1) đến trạng thái (2) là 235,25 J.",
+    "dap_an": "a) S, b) Đ, c) Đ, d) S",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1Q3GxVbx-027",
+    "noi_dung": "Câu 2: Một nguồn điện không đổi có suất điện động E = 20 V, điện trở trong r được mắc với biến trở R thành mạch điện kín. Đồ thị hình dưới mô tả sự thay đổi của công suất tiêu thụ ở mạch ngoài theo giá trị R. Công suất tiêu thụ cực đại ($P_{max}$) ở mạch ngoài là bao nhiêu W?",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "11"
+  },
+  {
     "ma_cau": "C-175m8uxb-004",
     "noi_dung": "Câu 4: Một xilanh kín có pit-tông dịch chuyển được, chứa 20 g khí helium. Cho pit-tông dịch chuyển để trạng thái của lượng khí biến đổi chậm từ trạng thái (1) sang trạng thái (2) theo đồ thị trong hệ tọa độ (p,V) như hình bên. [Hình: Đồ thị p - V]. Cho biết hằng số khí lí tưởng R = 8,314 J/mol.K; 1 atm = 1,013.10^5 N/m^2, khối lượng mol của helium là 4 g/mol. Trong quá trình trên, nhiệt độ lớn nhất mà lượng khí đạt được gần nhất với giá trị là",
     "phuong_an": "A. 490 K.\nB. 582 K.\nC. 563 K.\nD. 468 K.",
@@ -2175,6 +2230,28 @@
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Đúng/sai",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-12nGEzf2-053",
+    "noi_dung": "Một vật có khối lượng 100g dao động điều hoà có đồ thị động năng như hình vẽ. Tại thời điểm t = 0 vật có gia tốc âm, lấy $\\pi^2 = 10$. [Hình: Đồ thị động năng theo thời gian với W_d(mJ) đạt cực đại 320 và giá trị ban đầu 80, t = 0,35]",
+    "phuong_an": "a) Động năng cực đại của vật có giá trị $80.10^{-3} mJ$\nb) Tại thời điểm ban đầu, $W_t = 4W_d$\nc) Cơ năng của vật có giá trị $320.10^{-3} mJ$\nd) Tần số góc của dao động $\\omega = \\frac{10\\pi}{3} rad / s$",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-12nGEzf2-056",
+    "noi_dung": "Một con lắc lò xo gồm quả cầu nhỏ khối lượng 1 kg và lò xo có độ cứng 50 N/m. Cho con lắc dao động điều hòa trên phương nằm ngang. Tại thời điểm vận tốc của quả cầu là 0,2 m/s thì gia tốc của nó là $-\\sqrt{3} \\text{ m/s}^2$. Cơ năng của con lắc là bao nhiêu Jun?",
+    "phuong_an": "",
+    "dap_an": "0,05",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
     "lop": "11"
   },
   {
