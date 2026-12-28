@@ -5,6 +5,8 @@ cloudflare_xuong.py – HAI VIỆC THÊM CHO KHOÁ CLOUDFLARE [27/12/2026]. Mọ
   2. mo_ta_anh(...)   gemma-4-26b: đọc ảnh → gan_mo_ta_anh.py dùng sau OpenRouter, trước Gemini.
 Tìm câu cùng ý và làm trọng tài đã có sẵn trong chi_muc_ngu_nghia.py và tu_giai.py, tệp này không làm lại.
 
+[28/12/2026] Trước lượt gọi đầu tiên, đọc sổ CF_SuDung một lần để biết hôm nay các việc khác đã dùng bao nhiêu neuron. Nhờ vậy phần dành cho nhúng
+véc-tơ (sở trường của khoá này, chạy lúc 3 giờ sáng = cuối ngày tính theo giờ Cloudflare) không bị các việc ban ngày dùng hết. Tắt: CF_DOC_SO = 0.
 Lỗi, hết trần, thiếu khoá → trả None, nơi gọi làm tiếp như trước. Trần mỗi lượt chạy: cloudflare_cau_hinh.json. Tắt: CF_AI = 0.
 Thử khoá: python cloudflare_xuong.py --thu   (workflow thu_cloudflare.yml)
 """
@@ -12,10 +14,12 @@ import json
 import os
 import re
 import sys
+import threading
 
 import cf_ai as CF
 
 _TT = {}
+_KHOA_SO = threading.Lock()
 
 
 def dat_lai():
@@ -56,8 +60,28 @@ def tran():
     return float(t.get(viec(), t.get("mac_dinh", 0)) or 0)
 
 
+def _doc_so():
+    """Đọc sổ neuron của ngày đúng một lần mỗi lượt chạy. Không đọc được → tính như trước (coi như hôm nay chưa dùng)."""
+    with _KHOA_SO:
+        if _TT.get("da_xet_so"):
+            return
+        _TT["da_xet_so"] = True
+        if CF._TT["da_doc_so"] or not os.environ.get("GOOGLE_CREDENTIALS", "").strip() or CF._tat(CF._bien("CF_DOC_SO", "1")):
+            return
+        try:
+            import doc_de as X
+            gc, _, _ = X.ket_noi()
+            CF.bat_dau(gc.open_by_key(X.ID_KHO_CHUNG))
+        except Exception as e:
+            print("ℹ️ Chưa đọc được sổ Cloudflare (%s), tính theo lượt chạy này." % type(e).__name__, flush=True)
+
+
 def san_sang():
-    if not cau_hinh().get("bat") or not CF.co_khoa() or CF._TT["het_ngay"] or CF.con_lai("giai") < 60:
+    if not cau_hinh().get("bat") or not CF.co_khoa() or CF._TT["het_ngay"]:
+        return False
+    _doc_so()
+    if CF.con_lai("giai") < 60:
+        _bao("hôm nay đã dùng đủ phần dành cho giải bài, đọc ảnh; phần còn lại để cho chỉ mục câu cùng ý.")
         return False
     if _TT["dung"] >= tran():
         _bao("đủ trần %d neuron của lượt chạy này, để phần còn lại cho việc khác." % tran())
@@ -151,6 +175,14 @@ def thu():
         print("%s %s" % ("✅" if CF._bien(t) else "❌ THIẾU", t), flush=True)
     if not CF.co_khoa():
         return 3
+    if len(CF.ds_khoa()) > 1:                                     # [28/12/2026] thử riêng từng khoá dự phòng (mỗi khoá dưới 1 neuron)
+        import requests
+        for ten, token, tk in CF.ds_khoa():
+            try:
+                r = requests.post((CF.GOC % tk) + "/run/@cf/baai/bge-m3", timeout=60, headers={"Authorization": "Bearer " + token}, json={"text": ["thử khoá"]})
+                print("%s %s: %s" % (("✅", ten, "dùng được") if r.status_code == 200 else ("❌", ten, "HTTP %d, kiểm tra lại token và ACCOUNT_ID cùng số" % r.status_code)), flush=True)
+            except requests.RequestException as e:
+                print("⚠️ %s: không kiểm được (%s)" % (ten, type(e).__name__), flush=True)
     hong = 0
 
     def bao(ten, dat, them=""):

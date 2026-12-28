@@ -12,6 +12,10 @@ DÙNG KHOÁ THEO ĐÚNG SỞ TRƯỜNG
 
 BIẾN MÔI TRƯỜNG (GitHub Secrets / env của workflow; ghi đè được bằng CFG_<tên> như các mô-đun khác)
   CF_API_TOKEN, CF_ACCOUNT_ID   bắt buộc. Thiếu một trong hai → co_khoa() = False, mọi hàm trả rỗng, việc chính chạy như cũ.
+  [28/12/2026] KHOÁ DỰ PHÒNG: CLOUDFLARE_API_TOKEN1 + CLOUDFLARE_ACCOUNT_ID1, …2, …3 (hoặc CF_…, _1). Mỗi lúc chỉ dùng MỘT khoá; khoá bị từ chối
+  (hỏng, thu hồi, sai tài khoản) thì chuyển sang khoá kế. Hết hạn mức ngày thì dừng như cũ, KHÔNG chuyển tài khoản để cộng dồn: điều khoản
+  Cloudflare không cho lách hạn mức. Cần thêm neuron: gói Workers Paid ở tài khoản chính, rồi nâng CF_NEURON_NGAY.
+  Khoá số n thiếu ACCOUNT_ID số n thì dùng ACCOUNT_ID chính (hai khoá cùng một tài khoản).
   CF_AI = 0                     tắt hẳn Cloudflare.
   CF_NEURON_NGAY                trần neuron cả ngày của xưởng (mặc định 9000: chừa 10% cho sai số ước tính).
   CF_NEURON_GIAI                trần riêng cho phần GIẢI (mặc định 3500), luôn được chừa lại; phần nhúng véc-tơ chỉ dùng phần còn lại.
@@ -78,7 +82,7 @@ def dat_lai():
     with _KHOA:
         _TT.clear()
         _TT.update({"da_dung_truoc": 0.0, "dung": {"nhung": 0.0, "giai": 0.0}, "model": {}, "goi": 0, "loi": 0, "het": 0,
-                    "het_ngay": False, "da_doc_so": False, "ngay": ngay_utc(), "model_hong": set()})
+                    "het_ngay": False, "da_doc_so": False, "ngay": ngay_utc(), "model_hong": set(), "khoa_hong": set()})
 
 
 def ngay_utc():
@@ -108,8 +112,32 @@ def _so(ten, mac_dinh):
 dat_lai()
 
 
+TEN_CHINH = "CLOUDFLARE_API_TOKEN"
+
+
+def ds_khoa():
+    """[(tên, token, mã tài khoản)]: khoá chính trước, rồi các khoá đánh số. Bỏ khoá thiếu mã tài khoản, trùng, hoặc đã bị từ chối trong lượt này."""
+    chinh = _bien("CF_ACCOUNT_ID")
+    so = sorted({int(m.group(1)) for t in os.environ for m in [re.fullmatch(r"(?:CF|CLOUDFLARE)_API_TOKEN_?(\d{1,2})", t)] if m})
+    def lay(goc, n):
+        return next((v for t in ("CF_%s%d", "CLOUDFLARE_%s%d", "CF_%s_%d", "CLOUDFLARE_%s_%d") for v in [os.environ.get(t % (goc, n), "").strip()] if v), "")
+    ds = [(TEN_CHINH, _bien("CF_API_TOKEN"), chinh)] + [("%s%d" % (TEN_CHINH, n), lay("API_TOKEN", n), lay("ACCOUNT_ID", n) or chinh) for n in so]
+    ra, thay = [], set()
+    for ten, tk, acc in ds:
+        if tk and acc and (tk, acc) not in thay and ten not in _TT["khoa_hong"]:
+            thay.add((tk, acc))
+            ra.append((ten, tk, acc))
+    return ra
+
+
+def _khoa_bi_tu_choi(ma_http, than):
+    """Lỗi của KHOÁ (token sai, bị thu hồi, sai tài khoản), không phải lỗi quyền của riêng một model."""
+    return ma_http == 401 or ma_http == 403 and bool(re.search(r'"code":\s*(10000|9109|7003)\b|authentication error|invalid api token|unauthorized to access requested resource',
+                                                               than if isinstance(than, str) else json.dumps(than), re.I))
+
+
 def co_khoa():
-    return not _tat(_bien("CF_AI", "1")) and bool(_bien("CF_API_TOKEN")) and bool(_bien("CF_ACCOUNT_ID"))
+    return not _tat(_bien("CF_AI", "1")) and bool(ds_khoa())
 
 
 def tran_ngay():
@@ -155,7 +183,8 @@ def ten_ngan(model):
 
 def nhan(model):
     """[27/12/2026] Nhãn cho Quota_SuDung và Meta. Có TÊN khoá để Meta - agent xếp đúng vào Cloudflare (thiếu tên thì Meta coi là Gemini)."""
-    return "xưởng cloudflare-%s [CLOUDFLARE_API_TOKEN]" % ten_ngan(model)
+    k = ds_khoa()
+    return "xưởng cloudflare-%s [%s]" % (ten_ngan(model), k[0][0] if k else TEN_CHINH)
 
 
 def ho(model):
@@ -193,16 +222,23 @@ def _la_het_han_muc(ma_http, than):
 
 def _post(duong, body, timeout=120):
     """POST tới API của tài khoản. Trả (mã http, json|chuỗi). Không ném lỗi mạng ra ngoài: mã 0 = không gọi được."""
-    url = (GOC % _bien("CF_ACCOUNT_ID")) + duong
-    try:
-        r = requests.post(url, headers={"Authorization": "Bearer " + _bien("CF_API_TOKEN"), "Content-Type": "application/json"},
-                          data=json.dumps(body, ensure_ascii=False).encode("utf-8"), timeout=timeout)
-    except requests.RequestException as e:
-        return 0, "lỗi mạng: %s" % type(e).__name__
-    try:
-        return r.status_code, r.json()
-    except ValueError:
-        return r.status_code, (r.text or "")[:500]
+    ma, than = 0, "không có khoá"
+    for ten, token, tai_khoan in ds_khoa():
+        try:
+            r = requests.post((GOC % tai_khoan) + duong, headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+                              data=json.dumps(body, ensure_ascii=False).encode("utf-8"), timeout=timeout)
+        except requests.RequestException as e:
+            return 0, "lỗi mạng: %s" % type(e).__name__
+        try:
+            ma, than = r.status_code, r.json()
+        except ValueError:
+            ma, than = r.status_code, (r.text or "")[:500]
+        if not _khoa_bi_tu_choi(ma, than) or len(ds_khoa()) < 2:       # chỉ khoá HỎNG mới chuyển; hết hạn mức thì trả về để dừng như cũ
+            return ma, than
+        with _KHOA:
+            _TT["khoa_hong"].add(ten)
+        print("ℹ️ Cloudflare: %s bị từ chối, chuyển sang khoá dự phòng." % ten, flush=True)
+    return ma, than
 
 
 def _xu_ly_loi(ma_http, than, model, viec):

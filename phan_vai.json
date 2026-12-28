@@ -1,5 +1,5 @@
 {
-  "_huong_dan": "PHÂN VAI MODEL THEO SỞ TRƯỜNG [26/12/2026]. nhom.tinh = model giỏi nhưng ít lượt (khoảng 20 lượt/ngày mỗi khoá); nhom.nhieu = model nhanh, nhiều lượt (khoảng 500 lượt/ngày mỗi khoá). viec: tên tệp .py → nhóm được dùng trước. tran = số lượt model giỏi tối đa MỖI LƯỢT CHẠY, để việc chạy đêm không dùng hết phần của việc soạn ban ngày; 0 = không giới hạn. suy_nghi = mức suy nghĩ của model giỏi (low, medium, high). Tắt hẳn: bat = false.",
+  "_huong_dan": "PHÂN VAI MODEL THEO SỞ TRƯỜNG [26/12/2026]. nhom.tinh = model giỏi nhưng ít lượt (khoảng 20 lượt/ngày mỗi khoá); nhom.nhieu = model nhanh, nhiều lượt (khoảng 500 lượt/ngày mỗi khoá). viec: tên tệp .py → nhóm được dùng trước. tran = số lượt model giỏi tối đa MỖI LƯỢT CHẠY, để việc chạy đêm không dùng hết phần của việc soạn ban ngày; 0 = không giới hạn. suy_nghi = mức suy nghĩ của model giỏi (low, medium, high). han_giay = hạn chờ một lần gọi model giỏi; bỏ mục này thì chờ tới 600 giây như cũ [28/12/2026]. Tắt hẳn: bat = false.",
   "bat": true,
   "nhom": {
     "tinh": ["gemini-3.8-flash", "gemini-3.6-flash"],
@@ -10,7 +10,7 @@
     "sua_de_xuong": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
     "kiem_dinh_de": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
     "soan_giao_an": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
-    "chuyen_de": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
+    "chuyen_de": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium", "han_giay": 240 },
     "de_cuong": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
     "nghien_cuu": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },
     "tao_kiem_tra_ma_tran_va_dac_ta": { "nhom": "tinh", "tran": 0, "suy_nghi": "medium" },

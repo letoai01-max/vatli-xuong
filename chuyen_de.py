@@ -159,7 +159,13 @@ def goi_gemini(he, nguoi, co_code, cac_model):
             break
         model = ds[0]
         for tran in TRAN_TOKEN:
-            data, model = _goi_mot_lan(he, nguoi, co_code, ds if tran == TRAN_TOKEN[0] else [model], tran)
+            try:
+                data, model = _goi_mot_lan(he, nguoi, co_code, ds if tran == TRAN_TOKEN[0] else [model], tran)
+            except (HetHanMuc, RuntimeError) as e:            # [28/12/2026] gọi lại vì bị cắt cụt mà model đó treo / hết lượt: sang model kế, không bỏ cả chuyên đề
+                if tran == TRAN_TOKEN[0]:
+                    raise
+                loi.append("%s: gọi lại với trần %d không được (%s)" % (model, tran, str(e)[:100]))
+                break
             cand = (data.get("candidates") or [{}])[0]
             text = lay_chu(cand)
             if cand.get("finishReason") == "MAX_TOKENS":

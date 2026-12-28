@@ -21,16 +21,85 @@ KQ = R(200, {"results": [{"url": "https://vinmec.com/a", "title": "Máy khử ru
 class RQ:                                       # requests riêng của tavily, không đụng mô-đun khác
     RequestException = TV.requests.RequestException
     post = staticmethod(post_tv)
+    @staticmethod
+    def get(url, **k): xem.append(url); return TRA["usage"]
+xem = []; TRA["usage"] = R(500, {})
 TV.requests = RQ
-def moi(khoa="bi-mat-tv"): os.environ["TAVILY_API_KEY"] = khoa; TV.dat_lai(); goi.clear()
+def moi(khoa="bi-mat-tv"): os.environ["TAVILY_API_KEY"] = khoa; TV.dat_lai(); goi.clear(); xem.clear()
 
 moi(""); TRA["tv"] = KQ; kt("thiếu khoá: không gọi mạng", TV.tim("x") == [] and not goi)
 moi(); k = TV.tim("x"); kt("tìm: đúng địa chỉ, bỏ link lạ", len(k) == 1 and goi[0][0] == "https://api.tavily.com/search" and goi[0][1]["json"]["search_depth"] == "basic", k)
-moi(); [TV.tim("x") for _ in range(30)]; kt("trần 12 lượt mỗi lần chạy", len(goi) == 12, len(goi))
+moi(); [TV.tim("x%d" % i) for i in range(30)]; kt("trần 12 lượt mỗi lần chạy", len(goi) == 12, len(goi))
 moi(); TRA["tv"] = R(432, {}); TV.tim("x"); TV.tim("y"); kt("hết lượt tháng: gọi một lần rồi thôi", len(goi) == 1)
 moi(); TRA["tv"] = R(401, {}); TV.tim("x"); TV.tim("y"); kt("khoá sai: gọi một lần rồi thôi", len(goi) == 1)
 moi(); os.environ["TAVILY"] = "0"; kt("công tắc tắt", not TV.san_sang()); del os.environ["TAVILY"]
-nh = [k for k in Q._TONG if "tavily" in k]; kt("ghi lượt theo tên khoá, không lộ giá trị", nh == ["xưởng tavily-search [TAVILY_API_KEY]"], nh)
+# [28/12/2026] giữ nhịp tháng, không hỏi trùng, chọn trích đoạn sát chủ đề bằng Cloudflare
+import datetime as dt
+N = lambda con, ngay: TV._tran_theo_nhip(con, dt.date(2026, 12, ngay))
+kt("nhịp tháng: đầu tháng còn nhiều thì đủ 12, gần cạn thì giảm, hết thì 0", [N(1000, 1), N(200, 11), N(20, 11), N(2, 11), N(0, 11), N(500, 31)] == [12, 10, 3, 2, 0, 12], [N(1000, 1), N(200, 11), N(20, 11), N(2, 11), N(0, 11), N(500, 31)])
+TRA["tv"] = KQ
+moi(); TRA["usage"] = R(200, {"key": {"usage": 998, "limit": 1000}, "account": {"plan_usage": 10, "plan_limit": 1000}}); [TV.tim("y%d" % i) for i in range(9)]
+kt("tháng còn 2 lượt: chỉ gọi 2, hỏi hạn mức một lần", len(goi) == 2 and len(xem) == 1, (len(goi), len(xem)))
+moi(); TRA["usage"] = R(200, {"key": {"usage": 5, "limit": None}, "account": None}); [TV.tim("z%d" % i) for i in range(20)]; kt("dữ liệu hạn mức lạ: giữ trần 12", len(goi) == 12, len(goi))
+TRA["usage"] = R(500, {})
+moi(); a = TV.tim("cùng câu"); a.append("sửa"); b = TV.tim("cùng câu"); kt("cùng một câu chỉ tốn 1 lượt", len(goi) == 1 and len(b) == 1); kt("không lấy mạng xã hội", "facebook.com" in goi[0][1]["json"]["exclude_domains"])
+BA = R(200, {"results": [{"url": "https://%s.vn/x" % t, "content": c} for t, c in (("lac", "Giá vé xem phim khoảng 90 nghìn đồng một người."), ("sat", "Tụ điện của máy khử rung có điện dung 32 μF."))]})
+TRA["tv"] = BA; moi(); kt("không có Cloudflare: giữ thứ tự của Tavily", TV.so_lieu(["Tụ điện"])[1] == ["lac.vn", "sat.vn"])
+os.environ["CF_API_TOKEN"], os.environ["CF_ACCOUNT_ID"] = "k", "a" * 32; CF.dat_lai(); C0.dat_lai(); nhung_that = C0.nhung
+C0.nhung = lambda ds, model=None: [[1.0, 0.0] if "Tụ" in d else [0.0, 1.0] for d in ds]
+moi(); kt("có Cloudflare: trích đoạn sát chủ đề lên trước", TV.so_lieu(["Tụ điện"])[1] == ["sat.vn", "lac.vn"])
+def nhung_hong(*a, **k): raise C0.HetNganSach("hết")
+C0.nhung = nhung_hong; moi(); kt("  Cloudflare hết ngân sách: vẫn có số liệu", TV.so_lieu(["Tụ điện"])[1] == ["lac.vn", "sat.vn"]); C0.nhung = nhung_that
+# sổ neuron chung: việc ban ngày không ăn vào phần của chỉ mục ngữ nghĩa
+doc = []
+class Kho: open_by_key = staticmethod(lambda i: "kho")
+def bat_dau_gia(kho, dung=3480): doc.append(kho); C0._TT.update(da_dung_truoc=dung, giai_truoc=dung, da_doc_so=True)
+nho = (T.X.ket_noi, C0.bat_dau); T.X.ket_noi = lambda: (Kho, None, ""); C0.bat_dau = bat_dau_gia; os.environ["GOOGLE_CREDENTIALS"] = "{}"
+CF.dat_lai(); C0.dat_lai(); s1 = [CF.san_sang() for _ in range(3)]; kt("sổ chung báo đã dùng hết phần giải: dừng, chỉ đọc sổ một lần, còn đủ phần nhúng", s1 == [False] * 3 and doc == ["kho"] and C0.con_lai("nhung") > 5000, (s1, doc))
+doc.clear(); C0.bat_dau = lambda k: bat_dau_gia(k, 200); CF.dat_lai(); C0.dat_lai(); kt("sổ chung còn nhiều: dùng bình thường", CF.san_sang() and len(doc) == 1)
+def ket_noi_hong(): raise RuntimeError("x")
+T.X.ket_noi = ket_noi_hong; CF.dat_lai(); C0.dat_lai(); kt("không đọc được sổ: chạy như trước", CF.san_sang())
+doc.clear(); T.X.ket_noi = lambda: (Kho, None, ""); os.environ["CF_DOC_SO"] = "0"; CF.dat_lai(); C0.dat_lai(); kt("CF_DOC_SO = 0: không đọc sổ", CF.san_sang() and not doc); del os.environ["CF_DOC_SO"], os.environ["GOOGLE_CREDENTIALS"]
+T.X.ket_noi, C0.bat_dau = nho; del os.environ["CF_API_TOKEN"], os.environ["CF_ACCOUNT_ID"]; CF.dat_lai(); C0.dat_lai()
+
+# [28/12/2026] nhiều khoá: khoá hỏng thì sang khoá kế; HẾT LƯỢT thì dừng, không chuyển tài khoản
+def dat(**k):
+    for t in [t for t in os.environ if t.startswith(("TAVILY_API", "CLOUDFLARE_", "CF_A"))]: del os.environ[t]
+    os.environ.update(k); TV.dat_lai(); CF.dat_lai(); C0.dat_lai(); goi.clear(); xem.clear()
+ai = lambda: [k["headers"]["Authorization"][7:] for _, k in goi]
+dat(TAVILY_API_KEY="a", TAVILY_API_KEY2="c", TAVILY_API_KEY_1="b", TAVILY_API_KEY3="a", TAVILY_API_KEY10="d", TAVILY_API_KEY4=" "); kt("nhận khoá đánh số đúng thứ tự, bỏ khoá trống và trùng", [k for _, k in TV.ds_khoa()] == ["a", "b", "c", "d"], TV.ds_khoa())
+class TRALOI:
+    def __init__(s, d): s.d = d
+def post_nhieu(url, **k):
+    goi.append((url, k)); return TRA["tv"].d.get(k["headers"]["Authorization"][7:], KQ)
+RQ.post = staticmethod(post_nhieu)
+dat(TAVILY_API_KEY="a", TAVILY_API_KEY1="b"); TRA["tv"] = TRALOI({}); TV.tim("q1"); TV.tim("q2"); kt("khoá chính tốt: không đụng khoá dự phòng", ai() == ["a", "a"], ai())
+dat(TAVILY_API_KEY="a", TAVILY_API_KEY1="b"); TRA["tv"] = TRALOI({"a": R(401, {})}); r = TV.tim("q1"); TV.tim("q2"); kt("khoá chính hỏng: sang khoá dự phòng, không quay lại", len(r) == 1 and ai() == ["a", "b", "b"], ai())
+dat(TAVILY_API_KEY="a", TAVILY_API_KEY1="b"); TRA["tv"] = TRALOI({"a": R(432, {})}); r = TV.tim("q1"); TV.tim("q2"); kt("khoá chính hết lượt tháng: dừng, KHÔNG chuyển tài khoản", r == [] and ai() == ["a"], ai())
+dat(TAVILY_API_KEY="a", TAVILY_API_KEY1="b"); TRA["tv"] = TRALOI({"a": R(401, {}), "b": R(401, {})}); TV.tim("q1"); TV.tim("q2"); kt("mọi khoá hỏng: mỗi khoá hỏi một lần rồi thôi", ai() == ["a", "b"], ai())
+RQ.post = staticmethod(post_tv)
+cfg_, tl = [], {}
+def post_cfn(url, headers=None, data=None, timeout=None, **k):
+    t = headers["Authorization"][7:]; cfg_.append((t, url.split("/accounts/")[1].split("/")[0])); return tl.get(t, R(200, {"result": {"data": [[1.0]]}, "success": True}))
+class RC0:
+    RequestException = C0.requests.RequestException
+    post = staticmethod(post_cfn)
+C0.requests = RC0; K2 = dict(CLOUDFLARE_API_TOKEN="t0", CLOUDFLARE_ACCOUNT_ID="A0", CLOUDFLARE_API_TOKEN1="t1", CLOUDFLARE_ACCOUNT_ID1="A1", CLOUDFLARE_API_TOKEN_2="t2")
+dat(**K2); kt("Cloudflare: mỗi token đi với tài khoản cùng số, thiếu thì dùng tài khoản chính", C0.ds_khoa() == [("CLOUDFLARE_API_TOKEN", "t0", "A0"), ("CLOUDFLARE_API_TOKEN1", "t1", "A1"), ("CLOUDFLARE_API_TOKEN2", "t2", "A0")], C0.ds_khoa())
+C0.nhung(["x"]); kt("  khoá chính tốt: không đụng khoá dự phòng", cfg_ == [("t0", "A0")], cfg_)
+dat(**K2); cfg_.clear(); tl["t0"] = R(401, {"errors": [{"code": 10000, "message": "Authentication error"}]}); C0.nhung(["x"]); C0.nhung(["y"])
+kt("  khoá chính hỏng: sang khoá kế, ghi sổ đúng tên khoá", cfg_ == [("t0", "A0"), ("t1", "A1"), ("t1", "A1")] and C0.nhan("m").endswith("[CLOUDFLARE_API_TOKEN1]"), cfg_)
+dat(**K2); cfg_.clear(); tl["t0"] = R(429, {"errors": [{"code": 4006, "message": "daily free allocation"}]})
+try: C0.nhung(["x"]); e = None
+except C0.HetNganSach as x: e = x
+kt("  khoá chính hết hạn mức ngày: dừng, KHÔNG chuyển tài khoản", e is not None and cfg_ == [("t0", "A0")] and C0._TT["het_ngay"], cfg_)
+dat(**K2); cfg_.clear(); tl["t0"] = R(403, {"errors": [{"code": 5018, "message": "model requires paid plan"}]})
+try: C0.nhung(["x"])
+except RuntimeError: pass
+kt("  lỗi quyền của riêng model: không coi là khoá hỏng", cfg_ == [("t0", "A0")], cfg_)
+dat()
+
+nh = [k for k in Q._TONG if "tavily" in k]; kt("ghi lượt theo tên khoá, không lộ giá trị", sorted(nh) == ["xưởng tavily-search [TAVILY_API_KEY1]", "xưởng tavily-search [TAVILY_API_KEY]"], nh)
 
 TK.time.sleep = lambda s: None; TRA["tv"] = KQ
 moi(); TK.tim_ddg = lambda q: [{"url": "https://a.vn/de.pdf", "tieuDe": "đề"}]; r = TK.tim(["q1"]); kt("DuckDuckGo có kết quả: không tốn lượt Tavily", not goi and r[1] == "DuckDuckGo", r)

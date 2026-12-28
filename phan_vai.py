@@ -13,6 +13,10 @@ Cấu hình: phan_vai.json. Ghi đè bằng biến môi trường hoặc tab Cau
   PHAN_VAI = 0             tắt, xưởng chạy như trước 26/12
   PHAN_VAI_TINH            danh sách model giỏi, cách nhau dấu phẩy
   PHAN_VAI_NHIEU           danh sách model nhanh
+  PHAN_VAI_HAN_GIAY        [28/12/2026] hạn chờ một lần gọi model giỏi (giây), áp cho mọi việc trong bảng; 0 = tắt hạn riêng
+
+[28/12/2026] han_giay trong phan_vai.json: một lần gọi model giỏi quá số giây này thì bỏ, không chờ đủ 600 giây như trước. Quá hạn lần 1: gọi lại với mức
+suy nghĩ "low"; lần 2: thôi dùng model đó trong lượt chạy, xuống model kế. Việc không khai báo han_giay chạy y như cũ.
 """
 import json
 import os
@@ -22,6 +26,8 @@ import threading
 
 _KHOA = threading.Lock()
 _DEM = {"tinh": 0, "da_bao": False}
+_CHAM = {}                                   # [28/12/2026] model → số lần quá hạn chờ trong lượt chạy này
+HAN_MAC_DINH = 600
 _CH = None
 
 
@@ -82,6 +88,8 @@ def sap_xep(goc):
 
 def con_luot(model):
     """Model giỏi còn trong trần của lượt chạy này không."""
+    if _CHAM.get(model, 0) >= 2:
+        return False
     v = vai() or {}
     tran = int(v.get("tran") or 0)
     if not tran or model not in nhom("tinh"):
@@ -98,5 +106,28 @@ def da_dung(model):
 
 def suy_nghi(model):
     v = vai()
+    if _CHAM.get(model):
+        return "low"
     m = str((v or {}).get("suy_nghi") or "low")
     return m if v and model in nhom("tinh") and m in ("low", "medium", "high") else "low"
+
+
+def han_giay(model):
+    """[28/12/2026] Hạn chờ (giây) cho một lần gọi. Chỉ model giỏi của việc có khai báo han_giay mới bị rút ngắn; còn lại 600 như cũ."""
+    v = vai()
+    if not v or model not in nhom("tinh"):
+        return HAN_MAC_DINH
+    try:
+        h = int(float(_bien("PHAN_VAI_HAN_GIAY") or v.get("han_giay") or 0))
+    except (TypeError, ValueError):
+        h = 0
+    return max(60, min(h, HAN_MAC_DINH)) if h > 0 else HAN_MAC_DINH
+
+
+def bao_cham(model):
+    """[28/12/2026] Ghi nhận một lần quá hạn chờ (chỉ tính khi hạn đã rút ngắn, để việc khác không đổi cách chạy)."""
+    if han_giay(model) >= HAN_MAC_DINH:
+        return
+    with _KHOA:
+        _CHAM[model] = lan = _CHAM.get(model, 0) + 1
+    print("🐢 %s không trả lời trong %d giây (lần %d) – %s." % (model, han_giay(model), lan, "gọi lại với mức suy nghĩ thấp" if lan == 1 else "thôi dùng model này trong lượt chạy"), flush=True)

@@ -727,9 +727,11 @@ def _goi_gemini_mot_khoa(payload, ds_model, key, ten_khoa="", cho=True):
             try:
                 r = requests.post("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model,
                                   headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-                                  data=json.dumps(goi), timeout=600)
+                                  data=json.dumps(goi), timeout=PV.han_giay(model) if PV and hasattr(PV, "han_giay") else 600)   # [28/12] việc có khai báo han_giay thì không chờ đủ 10 phút
             except requests.RequestException as e:
                 _ghi_quota(model, ten_khoa, 0, treo=True)
+                if isinstance(e, requests.Timeout) and PV and hasattr(PV, "bao_cham"):
+                    PV.bao_cham(model)
                 ds_loi.append("%s: %s" % (model, str(e)[:120])); co_loi_khac = True
                 break
             if r.status_code == 200:
