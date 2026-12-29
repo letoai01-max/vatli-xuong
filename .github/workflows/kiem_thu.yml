@@ -137,3 +137,8 @@ jobs:
         run: |
           pip install pygltflib
           python kiem_thu_ke_hoach_3d.py
+
+      # [29/12/2026] Agent video V4.1 (QA kĩ thuật, render timeline/manifest, mô phỏng theo phương trình, đồ thị vẽ dần).
+      # Đặt CUỐI CÙNG: bước này hỏng cũng không chặn kiểm thử của agent khác. Chỉ đọc el_bieu_thuc.py, không sửa gì.
+      - name: Kiểm thử Agent video (kiem_dinh_video, render V4.1)
+        run: python kiem_thu_video_v4.py
