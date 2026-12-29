@@ -27,7 +27,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-PHIEN_BAN = "qa-4.0.0"
+PHIEN_BAN = "qa-4.2.0"   # [29/12/2026] 4.2: bỏ qua khoảng lặng trong intro/outro
 TZ = timezone(timedelta(hours=7))
 HO_SO_MAC_DINH = {"rong": 1280, "cao": 720, "fps": 25.0, "lech_do_dai_giay": 1.5, "den_vua": 1.0, "den_nghiem_trong": 2.0,
                   "lang_giay": 2.5, "lufs_thap": -30.0, "lufs_cao": -9.0, "lech_lufs": 2.0, "dinh_toi_da": -0.5,
@@ -149,8 +149,12 @@ def danh_gia(sl, ho_so=None):
                 loi.append(_loi("ki_thuat", "khung_den", muc, "giây %.1f–%.1f" % (a, b), "Đoạn hình đen %.1f giây." % d, "blackdetect", "Kiểm cảnh tại mốc này, dựng lại."))
     if sl.get("lang") is not None:
         da_do.add("am_thanh")
+        tl_ = sl.get("timeline") or {}                     # [29/12/2026] 4.2: intro/outro của thầy có thể không tiếng – không tính
+        p_dau, p_cuoi = float(tl_.get("phanDau") or 0), float(tl_.get("phanCuoi") or 0)
         for (a, d) in sl["lang"]:
             dd = d if d is not None else max(0.0, do_dai - a)
+            if (p_dau and a + dd <= p_dau + 0.3) or (p_cuoi and a >= do_dai - p_cuoi - 0.3):
+                continue
             if dd >= hs["lang_giay"] and a < do_dai - 0.3:
                 loi.append(_loi("am_thanh", "lang_dai", "vua", "giây %.1f" % a, "Khoảng lặng %.1f giây (giọng đọc có thể bị thiếu)." % dd, "silencedetect -50 dB"))
     al = sl.get("amLuong")
