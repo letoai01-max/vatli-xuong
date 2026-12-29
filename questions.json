@@ -2167,17 +2167,6 @@
     "lop": "11"
   },
   {
-    "ma_cau": "C-1Q3GxVbx-025",
-    "noi_dung": "Câu 5: Cho một khối khí lí tưởng đơn nguyên tử thực hiện các quá trình biến đổi trạng thái được mô tả trên đồ thị (p,V) như hình bên.\n- Từ trạng thái (1) sang trạng thái (2) là đường thẳng kéo dài đi qua gốc tọa độ O.\n- Từ trạng thái (2) sang trạng thái (3) là quá trình đẳng nhiệt.\n- Từ trạng thái (3) sang trạng thái (1) là quá trình đẳng áp.\nBiết áp suất, thể tích và nhiệt độ tuyệt đối của khối khí ở trạng thái (1) lần lượt là $p_1 = 1\\text{ atm}$, $V_1 = 5\\text{ lít}$ và $T_1 = 300\\text{ K}$; áp suất ở trạng thái (2) $p_2 = 2\\text{ atm}$; lấy $1\\text{ atm} = 1,013.10^5\\text{ N/m}^2$.",
-    "phuong_an": "a) Quá trình biến đổi từ trạng thái (1) sang trạng thái (2) là quá trình đẳng nhiệt.\nb) Nhiệt độ của khối khí ở trạng thái (2) là 1200 K.\nc) Thể tích của khối khí ở trạng thái (3) là 20 lít.\nd) Độ lớn công của khối khí thực hiện khi chuyển từ trạng thái (1) đến trạng thái (2) là 235,25 J.",
-    "dap_an": "a) S, b) Đ, c) Đ, d) S",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
-    "lop": "12"
-  },
-  {
     "ma_cau": "C-1Q3GxVbx-027",
     "noi_dung": "Câu 2: Một nguồn điện không đổi có suất điện động E = 20 V, điện trở trong r được mắc với biến trở R thành mạch điện kín. Đồ thị hình dưới mô tả sự thay đổi của công suất tiêu thụ ở mạch ngoài theo giá trị R. Công suất tiêu thụ cực đại ($P_{max}$) ở mạch ngoài là bao nhiêu W?",
     "phuong_an": "",
@@ -2495,60 +2484,5 @@
     "link_anh": "",
     "dang": "Tự luận",
     "lop": "10"
-  },
-  {
-    "ma_cau": "C-17FYR1-m-001",
-    "noi_dung": "Từ trường là dạng vật chất tồn tại trong không gian và có tính chất cơ bản nào sau đây?",
-    "phuong_an": "A. Gây ra lực hấp dẫn lên các vật đặt trong nó.\nB. Gây ra lực điện tác dụng lên các điện tích đứng yên.\nC. Gây ra lực từ tác dụng lên dòng điện hoặc lên nam châm đặt trong nó.\nD. Gây ra hiện tượng khúc xạ ánh sáng khi truyền qua.",
-    "dap_an": "C",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-17FYR1-m-012",
-    "noi_dung": "Một máy biến áp lí tưởng có số vòng dây của cuộn sơ cấp lớn hơn số vòng dây của cuộn thứ cấp. Khi dòng điện xoay chiều chạy qua máy biến áp này, nó có tác dụng nào sau đây?",
-    "phuong_an": "A. Làm tăng điện áp hiệu dụng và làm tăng tần số.\nB. Làm giảm điện áp hiệu dụng và giữ nguyên tần số.\nC. Làm tăng điện áp hiệu dụng và giữ nguyên tần số.\nD. Làm giảm điện áp hiệu dụng và làm giảm tần số.",
-    "dap_an": "B",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-17FYR1-m-017",
-    "noi_dung": "Khi tìm hiểu về hiện tượng cảm ứng điện từ và dòng điện xoay chiều:",
-    "phuong_an": "a) Hiện tượng cảm ứng điện từ là hiện tượng xuất hiện dòng điện cảm ứng trong mạch kín khi từ thông qua mạch đó biến thiên.\nb) Định luật Faraday cho biết độ lớn suất điện động cảm ứng trong mạch kín tỉ lệ nghịch với tốc độ biến thiên từ thông qua mạch đó.\nc) Suất điện động hiệu dụng U và suất điện động cực đại U0 của máy phát điện xoay chiều liên hệ với nhau bởi biểu thức U = U0/\\sqrt{2}.\nd) (Thực tiễn) Máy biến áp hoạt động dựa trên hiện tượng cảm ứng điện từ và chỉ có thể biến đổi được điện áp của dòng điện xoay chiều.",
-    "dap_an": "a) Đ, b) S, c) Đ, d) Đ",
-    "loi_giai": "a) Đúng. Đó là định nghĩa hiện tượng cảm ứng điện từ. b) Sai. Độ lớn suất điện động cảm ứng tỉ lệ thuận với tốc độ biến thiên từ thông. c) Đúng. U = U0/\\sqrt{2} là hệ thức giữa giá trị hiệu dụng và cực đại. d) Đúng. Máy biến áp hoạt động dựa trên cảm ứng điện từ.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-17FYR1-m-020",
-    "noi_dung": "Điện áp hiệu dụng giữa hai đầu cuộn sơ cấp và điện áp hiệu dụng giữa hai đầu cuộn thứ cấp của một máy biến áp lí tưởng khi hoạt động không tải lần lượt là $240\\text{ V}$ và $60\\text{ V}$. Tỉ số giữa số vòng dây của cuộn sơ cấp và số vòng dây của cuộn thứ cấp bằng bao nhiêu?",
-    "phuong_an": "",
-    "dap_an": "4",
-    "loi_giai": "$U_1/U_2 = N_1/N_2 = 240/60 = 4$",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1oJMoOGc-034",
-    "noi_dung": "Cho một chất điểm dao động điều hòa có phương trình vận tốc $v = -20\\pi\\sin\\left(5\\pi t + \\frac{\\pi}{6}\\right)(\\text{cm}/\\text{s})$.",
-    "phuong_an": "a) Vận tốc của vật biến đổi điều hòa theo thời gian chậm pha $\\frac{\\pi}{2}$ so với li độ.\nb) Tần số góc của dao động là $5\\pi\\text{rad}/\\text{s}$.\nc) Biên độ dao động của chất điểm là $2\\text{ cm}$ (đã sửa).\nd) Gia tốc cực đại của vật có độ lớn bằng $100\\pi^2\\text{ cm}/\\text{s}^2$.",
-    "dap_an": "a) Đ, b) Đ, c) S, d) Đ",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
-    "lop": "11"
   }
 ]
