@@ -1,26 +1,30 @@
 {
-  "cap_nhat": "2026-12-29T07:29:31+07:00",
+  "cap_nhat": "2026-12-30T05:03:37+07:00",
   "nha_cung_cap": "Cloudflare Workers AI",
   "goi_mien_phi": 10000,
   "tran_xuong": 9000.0,
   "tran_giai": 3500.0,
   "hom_nay": "2026-12-29",
-  "da_dung": 47.8,
+  "da_dung": 111.4,
   "dat_lai_luc": "2026-12-30T07:00+07:00",
   "ghi_chu": "Số neuron là ước tính của xưởng theo bảng giá công bố; số thật xem ở trang Workers AI của Cloudflare.",
   "ngay": [
     {
       "ngay": "2026-12-29",
-      "neuron": 47.8,
-      "nhung": 47.8,
-      "giai": 0.0,
-      "goi": 9,
+      "neuron": 111.4,
+      "nhung": 52.1,
+      "giai": 59.3,
+      "goi": 11,
       "loi": 0,
       "het": 0,
       "model": {
         "bge-m3": {
-          "goi": 9,
-          "neuron": 47.8
+          "goi": 10,
+          "neuron": 52.1
+        },
+        "glm-4.7-flash": {
+          "goi": 1,
+          "neuron": 59.3
         }
       }
     },
