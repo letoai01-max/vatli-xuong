@@ -2484,5 +2484,16 @@
     "link_anh": "",
     "dang": "Tự luận",
     "lop": "10"
+  },
+  {
+    "ma_cau": "C-1sdgebN1-003",
+    "noi_dung": "Trong hệ tọa độ $(V, T)$, đường đẳng nhiệt là",
+    "phuong_an": "A. đường thẳng có phương qua O.\nB. đường thẳng vuông góc trục T.\nC. đường thẳng vuông góc trục V.\nD. đường hyperbol.",
+    "dap_an": "B",
+    "loi_giai": "Tóm tắt: $\\text{Hệ tọa độ } (V, T)$; $T = \\text{const}$.\nĐặc điểm của quá trình đẳng nhiệt: Trong quá trình đẳng nhiệt, nhiệt độ của khối khí được giữ không đổi. $T = \\text{const}$.\nDạng đồ thị trong hệ tọa độ (V, T) Vì nhiệt độ $T$ không đổi trong khi thể tích $V$ thay đổi nên trên đồ thị trong hệ tọa độ $(V, T)$, đường đẳng nhiệt là một đường thẳng vuông góc với trục nhiệt độ $T$.\nĐường đẳng nhiệt trong hệ tọa độ $(V, T)$ là đường thẳng vuông góc với trục $T$.\nĐáp án: B.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
   }
 ]
