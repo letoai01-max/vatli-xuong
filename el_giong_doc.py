@@ -9,6 +9,7 @@ Mỗi màn hình được một tệp MP3 "lời giảng" để học sinh tự 
      học sinh khiếm thính).
 Lỗi một màn không làm hỏng các màn khác. Hết hạn mức Gemini khi chưa có kịch bản nào -> HOAN; màn đã có kịch bản vẫn được đọc.
 [18/12/2026] Tạo mới.
+[29/12/2026] Nhận cả khi AI trả danh sách thay vì đối tượng (lỗi "'list' object has no attribute 'get'" ở hai bài gần nhất).
 """
 import asyncio
 import re
@@ -53,7 +54,39 @@ def ai_viet_loi_giang(ds, ten_bai):
                 "CÁC MÀN:\n" + json.dumps(man, ensure_ascii=False) +
                 "\n\nTrả về JSON: {\"loiGiang\": {\"<id màn>\": \"kịch bản\", …}}.")
     kq, _ = el_ai.goi_ai_json(loi_nhac, nhiet_do=0.4, max_tokens=16000)
-    return {str(k): str(v) for k, v in (kq.get("loiGiang") or {}).items() if str(v or "").strip()}
+    return doc_kich_ban(kq, ds)
+
+
+def doc_kich_ban(kq, ds):
+    """[29/12/2026] Nhận mọi khuôn AI hay trả: {"loiGiang": {id: chữ}} | {"loiGiang": [{…}]} | [{"id", "loiGiang"}] | {id: chữ} | danh sách chữ đúng thứ tự."""
+    ma = [m["manHinh"] for m in ds]
+    khoa_chu = ("loiGiang", "kichBan", "kich_ban", "noiDung", "text", "script")
+
+    def chu(v):
+        if isinstance(v, dict):
+            v = next((v[k] for k in khoa_chu if isinstance(v.get(k), str)), "")
+        return v.strip() if isinstance(v, str) else ""
+    if isinstance(kq, dict) and "loiGiang" in kq and not isinstance(kq["loiGiang"], str):
+        kq = kq["loiGiang"]
+    if isinstance(kq, list) and len(kq) == 1 and isinstance(kq[0], dict) and isinstance(kq[0].get("loiGiang"), (dict, list)):
+        kq = kq[0]["loiGiang"]
+    ra = {}
+    if isinstance(kq, dict):
+        ra = {str(k): chu(v) for k, v in kq.items()}
+    elif isinstance(kq, list):
+        if kq and all(isinstance(x, str) for x in kq):
+            ra = dict(zip(ma, map(chu, kq))) if len(kq) == len(ma) else {}      # lệch số lượng thì không đoán
+        for x in kq:
+            if isinstance(x, dict):
+                i = next((x[k] for k in ("id", "manHinh", "ma") if x.get(k)), None)
+                if i:
+                    ra[str(i)] = chu(x)
+                else:
+                    ra.update({str(k): chu(v) for k, v in x.items() if str(k) in ma})
+    ra = {k: v for k, v in ra.items() if k in ma and v}
+    if not ra:
+        raise ValueError("AI trả lời giảng sai khuôn")
+    return ra
 
 
 async def _edge(chu, giong, toc_do):
@@ -95,7 +128,11 @@ def tao_giong_doc(ds, ts, phien, dong_ho=None, cong_cu=None):
         lo = can_viet[i:i + MAN_MOI_LAN_AI]
         phien.buoc(f"AI viết lời giảng {i + 1}–{i + len(lo)}/{len(can_viet)} màn", 5 + 30 * i // max(1, len(can_viet)))
         try:
-            kich_ban.update(cc["viet"](lo, ts.get("tenBai", "")))
+            try:
+                kich_ban.update(cc["viet"](lo, ts.get("tenBai", "")))
+            except (ValueError, TypeError, AttributeError) as e:      # sai khuôn: hỏi lại đúng một lần
+                phien.nhat_ky("AI viết lời giảng", "sai khuôn, hỏi lại: " + str(e)[:100])
+                kich_ban.update(cc["viet"](lo, ts.get("tenBai", "")))
         except HetHanMuc as e:
             het = "Gemini hết hạn mức – " + str(e)[:120]
             phien.canh_bao(het)

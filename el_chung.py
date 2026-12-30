@@ -97,6 +97,24 @@ class LoiGoi(ValueError):
     """Gói việc không hợp lệ (đã gom đủ mọi lỗi)."""
 
 
+def dang_bat(ten):
+    """[29/12/2026] Công tắc từng phần nâng cấp, không cần sửa mã: GitHub > Settings > Secrets and variables > Actions > Variables > EL_TAT.
+    EL_TAT = "tat_ca" (về hành vi trước 29/12) hoặc danh sách cách nhau dấu phẩy: soat_hinh, so_do_thay_anh, soat_noi_dung, don_hoc_lieu, sua_khoa."""
+    tat = {x.strip() for x in os.environ.get("EL_TAT", "").lower().split(",")}
+    return not ({"tat_ca", ten} & tat)
+
+
+def an_toan(ten, ham, du_phong):
+    """Chạy một phần nâng cấp: đang tắt hoặc gặp lỗi bất ngờ thì dùng du_phong, việc chính vẫn chạy như bản cũ."""
+    if not dang_bat(ten):
+        return du_phong
+    try:
+        return ham()
+    except Exception as e:  # noqa: BLE001 – phần phụ không được làm hỏng việc chính
+        print(f"  [bỏ qua lỗi] phần nâng cấp '{ten}': {type(e).__name__}: {str(e)[:160]}", flush=True)
+        return du_phong
+
+
 class HetHanMuc(RuntimeError):
     """Hết hạn mức AI – lượt dừng, Apps Script gửi lại sau hoanDen (mặc định 60 phút như phan_tich_de.py)."""
 

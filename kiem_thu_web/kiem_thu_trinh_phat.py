@@ -11,6 +11,18 @@ def kiem(ten, ok, them=""):
     print(("  ✔ " if ok else "  ✘ ") + ten + ("" if ok else "  → %s" % (them,)))
     if not ok: LOI.append(ten)
 
+def goi_that():                                              # như bài thật: có trợ lí, hỏi tên, bài kiểm tra xáo trộn, hình vẽ, mô phỏng trỏ sai
+    import el_hoc_lieu as H
+    g = copy.deepcopy(el_mau.storyboard_mau()); png, _ = H.ve_png({"doiTuong": [{"kieu": "do_thi", "duong": [{"diem": [[0, 0], [4, 8]]}]}]})
+    g["manHinh"][1]["hocLieu"] = [{"loai": "anh", "moTa": "Đồ thị", "alt": "Đồ thị d theo t", "url": "drive:H", "nguon": "d25", "aiTao": True, "cachTao": "ve_code"}]
+    for k in range(5): g["manHinh"].append({"id": "kt%d" % (k + 1), "ten": "Kiểm tra – Câu %d" % (k + 1), "tieuDe": "Câu %d" % (k + 1), "loai": "cau_hoi", "nhom": "kiem_tra", "tuongTac": {"loai": "dien_so", "cauHoi": "1+%d?" % k, "dapAn": 1 + k, "tinhDiem": True}})
+    sb = el_storyboard.chuan_hoa(g); sb["kiemTra"] = {"bat": True, "soMaDe": 4}
+    for m in sb["manHinh"]: m["hocLieu"] = [h for h in m["hocLieu"] if h["url"] == "drive:H"]
+    b = X.ban_hoc_sinh(sb, "KT-2"); b["hocTap"] = {"url": "https://khong.co/x", "khoa": "k", "tutor": True, "hoiTen": True}
+    for m in b["manHinh"]:
+        for h in m.get("hocLieu") or []: h["url"] = "assets/h.png"
+    d = tempfile.mkdtemp(); zipfile.ZipFile(io.BytesIO(X.dung_goi(b, {"assets/h.png": png}, "local"))).extractall(d); return "file://" + d + "/index.html"
+
 def goi(che_do, nhan=1):
     goc = copy.deepcopy(el_mau.storyboard_mau())
     goc["manHinh"].insert(5, {"id": "mhlab", "ten": "Phòng thí nghiệm ảo", "loai": "mo_phong", "mucTieuIds": ["mt2"], "tieuDe": "Khảo sát tầm xa", "tuongTac": copy.deepcopy(el_lab.MAU_NEM_NGANG)})
@@ -82,6 +94,22 @@ with sync_playwright() as p:
     for i in range(13):
         if pg.evaluate("() => document.documentElement.scrollWidth > innerWidth + 1"): tran.append(i + 1)
         if i < 12: tiep(pg)
-    kiem("màn 390 px: không màn nào tràn ngang", not tran and not L, (tran, L)); br.close()
+    kiem("màn 390 px: không màn nào tràn ngang", not tran and not L, (tran, L)); 
+    print("6. Bài như thật: mở bài, phóng to hình, trợ lí, câu kiểm tra")
+    pg, L = mo(goi_that(), w=1100, h=760); kiem("màn mở bài có tên bài, số màn và mục tiêu", "phút" in pg.inner_text(".el-hoi-ten") and pg.locator(".el-bd-mt li").count() >= 1, pg.inner_text(".el-goc, body"))
+    pg.click("button:has-text('Bỏ qua')"); pg.wait_for_timeout(200); tiep(pg)
+    kiem("chú thích hình không lộ mã nội bộ", "d25" not in pg.inner_text(".el-hl figcaption") and "xưởng vẽ" in pg.inner_text(".el-hl figcaption"), pg.inner_text(".el-hl"))
+    pg.click(".el-phong"); kiem("bấm hình: mở xem lớn", pg.locator(".el-xem img").is_visible()); pg.click(".el-xem img"); w = pg.evaluate("()=>document.querySelector('.el-xem img').getBoundingClientRect().width")
+    pg.keyboard.press("Escape"); kiem("chạm lần nữa phóng gấp đôi, Esc đóng và trả tiêu điểm", w > 1100 and not pg.locator(".el-xem").count() and pg.evaluate("()=>document.activeElement.className") == "el-phong", w)
+    kiem("câu kiểm tra đánh số 1 → 5 đúng thứ tự hiện ra", [x for x in pg.locator(".el-ml-muc").all_inner_texts() if "Câu" in x and "Kiểm tra –" in x] and
+         [int(x.split("Câu")[1].split()[0]) for x in pg.locator(".el-ml-muc").all_inner_texts() if "Kiểm tra –" in x] == [1, 2, 3, 4, 5], pg.locator(".el-ml-muc").all_inner_texts())
+    che = pg.evaluate("()=>{const a=document.querySelector('.el-tutor-nut').getBoundingClientRect(),f=document.querySelector('.el-chan').getBoundingClientRect();return a.top>=f.top-1&&[...document.querySelectorAll('.el-chan button')].every(b=>{const r=b.getBoundingClientRect();return r.right<a.left||r.left>a.right})}")
+    kiem("nút trợ lí nằm trong thanh dưới, không che nội dung hay nút khác", che); pg.click(".el-tutor-nut"); kiem("mở được khung trợ lí", pg.locator(".el-tutor").is_visible()); pg.click(".el-tutor-nut")
+    for _ in range(40):
+        if pg.locator(".el-chan button").last.is_disabled(): break
+        tiep(pg)
+    kiem("màn cuối nhắc câu chưa trả lời và dẫn về đúng câu", pg.locator(".el-con button").count() > 3 and not L, L); t = pg.locator(".el-con button").first.inner_text(); pg.locator(".el-con button").first.click(); kiem("bấm vào → tới đúng câu", t in pg.inner_text(".el-ml-muc.el-dang"))
+    pg, L = mo(goi_that(), w=390, h=780); pg.click("button:has-text('Bỏ qua')"); kiem("điện thoại: ba nút dưới không chồng nhau", pg.evaluate("()=>{const a=document.querySelector('.el-tutor-nut').getBoundingClientRect();return [...document.querySelectorAll('.el-chan button')].every(b=>{const r=b.getBoundingClientRect();return r.right<=a.left||r.left>=a.right})}"))
+    br.close()
 if LOI: print("\n❌ HỎNG %d ca: %s" % (len(LOI), "; ".join(LOI))); sys.exit(1)
 print("\nTẤT CẢ ĐẠT")

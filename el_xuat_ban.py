@@ -17,7 +17,7 @@ import re
 import zipfile
 from xml.etree import ElementTree as ET
 
-from el_chung import bam_ngan, bay_gio_iso
+from el_chung import an_toan, bam_ngan, bay_gio_iso
 
 THU_MUC_RUNTIME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "elearning_runtime")
 TOI_DA_TEP = 50 * 1024 * 1024
@@ -49,14 +49,33 @@ def kiem_cong_xuat_ban(sb, kd, xac_nhan):
     return loi
 
 
+RE_MA_KHOI = re.compile(r"^\s*[dp]\d+(\s*[,;/ -]\s*[dp]\d+)*\s*$", re.I)
+CACH_VE = ("ve_code",)
+
+
+def nguon_hoc_sinh(h):
+    """[29/12/2026] Ghi nguồn cho học sinh: bỏ mã khối nội bộ của giáo án ("d25"); hình xưởng tự vẽ không được ghi là của SGK."""
+    h = dict(h)
+    if RE_MA_KHOI.match(str(h.get("nguon") or "")):
+        h["nguon"] = ""
+    if h.get("aiTao") and h.get("cachTao") in CACH_VE:
+        h["nguon"] = h.get("nguon") or "Hình do xưởng vẽ bằng code (AI hỗ trợ, đã tự kiểm tra)"
+        h["banQuyen"] = "Tự tạo – dùng tự do trong nhà trường"
+    return h
+
+
 def ban_hoc_sinh(sb, ma_phat_hanh):
+    from el_storyboard import sua_khoa
     bai = {k: v for k, v in sb.items() if k not in TRUONG_NOI_BO_BAI}
     bai["maPhatHanh"] = ma_phat_hanh
     bai["manHinh"] = []
     for mh in sb.get("manHinh", []):
         m = {k: v for k, v in mh.items() if k not in TRUONG_NOI_BO_MH}
         if m.get("tuongTac"):
-            m["tuongTac"] = {k: v for k, v in m["tuongTac"].items() if k != "xacMinhGV"}
+            goc = {k: v for k, v in m["tuongTac"].items() if k != "xacMinhGV"}
+            m["tuongTac"] = an_toan("sua_khoa", lambda g=goc: sua_khoa(g), goc)
+        if m.get("hocLieu"):
+            m["hocLieu"] = [nguon_hoc_sinh(h) for h in m["hocLieu"]]
         bai["manHinh"].append(m)
     bai["mucTieu"] = [{"id": x["id"], "noiDung": x["noiDung"]} for x in sb.get("mucTieu", [])]
     return bai

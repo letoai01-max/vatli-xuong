@@ -16,7 +16,7 @@ import re
 
 import el_bieu_thuc as BT
 from el_ai import goi_ai_json
-from el_chung import PHIEN_BAN_SCHEMA
+from el_chung import PHIEN_BAN_SCHEMA, an_toan
 
 SO_VONG_SUA = 2
 LOAI_MAN_HINH = ("mo_dau", "muc_tieu", "tinh_huong", "khai_niem", "cong_thuc", "quy_trinh",
@@ -400,7 +400,7 @@ KHUON = """{
    "id": "mh1", "ten": "...", "loai": "mo_dau|muc_tieu|tinh_huong|khai_niem|cong_thuc|quy_trinh|thi_nghiem|so_sanh|vi_du|cau_hoi|mo_phong|tong_ket|danh_gia",
    "mucTieuIds": ["mt1"], "tieuDe": "...", "noiDung": "văn bản ngắn, gạch đầu dòng bằng '- ', **đậm**, $công thức$",
    "loiDan": "lời dẫn/hướng dẫn đọc", "thoiLuongGiay": 60, "nguon": ["d12", "d13"], "canXacMinh": false,
-   "hocLieu": [{"loai": "anh|so_do|video|am_thanh|tep", "moTa": "học liệu cần có", "alt": "mô tả thay thế", "nguon": "", "banQuyen": ""}],
+   "hocLieu": [{"loai": "anh|so_do|video", "moTa": "học liệu cần có", "alt": "mô tả thay thế", "nguon": "", "banQuyen": ""}],
    "tuongTac": null HOẶC một trong:
      {"loai": "mcq_mot"|"mcq_nhieu", "cauHoi": "...", "phuongAn": [{"noiDung": "...", "dung": true, "phanHoi": "vì sao đúng/sai"}], "goiY": "...", "giaiThich": "..."}
      {"loai": "dung_sai", "cauHoi": "...", "menhDe": [{"noiDung": "...", "dung": true, "giaiThich": "..."}]}
@@ -432,7 +432,10 @@ Khung tham khảo (KHÔNG phải khuôn cứng): giới thiệu & mục tiêu ->
 -> khám phá/thí nghiệm/mô phỏng khi phù hợp -> luyện tập có phản hồi -> vận dụng -> tổng kết, tự đánh giá.
 Yêu cầu: ít nhất 1/3 số màn có tương tác; mỗi mục tiêu có ít nhất một tương tác đánh giá; mỗi màn ≤ {SO_TU_TOI_DA} từ;
 đáp án lấy từ giáo án hoặc tính đúng từ dữ kiện giáo án; mô phỏng chỉ dùng công thức có trong giáo án;
-nguon dùng mã khối [d..] bên dưới. Học liệu: mô tả cần có, KHÔNG tự đặt url.
+nguon dùng mã khối [d..] bên dưới. Học liệu: mô tả cụ thể hình cần thấy gì, KHÔNG tự đặt url, nguon, banQuyen. Chọn loai "so_do" cho đồ thị, bảng, thí nghiệm, dụng cụ, quy trình; "anh" chỉ cho cảnh thật ngoài đời;
+Câu hỏi: trắc nghiệm 4 phương án dài tương đương, phương án nhiễu là sai lầm thường gặp; phân loại thì mỗi nhóm ít nhất 2 mục; lời giải viết cho học sinh đọc,
+dứt khoát, kết quả cuối trùng dapAn; mo_phong thì doThi.x là kyHieu một biến, doThi.y là kyHieu một đầu ra.
+Cần tương tác tham số thì dùng tuongTac mo_phong, không yêu cầu tệp GeoGebra hay phần mềm ngoài.
 
 GIÁO ÁN:
 {chr(10).join(dong)}
@@ -447,22 +450,128 @@ def loi_nhac_sua(sb, loi):
             "\n\nSTORYBOARD:\n" + json.dumps(sb, ensure_ascii=False))
 
 
+KHOA_BIET = ("loai", "cauHoi", "phuongAn", "noiDung", "dung", "phanHoi", "goiY", "giaiThich", "menhDe", "dapAn", "saiSo", "saiSoTuongDoi", "donVi", "doanVan", "oTrong", "cap", "trai", "phai",
+             "buoc", "nhom", "ten", "muc", "luaChon", "denManHinh", "bien", "kyHieu", "min", "max", "macDinh", "dauRa", "bieuThuc", "soLe", "doThi", "gioiHanMoHinh", "thamSo", "hangSo", "nen", "vat",
+             "doDac", "nhiemVu", "duDoan", "ketLuan", "tKetThuc", "vecto", "mau", "vet", "kieu", "tiLe", "nhan")
+
+
+def sua_khoa(o):
+    """[29/12/2026] AI gõ sai tên trường (vd "giaiThisch") làm mất lời giải mà không ai biết: đổi về tên đúng khi chỉ sai chút ít và tên đúng chưa có."""
+    import difflib
+    if isinstance(o, list):
+        return [sua_khoa(x) for x in o]
+    if not isinstance(o, dict):
+        return o
+    ra = {}
+    for k, v in o.items():
+        if isinstance(k, str) and len(k) > 5 and k not in KHOA_BIET:
+            gan = difflib.get_close_matches(k, KHOA_BIET, 1, 0.88)
+            if gan and gan[0] not in o:
+                k = gan[0]
+        ra[k] = sua_khoa(v)
+    return ra
+
+
+RE_LOI_THUA = re.compile(r"giáo\s*án|làm tròn hoặc|giá trị chuẩn|theo khuôn|\bJSON\b|\bAI\b", re.I)
+
+
+def _cac_so(s):
+    s = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2", str(s or ""))
+    return [float(x.replace(",", ".")) for x in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)?", s)]
+
+
+def soat_noi_dung(sb):
+    """[29/12/2026] Lỗi nội dung hay lọt trên bài thật. Trả [{ma, mucDo, tieuChi, manHinh, noiDung, cachSua}] – không chặn, chỉ cảnh báo."""
+    import difflib
+    ra, tn, dai, luyen, kt = [], 0, 0, [], []
+
+    def them(ma, muc, tc, m, nd, sua=""):
+        ra.append({"ma": ma, "mucDo": muc, "tieuChi": tc, "manHinh": m["id"] if m else "", "noiDung": nd, "cachSua": sua})
+    for m in sb.get("manHinh", []):
+        tt = m.get("tuongTac") or {}
+        l = tt.get("loai")
+        if not l:
+            continue
+        gt = str(tt.get("giaiThich") or "")
+        if RE_LOI_THUA.search(gt):
+            them("LOI_THUA", "canh_bao", "chinh_xac", m, "Lời giải có câu ghi chú nội bộ, học sinh không nên thấy: '" + gt[-90:] + "'.", "Viết lại lời giải gọn, dứt khoát.")
+        if l == "dien_so" and _cac_so(gt):
+            try:
+                d = float(tt.get("dapAn"))
+            except (TypeError, ValueError):
+                d = None
+            if d is not None and not any(abs(abs(d) - x) <= max(1e-9, abs(d) * 0.003) for x in _cac_so(gt)):
+                them("DAP_AN_KHAC_LOI_GIAI", "canh_bao", "chinh_xac", m, f"Đáp án {str(tt.get('dapAn')).replace('.', ',')} không xuất hiện trong lời giải.", "Tính lại, ghi đáp án đúng bằng kết quả trong lời giải và đặt sai số cho phép.")
+        if l == "mo_phong" and tt.get("doThi"):
+            dt = tt["doThi"] if isinstance(tt["doThi"], dict) else {}
+            if dt.get("x") not in [b.get("kyHieu") for b in tt.get("bien") or []] or dt.get("y") not in [b.get("kyHieu") for b in tt.get("dauRa") or []]:
+                them("DO_THI_MO_PHONG", "canh_bao", "tuong_tac", m, f"Đồ thị mô phỏng trỏ tới đại lượng chưa khai báo ({dt.get('y')} theo {dt.get('x')}) nên sẽ không vẽ đúng.", "doThi.x phải là một biến điều khiển, doThi.y phải là một đại lượng đầu ra.")
+        if l == "phan_loai" and tt.get("nhom") and all(len(n.get("muc") or []) <= 1 for n in tt["nhom"]):
+            them("PHAN_LOAI_MONG", "goi_y", "danh_gia", m, "Mỗi nhóm chỉ có một mục, học sinh dễ đoán.", "Thêm để mỗi nhóm có ít nhất 2 mục.")
+        if l in ("mcq_mot", "mcq_nhieu"):
+            pa = tt.get("phuongAn") or []
+            if l == "mcq_mot" and len(pa) < 4:
+                them("IT_PHUONG_AN", "goi_y", "danh_gia", m, f"Câu trắc nghiệm chỉ có {len(pa)} phương án.", "Thêm phương án nhiễu dựa trên sai lầm thường gặp.")
+            if l == "mcq_mot" and len(pa) >= 3:
+                dg, sai = [len(str(p.get("noiDung"))) for p in pa if p.get("dung")], [len(str(p.get("noiDung"))) for p in pa if not p.get("dung")]
+                if dg and sai:
+                    tn += 1
+                    dai += dg[0] > 1.25 * max(sai)
+        (kt if m.get("nhom") == "kiem_tra" else luyen).append((m, tt, str(m.get("noiDung") or "") + " " + str(tt.get("cauHoi") or "")))
+    if tn >= 4 and dai / tn >= 0.6:
+        them("DAP_AN_DAI_NHAT", "goi_y", "danh_gia", None, f"{dai}/{tn} câu trắc nghiệm có phương án đúng dài hơn hẳn, học sinh đoán được.", "Viết các phương án dài tương đương.")
+    for m, tt, vb in kt:
+        for m2, t2, v2 in luyen:
+            if tt.get("loai") != t2.get("loai"):
+                continue
+            so = {x for x in _cac_so(vb) if x not in (9.8, 9.81, 10.0)}
+            if (tt["loai"] == "dien_so" and str(tt.get("dapAn")) == str(t2.get("dapAn")) and so and so <= set(_cac_so(v2))) or \
+                    difflib.SequenceMatcher(None, str(tt.get("cauHoi")).lower(), str(t2.get("cauHoi")).lower()).ratio() > 0.85:
+                them("TRUNG_CAU_LUYEN", "canh_bao", "danh_gia", m, f"Câu kiểm tra trùng bài đã luyện ở màn {m2['id']}, không đo được mức hiểu.", "Đổi số liệu hoặc thay câu khác trong ngân hàng.")
+                break
+    return ra
+
+
+def don_hoc_lieu_ai(sb):
+    """[29/12/2026] Dọn học liệu AI đề xuất (chưa có tệp): bỏ loại xưởng không làm được (tệp GeoGebra, âm thanh rời) vì chỉ gây lỗi chặn khi kiểm định;
+    xoá nguồn / bản quyền AI tự ghi (mã khối d25, "SGK…") để khi hình có thật mới ghi nguồn thật. Trả danh sách đã bỏ."""
+    bo = []
+    for m in sb.get("manHinh", []):
+        giu = []
+        for h in m.get("hocLieu", []):
+            if not h.get("url") and h.get("loai") in ("tep", "am_thanh"):
+                bo.append((m["id"], h.get("moTa", "")))
+                m["ghiChu"] = (m.get("ghiChu", "") + " Gợi ý học liệu (thầy/cô tự thêm nếu có): " + h.get("moTa", "")).strip()
+                continue
+            if not h.get("url"):
+                h["nguon"] = h["banQuyen"] = ""
+            giu.append(h)
+        m["hocLieu"] = giu
+    return bo
+
+
 def tao_storyboard(giao_an, tham_so, phien=None):
     if not giao_an or not giao_an.get("duyet"):
         raise ValueError("Giáo án chưa có thông tin duyệt – không được tạo storyboard (cổng chất lượng 1).")
     if phien:
         phien.buoc("AI dựng storyboard", 15)
     tho, model = goi_ai_json(loi_nhac_storyboard(giao_an, tham_so), HE_THONG, nhiet_do=0.4, phien=phien)
-    sb = chuan_hoa(tho)
+    sb = chuan_hoa(an_toan("sua_khoa", lambda: sua_khoa(tho), tho))
     loi, cb = kiem_storyboard(sb, giao_an)
-    vong = 0
-    while loi and vong < SO_VONG_SUA:
+    them, vong = an_toan("soat_noi_dung", lambda: soat_noi_dung(sb), []), 0
+    while (loi or (vong == 0 and any(x["mucDo"] == "canh_bao" for x in them))) and vong < SO_VONG_SUA:      # lỗi nội dung: tự sửa một vòng
         vong += 1
         if phien:
             phien.buoc(f"Tự sửa storyboard vòng {vong}", 50 + 15 * vong, f"{len(loi)} lỗi")
-        tho, model = goi_ai_json(loi_nhac_sua(sb, loi), HE_THONG, nhiet_do=0.2, phien=phien)
-        sb = chuan_hoa(tho)
+        tho, model = goi_ai_json(loi_nhac_sua(sb, loi + [{"manHinh": x["manHinh"], "noiDung": x["noiDung"] + " " + x["cachSua"]} for x in them]), HE_THONG, nhiet_do=0.2, phien=phien)
+        sb = chuan_hoa(an_toan("sua_khoa", lambda: sua_khoa(tho), tho))
         loi, cb = kiem_storyboard(sb, giao_an)
+        them = an_toan("soat_noi_dung", lambda: soat_noi_dung(sb), [])
+    if phien and them:
+        phien.nhat_ky("soát nội dung", f"còn {len(them)} gợi ý, sẽ nhắc lại khi kiểm định")
+    for ma, mo in an_toan("don_hoc_lieu", lambda: don_hoc_lieu_ai(sb), []):
+        if phien:
+            phien.canh_bao(f"[{ma}] Bỏ học liệu xưởng không tạo được: {mo[:80]} (đã ghi vào ghi chú màn).")
     tt = giao_an.get("thongTin", {})
     sb.update({"maDuAn": giao_an.get("maDuAn"), "mon": tt.get("mon"), "lop": tt.get("lop"),
                "tenBai": tt.get("tenBai"), "nguonGiaoAn": giao_an.get("phienBanGiaoAn"), "model": model,

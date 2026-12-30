@@ -13,7 +13,7 @@ import json
 import math
 import re
 
-from el_chung import HetHanMuc
+from el_chung import HetHanMuc, an_toan
 
 MAU_NEM_NGANG = {
     "loai": "phong_thi_nghiem", "cauHoi": "Khảo sát tầm xa của vật ném ngang theo độ cao và vận tốc ban đầu.",
@@ -166,7 +166,8 @@ def tao_lab(ds_man, ts, phien, cong_cu=None):
             raise
         if kq.get("phuHop") is False:
             return {"ok": False, "loi": "AI thấy bài không có hiện tượng phù hợp để làm thí nghiệm ảo."}
-        tt = dict(kq.get("tuongTac") or {}, loai="phong_thi_nghiem")
+        from el_storyboard import sua_khoa
+        tt = dict(an_toan("sua_khoa", lambda: sua_khoa(kq.get("tuongTac") or {}), kq.get("tuongTac") or {}), loai="phong_thi_nghiem")
         loi = kiem_lab(tt)
         if kq.get("sauMan") not in hop_le:
             loi.append("sauMan không phải id màn có trong bài.")

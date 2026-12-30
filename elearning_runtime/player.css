@@ -146,3 +146,17 @@ input[type=range], input[type=radio], input[type=checkbox] { accent-color: var(-
 }
 @media (max-width: 600px) { .el-tutor-chu { display: none; } .el-tutor-nut { padding: 0; width: 46px; height: 46px; font-size: 1.2rem; } .el-tutor-goc { right: 10px; bottom: 74px; } .el-dau-hang { justify-content: space-between; } }
 .el-ket.el-ket-chua { background: var(--el-gy-nen); }
+
+/* [29/12/2026] 2.2 */
+.el-phong { position: relative; display: block; max-width: 100%; margin: 0 auto; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 8px; } .el-phong img { margin: 0 auto; }
+.el-phong-nhan { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 6px; background: rgba(20,32,50,.78); color: #fff; font-size: .78rem; }
+.el-phong:focus-visible { outline: 3px solid var(--el-nhan); outline-offset: 3px; }
+.el-xem { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 10px; padding: 12px; background: rgba(8,14,24,.9); }
+.el-xem-anh { width: 100%; height: 100%; overflow: auto; display: grid; place-items: center; } .el-xem-anh img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 8px; cursor: zoom-in; }
+.el-xem-lon .el-xem-anh { place-items: start; } .el-xem-lon .el-xem-anh img { max-width: none; max-height: none; min-width: 200%; cursor: zoom-out; }
+.el-con { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+.el-bd-tt { margin: -4px 0 0; color: var(--el-phu); } .el-bd-mt { background: var(--el-nhan-nen); border-radius: 10px; padding: 12px 14px; } .el-bd-mt ul { margin: 6px 0 0; padding-left: 1.2em; } .el-hoi-ten { max-width: 520px; padding: 0 16px; }
+/* nút trợ lí nằm giữa thanh dưới, không che phương án */
+.el-tutor-goc { right: auto; left: 50%; bottom: 9px; transform: translateX(-50%); align-items: center; } .el-tutor-goc .el-tutor { position: absolute; bottom: 58px; }
+@media (max-width: 600px) { .el-tutor-goc { right: auto; bottom: 8px; } }
+.el-chu-giai { margin: 6px 8px; font-size: .82rem; color: var(--el-phu); }

@@ -63,7 +63,22 @@ def chuan_kich_ban(kb):
                        "phuongAn": [{"noiDung": str(p["noiDung"]), "dung": bool(p.get("dung")), "phanHoi": str(p.get("phanHoi") or "")} for p in pa],
                        "giaiThich": str(d.get("giaiThich") or "")})
     dd.sort(key=lambda x: x["t"])
-    return dict(kb, thoiLuong=tl, chuyenDong=vat, diemDung=dd)
+    try:
+        that = float(kb.get("giayThat") or 0)
+    except (TypeError, ValueError):
+        that = 0
+    return dict(kb, thoiLuong=tl, chuyenDong=vat, diemDung=dd, giayThat=that if math.isfinite(that) and that > 0 else None)
+
+
+def dong_ho_hinh(kb, t):
+    """[29/12/2026] Chữ đồng hồ: có giayThat thì ghi thời gian THẬT của hiện tượng và số lần chiếu chậm / nhanh, không thì ghi giây video."""
+    that = kb.get("giayThat")
+    if not that:
+        return f"t = {t:4.1f} s"
+    het = max([float(v.get("t_den", kb["thoiLuong"])) for v in kb["chuyenDong"]] or [kb["thoiLuong"]])
+    k = het / that
+    ghi = "" if 0.95 < k < 1.05 else f"\nchiếu chậm {k:.1f} lần" if k > 1 else f"\nchiếu nhanh {1 / k:.1f} lần"
+    return f"t = {min(t, het) / k:4.2f} s" + ghi.replace(".", ",")
 
 
 def dung_video(kb, thu_muc):
@@ -146,7 +161,7 @@ def dung_video(kb, thu_muc):
                     dong.append(ax.text(float(c.get("x", 8)), float(c.get("y", 1)), str(c.get("noiDung", ""))[:80], ha="center",
                                         fontsize=float(c.get("co", 15)), color=HL._mau(c, "den"), zorder=7,
                                         bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#c7d2fe", alpha=.9)))
-            dong.append(ax.text(x1 - 0.3, y1 - 0.4, f"t = {t:4.1f} s", ha="right", va="top", fontsize=13, color="#374151", family="monospace"))
+            dong.append(ax.text(x1 - 0.3, y1 - 0.4, dong_ho_hinh(kb, t), ha="right", va="top", fontsize=13, color="#374151", family="monospace"))
             fig.canvas.draw()
             buf = fig.canvas.buffer_rgba()
             p.stdin.write(bytes(buf))
@@ -207,12 +222,14 @@ def ai_kich_ban(muc, gop_y=""):
     import el_ai
     loi_nhac = ("Bạn dựng VIDEO MÔ PHỎNG ngắn (3–15 giây) cho bài giảng Vật lí THPT, vẽ 2D bằng code theo từ điển:\n" + TU_DIEN_VIDEO +
                 "\n\n" + _ngu_canh(muc) + (("\n\nLẦN TRƯỚC CHƯA ĐẠT, cần sửa: " + gop_y) if gop_y else "") +
+                (("\nKỊCH BẢN TRƯỚC (giữ phần đúng, chỉ sửa chỗ sai):\n" + muc["_banTruoc"]) if gop_y and muc.get("_banTruoc") else "") +
                 "\n\nYÊU CẦU: chuyển động ĐÚNG VẬT LÍ (ném ngang: x = x0 + a·t, y = y0 − b·t^2; rơi tự do: y = y0 − b·t^2…), chọn hệ số "
-                "để vật đi hết quãng đường trong khung và đủ chậm để quan sát (ghi 'mô phỏng chậm' nếu cần); vectơ đúng phương chiều "
+                "để vật đi hết quãng đường trong khung và đủ chậm để quan sát; nếu bài có số liệu thật thì ghi \"giayThat\" = thời gian thật (giây) của "
+                "toàn bộ chuyển động (vd rơi 20 m với g = 10: giayThat = 2) để đồng hồ trên hình chạy đúng thời gian thật; vectơ đúng phương chiều "
                 "(g hướng xuống, vận tốc tiếp tuyến); có thể đặt 2 vật để so sánh (vd vật rơi tự do cạnh vật ném ngang).\n"
                 "Thêm 1–2 ĐIỂM DỪNG: câu hỏi trắc nghiệm 4 phương án (đúng 1) hiện ở giây t TRƯỚC khi video cho thấy kết quả, "
                 "mỗi phương án có phản hồi ngắn, kèm giải thích.\n"
-                "Trả về JSON: {\"tieuDe\": \"…\", \"thoiLuong\": 8, \"khung\": [0,16,0,9], \"nen\": [...], \"chuyenDong\": [...], "
+                "Trả về JSON: {\"tieuDe\": \"…\", \"thoiLuong\": 8, \"giayThat\": null, \"khung\": [0,16,0,9], \"nen\": [...], \"chuyenDong\": [...], "
                 "\"chu\": [...], \"diemDung\": [{\"t\": 2.0, \"cauHoi\": \"…\", \"phuongAn\": [{\"noiDung\": \"…\", \"dung\": true, \"phanHoi\": \"…\"}], "
                 "\"giaiThich\": \"…\"}], \"moTa\": \"mô tả diễn biến video 2–3 câu (bản chữ cho học sinh khiếm thính)\"}.")
     return el_ai.goi_ai_json(loi_nhac, nhiet_do=0.2, max_tokens=8192)[0]
@@ -236,7 +253,9 @@ def _mot_video(muc, cc, phien, thu):
     gop_y = ""
     for lan in range(SO_LAN_DUNG):
         try:
-            kb = chuan_kich_ban(cc["kich_ban"](muc, gop_y))
+            tho = cc["kich_ban"](muc, gop_y)
+            muc = dict(muc, _banTruoc=json.dumps(tho, ensure_ascii=False, default=str)[:6000])
+            kb = chuan_kich_ban(tho)
             duong, khung = dung_video(kb, thu)
         except ValueError as e:
             gop_y = str(e)

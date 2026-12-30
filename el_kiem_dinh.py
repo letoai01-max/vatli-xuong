@@ -13,8 +13,8 @@ Luồng:
      Điểm chỉ là căn cứ tham khảo – xuất bản luôn cần giáo viên xác nhận.
 [18/12/2026] Tạo mới.
 """
-from el_chung import PHIEN_BAN_SCHEMA, bay_gio_iso
-from el_storyboard import cham, dap_an_dung, kiem_storyboard, tra_loi_sai_mau
+from el_chung import PHIEN_BAN_SCHEMA, an_toan, bay_gio_iso
+from el_storyboard import cham, dap_an_dung, kiem_storyboard, soat_noi_dung, tra_loi_sai_mau
 
 TIEU_CHI = {  # mã: (tên, trọng số)
     "chinh_xac": ("Độ chính xác kiến thức/chương trình", 20),
@@ -46,6 +46,8 @@ def kiem_tra_tu_dong(sb, giao_an=None, hoan_toan=False):
     for x in cb:
         tc = "giao_dien" if "Nhiều chữ" in x["noiDung"] else "su_pham"
         bc.them("canh_bao", tc, "CAU_TRUC_CB", x["noiDung"], x["manHinh"])
+    for x in an_toan("soat_noi_dung", lambda: soat_noi_dung(sb), []):                      # [29/12/2026] lỗi nội dung hay lọt trên bài thật: cảnh báo, không chặn
+        bc.them(x["mucDo"], x["tieuChi"], x["ma"], x["noiDung"], x["manHinh"], x["cachSua"])
     mh_ds = sb.get("manHinh", [])
     co_tt = [m for m in mh_ds if m.get("tuongTac")]
     # --- test bộ chấm

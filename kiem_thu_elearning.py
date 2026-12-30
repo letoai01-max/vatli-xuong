@@ -513,6 +513,119 @@ def t_hoc_lieu():
     shutil.rmtree(d)
 
 
+def Image_mo(b):
+    from PIL import Image
+    return Image.open(io.BytesIO(b))
+
+
+def t_sua_29_12():
+    """[29/12/2026] Dựng lại các tình huống đã hỏng trong dữ liệu chạy thật ngày 19/12."""
+    print("9b. Các lỗi đo được trên bài thật (29/12/2026)")
+    H = el_hoc_lieu
+    phien = el_chung.PhienEL(el_chung.KhoTep(tempfile.mkdtemp()), "", {})
+    bang = {"khung": [0, 16, 0, 9], "alt": "Bảng và đồ thị", "doiTuong": [
+        {"kieu": "chu", "x": 3.7, "y": 7.6, "noiDung": "Bảng số liệu"}, {"kieu": "chu", "x": 12, "y": 8.3, "noiDung": "Đồ thị d – t"},
+        {"kieu": "bang", "x": 0.6, "y": 6.8, "rong": 6.2, "hang": [["t (s)", "0", "1", "2", "3"], ["d (m)", "0", "2", "4", "6"]]},
+        {"kieu": "truc", "x": 9, "y": 1.2, "dai_x": 6, "dai_y": 6.4, "nhan_x": "t (s)", "nhan_y": "d (m)",
+         "vach_x": [{"tai": 1.6 * i, "nhan": str(i)} for i in (1, 2, 3)], "vach_y": [{"tai": 1.8 * i, "nhan": str(2 * i)} for i in (1, 2, 3)]},
+        {"kieu": "duong_cong", "ham": "1.2 + 1.125*(x-9)", "tu_x": 9, "den_x": 13.8, "mau": "xanh"}]}
+    png, loi = H.ve_png(bang)
+    kiem(loi == 0 and not bang["_nhanDe"], "bảng số liệu + đồ thị có vạch chia: không nhãn nào đè nhau")
+    de = {"doiTuong": [{"kieu": "chu", "x": 8, "y": 4, "noiDung": "Bảng số liệu"}, {"kieu": "chu", "x": 8.1, "y": 4.05, "noiDung": "Đồ thị d – t"}]}
+    H.ve_png(de)
+    kiem(not de["_nhanDe"], "hai nhãn đặt trùng chỗ: máy tự dời ra")
+    kiem(H.soat_spec({"doiTuong": [{"kieu": "mui_ten", "tu": [3, 2], "den": [3, 4], "nhan": "$\\vec{g}$"}]}) and
+         not H.soat_spec({"doiTuong": [{"kieu": "mui_ten", "tu": [3, 4], "den": [3, 2], "nhan": "$\\vec{g}$"}, {"kieu": "mui_ten", "tu": [3, 2], "den": [3, 4], "nhan": "v"}]}),
+         "vectơ g vẽ hướng lên bị máy bắt, vectơ khác không bị bắt nhầm")
+    thay = []
+
+    def lap(m, g=""):
+        thay.append((g, m.get("_banVeTruoc", ""), m.get("_thayAnh")))
+        d = 2 if g else 6                              # lần đầu g hướng lên, lần sau đã sửa
+        return {"doiTuong": [{"kieu": "mui_ten", "tu": [3, 4], "den": [3, d], "nhan": "g"}], "alt": "a"}
+    xem = []
+    cc = {"lap_so_do": lap, "kiem_anh": lambda m, p, s: (xem.append(s) or True, ""), "goi_y_anh": lambda m: {"tuKhoa": "a", "tuKhoaKhac": ["b", "c"], "moTaAnh": "x"},
+          "web_tim_anh": lambda k: None, "tao_anh": lambda m: (_ for _ in ()).throw(el_chung.HetHanMuc("429"))}
+    ds = [{"khoa": "h1", "manHinh": "mh3", "hlId": "x", "loai": "anh", "moTa": "Hình 10.1: Thí nghiệm ống Newton có và không có không khí"},
+          {"khoa": "h2", "manHinh": "mh4", "hlId": "y", "loai": "anh", "moTa": "Hình 10.2: Thí nghiệm dây dọi"},
+          {"khoa": "h3", "manHinh": "mh2", "hlId": "z", "loai": "anh", "moTa": "Hình ảnh nhà du hành vũ trụ David Scott thả rơi búa và lông chim"}]
+    kq = H.tao_hoc_lieu(ds, phien, cong_cu=cc)
+    kiem(kq[0]["ok"] and kq[1]["ok"] and "không phải ảnh chụp" in kq[0]["nguon"], "ống Newton, dây dọi: hết lượt tạo ảnh vẫn có sơ đồ, ghi rõ không phải ảnh chụp")
+    kiem(not kq[2]["ok"], "sự kiện có thật (David Scott): không vẽ thay, để thầy/cô đưa ảnh")
+    kiem(thay[1][0] and "doiTuong" in thay[1][1] and len(xem) == 2, "vẽ lại được xem bản vẽ trước; lỗi máy bắt được thì không tốn lượt AI xem ảnh")
+    tim = []
+    H.tao_hoc_lieu(ds[2:], phien, cong_cu=dict(cc, web_tim_anh=lambda k: tim.append(k)))
+    kiem(tim == ["a", "b", "c"], "ảnh web: thử đủ ba bộ từ khoá")
+    dt = {"kieu": "do_thi", "nhan_x": "t (s)", "nhan_y": "d (m)", "duong": [{"diem": [[0, 0], [10, 20], [25, 50]]}], "diem": [{"x": 10, "y": 20, "nhan": "A", "giong": True}]}
+    sai = json.loads(json.dumps(dt)); sai["diem"].append({"x": 15, "y": 45, "nhan": "C"})
+    kiem(not H.soat_spec({"doiTuong": [dt]}) and "điểm C (15; 45) không nằm trên đường" in "; ".join(H.soat_spec({"doiTuong": [sai]})), "đồ thị: điểm lệch khỏi đường bị máy bắt (lỗi hình mh3 Bài 7)")
+    kiem(any("do_thi" in x for x in H.soat_spec({"doiTuong": [{"kieu": "truc", "nhan_x": "t (s)"}]})) and any("bang" in x for x in H.soat_spec({"doiTuong": [{"kieu": "chu", "noiDung": "1 | 2"}]})) and
+         not H.soat_spec({"doiTuong": [{"kieu": "truc", "nhan_x": "x (m)"}]}), "đồ thị theo t và bảng ghép tay bị trả lại, hệ trục x–y của quỹ đạo thì không")
+    am = {"doiTuong": [{"kieu": "do_thi", "nhan_x": "t", "nhan_y": "v", "duong": [{"ham": "4 - 2*t", "tu": 0, "den": 4}], "diem": [{"x": 2, "y": 0}]}]}
+    p1, l1 = H.ve_png(am); p2, l2 = H.ve_png({"doiTuong": [dt]})
+    kiem(l1 == 0 and l2 == 0 and not H.soat_spec(am) and not am["_nhanDe"], "đồ thị có giá trị âm và đồ thị theo hàm vẽ được, không nhãn đè nhau")
+    w, h = Image_mo(p2).size
+    kiem(w > 900 and Image_mo(p2).convert("L").crop((0, 0, w, 20)).getextrema()[0] > 240, f"hình được cắt viền trắng, đủ nét ({w}×{h})")
+    kiem(el_storyboard.sua_khoa({"duDoan": {"giaiThisch": "vì"}, "cauHoi": "x", "ghiRieng": 1}) == {"duDoan": {"giaiThich": "vì"}, "cauHoi": "x", "ghiRieng": 1}, "tên trường AI gõ sai được sửa, trường lạ giữ nguyên")
+    mau = {"manHinh": [{"id": "a", "noiDung": "Thả vật từ $h = 45$ m, $g = 10$", "tuongTac": {"loai": "dien_so", "cauHoi": "t?", "dapAn": 3, "giaiThich": "t = 3 s"}},
+        {"id": "b", "tuongTac": {"loai": "dien_so", "cauHoi": "v?", "dapAn": 18, "giaiThich": "v = 17,89. Dùng giá trị chuẩn theo giáo án."}},
+        {"id": "c", "tuongTac": {"loai": "mo_phong", "bien": [{"kyHieu": "v"}], "dauRa": [{"kyHieu": "k"}], "doThi": {"x": "t", "y": "d"}}},
+        {"id": "d", "nhom": "kiem_tra", "tuongTac": {"loai": "dien_so", "cauHoi": "Vật rơi từ 45 m, g = 10. Thời gian?", "dapAn": 3, "giaiThich": "t = 3 s"}}]}
+    ma = sorted(x["ma"] for x in el_storyboard.soat_noi_dung(mau))
+    kiem(ma == ["DAP_AN_KHAC_LOI_GIAI", "DO_THI_MO_PHONG", "LOI_THUA", "TRUNG_CAU_LUYEN"], f"soát nội dung bắt đúng 4 lỗi của bài thật: {ma}")
+    kiem(not [x for x in el_storyboard.soat_noi_dung(el_storyboard.chuan_hoa(el_mau.storyboard_mau())) if x["mucDo"] == "canh_bao"], "bài mẫu tốt không bị cảnh báo oan")
+    man = [{"khoa": "g1", "manHinh": "mh1"}, {"khoa": "g2", "manHinh": "mh2"}]
+    G = el_giong_doc.doc_kich_ban
+    chuan = {"mh1": "một", "mh2": "hai"}
+    kiem(all(G(x, man) == chuan for x in ({"loiGiang": chuan}, chuan, [{"loiGiang": chuan}], [{"id": "mh1", "loiGiang": "một"}, {"manHinh": "mh2", "kichBan": "hai"}],
+             {"loiGiang": [{"id": "mh1", "loiGiang": "một"}, {"id": "mh2", "noiDung": "hai"}]}, [{"mh1": "một"}, {"mh2": "hai"}], ["một", "hai"])), "lời giảng: nhận đủ 7 khuôn AI hay trả")
+    try:
+        G(["chỉ một"], man); kiem(False, "lời giảng thiếu màn thì không đoán")
+    except ValueError:
+        kiem(True, "lời giảng thiếu màn thì không đoán")
+    lan = []
+
+    def viet(d, t):
+        lan.append(1)
+        if len(lan) == 1:
+            raise ValueError("sai khuôn")
+        return chuan
+    r = el_giong_doc.tao_giong_doc(man, {}, phien, cong_cu={"viet": viet, "doc": lambda *a: b"x" * 12000})
+    kiem(len(lan) == 2 and all(x["ok"] for x in r), "lời giảng sai khuôn: hỏi lại một lần rồi chạy tiếp")
+    kb = el_video.chuan_kich_ban(dict(KB_VIDEO, giayThat=1.79))
+    het = max(float(v.get("t_den", kb["thoiLuong"])) for v in kb["chuyenDong"])
+    kiem(el_video.dong_ho_hinh(kb, het).startswith("t = 1.79 s") and "chiếu chậm" in el_video.dong_ho_hinh(kb, het) and "chậm" not in el_video.dong_ho_hinh(dict(kb, giayThat=None), 1),
+         "video: đồng hồ chạy theo thời gian thật và ghi chiếu chậm")
+    sb = el_storyboard.chuan_hoa({"manHinh": [{"id": "mh4", "tieuDe": "a", "hocLieu": [{"loai": "tep", "moTa": "Mô phỏng GeoGebra", "nguon": "d19"},
+         {"loai": "anh", "moTa": "Đồ thị", "nguon": "d25", "banQuyen": "SGK Kết nối tri thức"}, {"loai": "tep", "moTa": "Phiếu", "url": "drive:A"}]}]})
+    bo = el_storyboard.don_hoc_lieu_ai(sb); m = sb["manHinh"][0]
+    kiem(len(bo) == 1 and [h["moTa"] for h in m["hocLieu"]] == ["Đồ thị", "Phiếu"] and not m["hocLieu"][0]["nguon"] and "GeoGebra" in m["ghiChu"], "storyboard: bỏ tệp GeoGebra không tạo được, xoá nguồn AI tự ghi, giữ tệp đã có")
+    N = el_xuat_ban.nguon_hoc_sinh
+    a, b = N({"nguon": "d25", "banQuyen": "SGK Kết nối tri thức", "aiTao": True, "cachTao": "ve_code"}), N({"nguon": "Wikimedia, CC BY", "banQuyen": "x"})
+    kiem("xưởng vẽ" in a["nguon"] and "SGK" not in a["banQuyen"] and b["nguon"] == "Wikimedia, CC BY" and N({"nguon": "d12, d13"})["nguon"] == "", "xuất bản: học sinh không còn thấy 'Nguồn: d25', hình tự vẽ không ghi của SGK")
+
+
+def t_cong_tac():
+    """[29/12/2026] Công tắc EL_TAT và cơ chế tự lùi: tắt hoặc hỏng phần nâng cấp thì việc chính vẫn chạy như bản cũ."""
+    print("9c. Công tắc tắt và tự lùi")
+    sb = {"manHinh": [{"id": "b", "tuongTac": {"loai": "dien_so", "cauHoi": "v?", "dapAn": 18, "giaiThich": "v = 17,89.", "tinhDiem": True}}], "mucTieu": []}
+    co = lambda: any(x["ma"] == "DAP_AN_KHAC_LOI_GIAI" for x in el_kiem_dinh.kiem_tra_tu_dong(el_storyboard.chuan_hoa(json.loads(json.dumps(sb)))).ds)
+    cu, goc = os.environ.pop("EL_TAT", None), el_kiem_dinh.soat_noi_dung
+    try:
+        bat = co(); os.environ["EL_TAT"] = "tat_ca"; tat = co(); os.environ["EL_TAT"] = "soat_hinh, soat_noi_dung"; tat2 = co()
+        kiem(bat and not tat and not tat2 and el_chung.dang_bat("sua_khoa"), "EL_TAT tắt đúng phần, phần khác vẫn chạy")
+        os.environ.pop("EL_TAT")
+        el_kiem_dinh.soat_noi_dung = lambda s: 1 / 0
+        kiem(el_kiem_dinh.kiem_tra_tu_dong(el_storyboard.chuan_hoa(json.loads(json.dumps(sb)))).ds and not co(), "bộ soát mới hỏng bất ngờ: kiểm định vẫn ra kết quả như cũ")
+        g = el_hoc_lieu.go_nhan; el_hoc_lieu.go_nhan = lambda *a: 1 / 0
+        png, loi = el_hoc_lieu.ve_png({"doiTuong": [{"kieu": "vat", "x": 8, "y": 4}]}); el_hoc_lieu.go_nhan = g
+        kiem(png[:4] == b"\x89PNG" and loi == 0, "bộ dời nhãn hỏng: hình vẫn vẽ được")
+    finally:
+        el_kiem_dinh.soat_noi_dung = goc; os.environ.pop("EL_TAT", None)
+        if cu is not None:
+            os.environ["EL_TAT"] = cu
+
+
 def t_giong_doc():
     print("10. Lời giảng đọc tự động (el_giong_doc)")
     ds = [{"khoa": "g1", "manHinh": "mh1", "tieuDe": "Mở đầu", "noiDung": "Mục tiêu"},
@@ -699,6 +812,8 @@ def main():
     t_dau_cuoi()
     t_ai_thuan()
     t_hoc_lieu()
+    t_sua_29_12()
+    t_cong_tac()
     t_giong_doc()
     t_video()
     t_cau_hoi()

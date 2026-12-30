@@ -11,7 +11,7 @@ Câu lỗi cấu hình bị loại ngay. Hết hạn mức khi chưa soạn đư
 """
 import json
 
-from el_chung import HetHanMuc
+from el_chung import HetHanMuc, an_toan
 
 MUC_DO = {"NB": "Nhận biết", "TH": "Thông hiểu", "VD": "Vận dụng", "VDC": "Vận dụng cao"}
 DANG = ("mcq_mot", "dung_sai", "dien_so", "mcq_nhieu")
@@ -35,7 +35,7 @@ def ai_soan(vb, muc_tieu, ma_tran, dang, ten_bai):
     loi_nhac = ("Bạn là giáo viên Vật lí THPT soạn câu hỏi kiểm tra cho bài \"" + str(ten_bai) + "\" theo chương trình GDPT 2018.\n"
                 "SỐ CÂU: " + yc + ". Dạng được dùng: " + ", ".join(dang) + ".\n"
                 "QUY TẮC: chỉ dùng kiến thức trong bài; số liệu thực tế, tính được; mỗi câu đúng MỘT mức độ; mức VD/VDC có tính toán; "
-                "phương án nhiễu hợp lí (sai lầm thường gặp); có giải thích ngắn; công thức viết LaTeX trong $…$.\n"
+                "phương án nhiễu hợp lí (sai lầm thường gặp), dài tương đương phương án đúng; KHÔNG dùng lại nguyên số liệu của ví dụ, bài tập đã có trong bài; có giải thích ngắn; công thức viết LaTeX trong $…$.\n"
                 "ĐỊNH DẠNG từng câu (JSON): {\"mucDo\": \"NB|TH|VD|VDC\", \"mucTieuId\": \"id mục tiêu\", \"loai\": \"mcq_mot|dung_sai|dien_so|mcq_nhieu\", "
                 "\"cauHoi\": \"…\", \"phuongAn\": [{\"noiDung\": \"…\", \"dung\": true|false, \"phanHoi\": \"…\"}] (mcq: 4 phương án; mcq_mot đúng 1), "
                 "\"menhDe\": [{\"noiDung\": \"…\", \"dung\": true|false, \"giaiThich\": \"…\"}] (dung_sai: 4 mệnh đề), "
@@ -70,6 +70,7 @@ def tao_cau_hoi(nguon, ts, phien, cong_cu=None):
         if not isinstance(c, dict) or c.get("loai") not in DANG:
             loai_bo.append(f"câu {i + 1}: dạng không hỗ trợ")
             continue
+        c = an_toan("sua_khoa", lambda: SB.sua_khoa(c), c)
         tt = SB._chuan_tuong_tac(dict(c, tinhDiem=True), f"q{i + 1}")
         loi = SB.kiem_tuong_tac(tt)
         dung, ti_le = SB.cham(tt, SB.dap_an_dung(tt))
