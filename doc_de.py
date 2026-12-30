@@ -66,7 +66,7 @@ except Exception:
 
 # ---------------- CẤU HÌNH (giống XuLyDe.gs) ----------------
 ID_KHO_CHUNG = "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv8MTSeqdsQc"
-ID_BANG_DOWNLOAD = "1gL1q0LnOR4Ylr7ae-n-a20GBbo5nPkidrdEOnCZttio"   # "Download Agent - Quản lý"
+ID_BANG_DOWNLOAD = "1GhOqNxqIeXrPYRFLJiZtoS7zr_u-EPVE_O38KMa-dAw"   # "Download Agent - Quản lý"
 TAB_DA_TAI, TAB_XU_LY, TAB_NGAN_HANG, TAB_YCCD, TAB_CAU_HINH, TAB_AGENT = "DaTai", "XuLyDe", "NganHangCauHoi", "YCCD", "CauHinh", "Agent"
 TEN_AGENT = "Xưởng đọc đề (Python)"
 MODEL_MAC_DINH, MODEL_DU_PHONG_MAC_DINH = "gemini-3.8-flash", ["gemini-3.5-flash-lite"]
