@@ -1,20 +1,20 @@
 {
-  "cap_nhat": "2026-12-30T10:38:27+07:00",
+  "cap_nhat": "2026-12-30T17:02:03+07:00",
   "agent": [
     {
       "so": 0,
       "ten": "Kho chung",
       "trang_thai": "tot",
       "ly_do": "đúng nhịp",
-      "chay_tot_cuoi": "2026-12-30T23:59:00+07:00",
-      "han": "2027-01-01T04:59:00+07:00"
+      "chay_tot_cuoi": "2026-12-30T16:43:00+07:00",
+      "han": "2026-12-31T21:43:00+07:00"
     },
     {
       "so": 1,
       "ten": "Khảo thí & Ôn tập",
       "trang_thai": "tot",
       "ly_do": "chạy theo yêu cầu",
-      "chay_tot_cuoi": "2026-12-27T23:59:00+07:00",
+      "chay_tot_cuoi": "2026-12-27T22:07:00+07:00",
       "han": null
     },
     {
@@ -22,7 +22,7 @@
       "ten": "Giáo án",
       "trang_thai": "tot",
       "ly_do": "chạy theo yêu cầu",
-      "chay_tot_cuoi": "2026-12-25T23:59:00+07:00",
+      "chay_tot_cuoi": "2026-12-25T10:39:00+07:00",
       "han": null
     },
     {
@@ -30,23 +30,23 @@
       "ten": "Ôn thi HSG",
       "trang_thai": "tot",
       "ly_do": "chạy theo yêu cầu",
-      "chay_tot_cuoi": "2026-12-21T23:59:00+07:00",
+      "chay_tot_cuoi": "2026-12-21T19:41:00+07:00",
       "han": null
     },
     {
       "so": 4,
       "ten": "Thu thập tài liệu",
-      "trang_thai": "chua_tot",
-      "ly_do": "lần chạy gần nhất bị lỗi",
-      "chay_tot_cuoi": "2026-12-27T12:59:00+07:00",
-      "han": "2026-12-29T15:59:00+07:00"
+      "trang_thai": "tot",
+      "ly_do": "đúng nhịp",
+      "chay_tot_cuoi": "2026-12-30T15:09:00+07:00",
+      "han": "2027-01-01T18:09:00+07:00"
     },
     {
       "so": 5,
       "ten": "STEM & Thí nghiệm",
       "trang_thai": "tot",
       "ly_do": "chạy theo yêu cầu",
-      "chay_tot_cuoi": "2026-11-15T23:59:00+07:00",
+      "chay_tot_cuoi": "2026-11-15T10:54:00+07:00",
       "han": null
     },
     {
@@ -54,23 +54,23 @@
       "ten": "Bảo vệ & Sao lưu",
       "trang_thai": "tot",
       "ly_do": "đúng nhịp",
-      "chay_tot_cuoi": "2026-12-30T23:59:00+07:00",
-      "han": "2027-01-01T04:59:00+07:00"
+      "chay_tot_cuoi": "2026-12-30T12:26:00+07:00",
+      "han": "2026-12-31T17:26:00+07:00"
     },
     {
       "so": 7,
       "ten": "Meta-Agent",
-      "trang_thai": "tot",
-      "ly_do": "đúng nhịp",
-      "chay_tot_cuoi": "2026-12-29T23:59:00+07:00",
-      "han": "2026-12-31T04:59:00+07:00"
+      "trang_thai": "chua_tot",
+      "ly_do": "quá chu kì 26 giờ",
+      "chay_tot_cuoi": "2026-12-29T12:00:00+07:00",
+      "han": "2026-12-30T17:00:00+07:00"
     },
     {
       "so": 8,
       "ten": "Nghiên cứu & Sáng kiến",
       "trang_thai": "tot",
       "ly_do": "chạy theo yêu cầu",
-      "chay_tot_cuoi": "2026-12-22T23:59:00+07:00",
+      "chay_tot_cuoi": "2026-12-22T07:42:00+07:00",
       "han": null
     },
     {

@@ -781,6 +781,17 @@
     "lop": "12"
   },
   {
+    "ma_cau": "C-1YWpV8OA-015",
+    "noi_dung": "Dữ kiện cho Câu 14 - 15. Một người di chuyển từ nhà ra một cái cây, biết mỗi khoảng của hàng rào trước nhà là 100 m.\n[Hình: Ngôi nhà, hàng rào 4 khoảng cách và cái cây]\nCâu 15. Độ lớn độ dịch chuyển khi người đó đi từ cái cây vào nhà là",
+    "phuong_an": "A. 100 m\nB. 200 m\nC. 300 m\nD. 400 m",
+    "dap_an": "C",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "10"
+  },
+  {
     "ma_cau": "C-177iTv1D-027",
     "noi_dung": "Độ phóng xạ ban đầu của lượng $^{226}_{88}\\text{Ra}$ được sơn trên đồng hồ là bao nhiêu megabecoren (MBq, làm tròn kết quả đến chữ số hàng phần trăm)?",
     "phuong_an": "",
@@ -2219,6 +2230,50 @@
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Đúng/sai",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-1ThgjcJ3-026",
+    "noi_dung": "Vật nhỏ của một con lắc đơn có dạng rỗng, bên trong chứa mực. Phía dưới con lắc người ta kéo trượt một tấm ván trên mặt phẳng ngang với vận tốc không đổi $20\\text{ cm/s}$, sao cho trong suốt quá trình kéo tấm ván và vật nhỏ không chạm vào nhau. Hình dưới đây là hình ảnh vị trí của các giọt mực rơi trên tấm ván khi con lắc dao động điều hòa. Biết khoảng thời gian giữa 2 lần liên tiếp mực rơi là như nhau, bỏ qua khối lượng và thời gian rơi của các giọt mực. Chiều dài tấm ván là $34\\text{ cm}$. Chu kì dao động của con lắc là bao nhiêu giây? [Hình: Thí nghiệm con lắc nhỏ mực lên tấm ván]",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-1ThgjcJ3-029",
+    "noi_dung": "Một nguồn điện không đổi có suất điện động $E = 20\\text{ V}$, điện trở trong $r$ được mắc với biến trở $R$ thành mạch điện kín. Đồ thị hình dưới mô tả sự thay đổi của công suất tiêu thụ ở mạch ngoài theo giá trị $R$. Công suất tiêu thụ cực đại ($P_{\\text{max}}$) ở mạch ngoài là bao nhiêu W? [Hình: Đồ thị P theo R]",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-1ThgjcJ3-033",
+    "noi_dung": "Khí cầu có dung tích $328\\text{ m}^3$ được bơm khí hydrogen. Khi bơm xong, hydrogen trong khí cầu có nhiệt độ $300\\text{ K}$, áp suất $0,9\\text{ atm}$. Biết mỗi giây bơm được $2,5\\text{ g}$ hydrogen vào khí cầu và khối lượng mol của hydrogen là $2\\text{ g/mol}$, hằng số khí lí tưởng $R = 0,082\\text{ atm.}\\ell/\\text{mol.K}$. Coi ban đầu khí cầu không chứa khí, vỏ khí cầu không dãn trong suốt quá trình bơm. Tìm thời gian bơm khí hydrogen vào khí cầu theo đơn vị phút?",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1ThgjcJ3-034",
+    "noi_dung": "Xét dao động điều hòa với biên độ $A$, theo phương thẳng đứng của một con lắc lò xo nhẹ có độ cứng $k$ như Hình 1:\n- Chọn trục tọa độ $Oy$ thẳng đứng, gốc $O$ tại vị trí cân bằng của vật, chiều dương hướng xuống;\n- Khi chưa gắn vật thì lò xo có chiều dài tự nhiên $l_0$;\n- Nếu gắn vật nhỏ có khối lượng $m$ thì lò xo bị biến dạng, khi hệ cân bằng thì độ biến dạng của lò xo là $\\Delta l_0$;\n- Chọn gốc tính thế năng trọng trường tại vị trí cân bằng thì thế năng trọng trường của vật tại ly độ $y$ là $W_{\\text{t}} = -mgy$;\n- Chọn gốc tính thế năng đàn hồi tại vị trí của vật mà lò xo không biến dạng thì thế năng đàn hồi của vật tại ly độ $y$ là $W_{\\text{đh}} = \\frac{1}{2}k(\\Delta l_0 + y)^2$;\n- Biết chu kì dao động điều hòa của con lắc lò xo là: $T = 2\\pi \\sqrt{\\frac{m}{k}}$.\nCho các đồ thị biểu diễn sự phụ thuộc của thế năng trọng trường $W_{\\text{t}}$ và thế năng đàn hồi $W_{\\text{đh}}$ theo ly độ $y$ của vật nhỏ như Hình 2. Biết rằng $y_1 - y_2 = 4\\sqrt{3} - 4\\text{ cm}$; $k = 80\\text{ N/m}$. Lấy $g = \\pi^2\\left(\\frac{\\text{m}}{\\text{s}^2}\\right)$. Tìm khoảng thời gian lò xo bị dãn trong một chu kì dao động của vật theo đơn vị giây (s) (kết quả làm tròn đến hàng phần trăm). [Hình: Con lắc lò xo thẳng đứng và đồ thị thế năng]",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
     "lop": "11"
   },
   {
