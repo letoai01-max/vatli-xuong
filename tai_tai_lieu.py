@@ -22,6 +22,7 @@ vì file này ghi vào ChuDe, NhatKyChay và tạo tab SanSangTai.
 import datetime as dt
 import os
 import re
+import sys
 import time
 import unicodedata
 from urllib.parse import unquote, urljoin
@@ -29,6 +30,10 @@ from urllib.parse import unquote, urljoin
 import requests
 
 import doc_de as D   # dùng chung ID_BANG_DOWNLOAD, ket_noi(), TZ
+try:
+    import tai_thang as TH           # [30/12/2026] tải thẳng vào Drive (module phụ: thiếu thì để Apps Script tải như cũ)
+except Exception:
+    TH = None
 import tim_kiem as TK   # xưởng tìm kiếm có sẵn (cần pip install ddgs)
 
 # ---------------- CẤU HÌNH ----------------
@@ -386,6 +391,19 @@ def chon_chu_de(duoc_lieu):
     return chon
 
 
+def chu_de_theo_yeu_cau(duoc_lieu, yeu_cau):
+    """[30/12/2026] Ô "Chủ đề cần tải" khi bấm chạy tay (trước đây bị bỏ qua). Khớp một dòng ChuDe thì làm dòng đó, kể cả đang tắt;
+    không khớp thì tìm đúng chữ thầy gõ và không sửa tab ChuDe (dong = None)."""
+    can = bo_dau(yeu_cau).strip()
+    ds = [(i, (list(r) + [""] * 7)[:7]) for i, r in enumerate(duoc_lieu[1:], start=2) if r and str(r[0]).strip()]
+    khop = [x for x in ds if bo_dau(x[1][0]).strip() == can] or [x for x in ds if can in bo_dau(x[1][0])]
+    if len(khop) == 1 or (khop and bo_dau(khop[0][1][0]).strip() == can):
+        i, r = khop[0]
+        return {"dong": i, "chu_de": str(r[0]).strip(), "loai": doc_loai(str(r[0]), r[6]), "so_da_tai": r[4]}
+    ten = re.sub(r"\s+", " ", yeu_cau.replace("/", "-")).strip()[:150]
+    return {"dong": None, "chu_de": ten, "loai": doc_loai(ten, ""), "so_da_tai": 0}
+
+
 TEN_AGENT = "Agent tải tài liệu"
 GIO_CHO_TOI_DA = 48        # tệp nằm chờ Apps Script tải quá số giờ này thì báo lỗi
 
@@ -441,7 +459,8 @@ def _chay(gc, email_sa):
 
     # UNFORMATTED_VALUE: ngày giờ trả về dạng số nên so sánh được, không phụ thuộc định dạng vùng
     lieu_cd = tab_cd.get_all_values(value_render_option="UNFORMATTED_VALUE")
-    chon = chon_chu_de(lieu_cd)
+    yeu_cau = os.environ.get("CHU_DE", "").strip()
+    chon = chu_de_theo_yeu_cau(lieu_cd, yeu_cau) if yeu_cau else chon_chu_de(lieu_cd)
     if not chon:
         print("Không có chủ đề nào đang bật trong sheet ChuDe.")
         ghi_nhip_agent(gc, True, "Không có chủ đề nào đang bật trong sheet ChuDe.", tab_ss)
@@ -527,6 +546,18 @@ def _chay(gc, email_sa):
     if xep_hang:
         tab_ss.append_rows(xep_hang, value_input_option="USER_ENTERED", table_range="A1")
 
+    # [30/12/2026] Tải thẳng vào Drive. Chưa cài phần Apps Script, hết tệp rỗng hoặc lỗi → link vẫn "Chờ", Apps Script tải như cũ.
+    tai_thang = ""
+    if TH is not None:
+        try:
+            th = TH.TaiThang(sys.modules[__name__], bang, tab_dt, tab_ss, con_thoi_gian)
+            if th.mo():
+                dem = th.chay()
+                th.cong_chu_de(tab_cd)
+                tai_thang = " | tải thẳng vào Drive %(tai)d, trùng %(trung)d, bỏ %(bo)d, lỗi %(loi)d" % dem
+        except Exception as e:
+            print("⚠️ Tải thẳng dừng giữa chừng (%s) – phần còn lại để Apps Script tải." % str(e)[:200], flush=True)
+
     if thong_ke["xep"] > 0:
         trang_thai = "CÓ FILE MỚI"
     elif thong_ke["ket_qua"] == 0:
@@ -536,16 +567,17 @@ def _chay(gc, email_sa):
     thanh_cong = trang_thai in ("CÓ FILE MỚI", "KHÔNG CÓ MỚI")
     tom_tat = ("[%s] Python: tìm %d lần, %d kết quả, quét %d trang | xếp hàng %d, trùng %d, loại phạm vi %d, link hỏng %d%s"
                % (trang_thai, thong_ke["tim"], thong_ke["ket_qua"], thong_ke["trang"], thong_ke["xep"], thong_ke["trung"],
-                  thong_ke["loai_tru"], thong_ke["kiem_tra_loi"], (" | lỗi: " + loi_tim) if loi_tim else ""))
+                  thong_ke["loai_tru"], thong_ke["kiem_tra_loi"], (" | lỗi: " + loi_tim) if loi_tim else "")) + tai_thang
     print("📊", tom_tat)
 
     luc_so = bay_gio_so()
-    if thanh_cong:
+    if dong and thanh_cong:
         tab_cd.update(range_name="C%d" % dong, values=[[luc_so]], value_input_option="RAW")
         tab_cd.format("C%d" % dong, DINH_DANG_NGAY)
-    tab_cd.update(range_name="D%d" % dong, values=[[tom_tat[:500]]], value_input_option="RAW")
-    tab_cd.update(range_name="F%d" % dong, values=[[luc_so]], value_input_option="RAW")
-    tab_cd.format("F%d" % dong, DINH_DANG_NGAY)
+    if dong:
+        tab_cd.update(range_name="D%d" % dong, values=[[tom_tat[:500]]], value_input_option="RAW")
+        tab_cd.update(range_name="F%d" % dong, values=[[luc_so]], value_input_option="RAW")
+        tab_cd.format("F%d" % dong, DINH_DANG_NGAY)
     # Cột E (số file đã tải) do Apps Script cộng thêm khi tải thật xong
     kq_ghi = tab_nk.append_row([luc_so, chu_de, thong_ke["xep"], tom_tat[:1000], trang_thai], value_input_option="RAW", table_range="A1")
     try:
