@@ -6,9 +6,15 @@
 # Có cấp khoá trả phí (GEMINI_API_KEY_TRA_PHI, trần TOI_DA_LUOT_TRA_PHI của doc_de) vì giáo viên đang chờ kết quả; bỏ dòng đó nếu chỉ muốn khoá miễn phí.
 # [18/12/2026] Tạo mới. [18/12/2026] Cài ffmpeg cho el_video.
 name: elearning
+# [28/12/2026] Tên lượt chạy ghi LOẠI việc (không ghi mã dự án) để trang quy trình 3D biết trạm nào đang làm. Đọc từ input loai, không có thì tìm trong ma.
+run-name: ${{ contains(format('{0}|{1}', inputs.loai, inputs.ma), 'phan_tich') && 'E-learning · el_phan_tich' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'nang_cap') && 'E-learning · el_nang_cap' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'ap_dung') && 'E-learning · el_ap_dung' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'storyboard') && 'E-learning · el_storyboard' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'hoc_lieu') && 'E-learning · el_hoc_lieu' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'giong_doc') && 'E-learning · el_giong_doc' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'kiem_dinh') && 'E-learning · el_kiem_dinh' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'xuat_ban') && 'E-learning · el_xuat_ban' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'cau_hoi') && 'E-learning · el_cau_hoi' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'video') && 'E-learning · el_video' || contains(format('{0}|{1}', inputs.loai, inputs.ma), 'lab') && 'E-learning · el_lab' || 'elearning' }}
 on:
   workflow_dispatch:
     inputs:
+      loai:
+        description: "Loại việc el_* (tuỳ chọn, chỉ để đặt tên lượt chạy)"
+        required: false
+        default: ""
       ma:
         description: "Mã việc (dự án + loại + lượt) – Apps Script truyền"
         required: true
@@ -37,7 +43,9 @@ jobs:
       - name: Cài thư viện
         run: pip install -q -r requirements.txt
       # [18/12/2026] ffmpeg cho việc el_video (dựng video mô phỏng) – như video.yml
+      # [29/12/2026] Chỉ cài khi là việc video: các việc khác bỏ được bước này.
       - name: Cài ffmpeg
+        if: contains(format('{0}|{1}', inputs.loai, inputs.ma), 'video')
         run: sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: Chạy việc E-learning
         env:
@@ -46,6 +54,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUNBUFFERED: "1"
+          EL_TAT: ${{ vars.EL_TAT }}          # [29/12/2026] công tắc tắt từng phần nâng cấp (xem el_chung.dang_bat); để trống = bật hết
           GOI_ID: ${{ inputs.goi }}
           KQ_ID: ${{ inputs.ket_qua }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
