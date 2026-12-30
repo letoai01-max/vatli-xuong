@@ -35,7 +35,7 @@
     .nk td{padding:10px 12px 10px 0;border-bottom:1px solid #1a3049;vertical-align:middle}.nk td:first-child{color:#fff;font-weight:600}.nk a{color:var(--sang)}
     .cuon{overflow-x:auto}
     html.nhung body{padding:10px;background:transparent}html.nhung :is(.dau,.so-lieu,.nk){display:none}html.nhung #canh .vlx-chu-thich{display:none}
-    html.gon body{padding:0!important}html.gon .khung{max-width:none}html.gon :is(.vlx-o-dau,.vlx-qt-panel,.vlx-bao){display:none!important}html.gon .vlx-qt-khung{display:block!important}html.gon .vlx-qt-canh{height:100vh!important;border:0!important;border-radius:0!important}html.gon #canh .nhan-tram{font-size:11.5px;padding:3px 7px;line-height:1.25}
+    html.gon body{padding:0!important}html.gon .khung{max-width:none}html.gon :is(.vlx-o-dau,.vlx-qt-panel,.vlx-bao){display:none!important}html.gon .vlx-qt-khung{display:block!important}html.gon .vlx-qt-canh{height:100vh!important;border:0!important;border-radius:0!important}html.gon #canh .nhan-tram{font-size:11px;padding:2px 6px;line-height:1.25;box-sizing:border-box}html.gon #canh .nhan-tram::before{margin-right:4px!important}html.gon #canh .nhan-khu{font-size:11.5px;padding:1px 8px}
     @media(max-width:480px){html.gon .vlx-qt-canh .goc{display:none}}
     @media(max-width:1000px){.dau .nut{margin-left:0}.so-lieu{grid-template-columns:repeat(2,minmax(0,1fr))}.so-lieu div:nth-child(3){border-left:0}.so-lieu div:nth-child(n+3){border-top:1px solid #1f3a57}}
     @media(max-width:640px){html.vlx body{padding:16px 14px 36px}.dau h1{font-size:24px}.dau img{width:72px;height:72px}.so-lieu div{padding:10px 12px}.nk .an-hep{display:none}}
@@ -117,7 +117,7 @@
     });
     const khiChon = t => { if (NHUNG && noiCha && t.loai) parent.postMessage({ nguon: 'vlx-elearning', chon: t.loai }, noiCha); };
 
-    const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-el-3d.js?v=3';
+    const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-el-3d.js?v=5';
     s.onload = async () => {
         await window.VLX3D.khoiTao($('canh'), { DL, nhom, tenWf: () => 'Xưởng E-learning', khiChon, chiCanh: 'e-learning', nguongHep: document.documentElement.classList.contains('gon') ? 1 : 720 });
         $('canh').querySelector('h3') && ($('canh').querySelector('h3').textContent = 'Quy trình tạo bài giảng số'); sanSang = true; ve();

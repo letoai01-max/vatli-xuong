@@ -309,7 +309,7 @@
             tram.forEach(t => [[-0.72, 0], [0.72, 0], [0, 0.62], [0, -0.62]].forEach(e => { diem.push([t.tam.x + e[0] * co, -0.1, t.tam.z + e[1] * co]); diem.push([t.tam.x + e[0] * 0.9 * co, 1.3 * co, t.tam.z]); if (t.nhan === 'tren') diem.push([t.tam.x, 1.3 * co + 0.75, t.tam.z]); }));
             khu.forEach(q => { const o = q.o; [[o[0] - .5, o[1]], [o[2] + .5, o[1]], [o[0] - .5, o[3]], [o[2] + .5, o[3]]].forEach(e => diem.push([e[0], -0.1, e[1]])); });
             cam.aspect = W() / H(); cam.updateProjectionMatrix();
-            const day = 2 * (khu.length ? 42 : 58) / H(), tren = 2 * (khu.length ? 16 : 20) / H(), ben = 2 * (khu.length ? 6 : 22) / W(); let xa = khu.length ? 40 : 4, ty = 0.45;
+            const day = 2 * (khu.length ? 34 : 58) / H(), tren = 2 * (khu.length ? 16 : 20) / H(), ben = 2 * (khu.length ? 6 : 22) / W(); let xa = khu.length ? 40 : 4, ty = 0.45;
             for (let l = 0; l < 60; l++) {
                 cam.position.set(0, ty, 0).addScaledVector(huong, xa); cam.lookAt(0, ty, 0); cam.updateMatrixWorld();
                 let x1 = 0, y0 = 9, y1 = -9; diem.forEach(d => { v.set(d[0], d[1], d[2]).project(cam); x1 = Math.max(x1, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
@@ -382,7 +382,8 @@
         if (!R) return;
         const b = R.k.getBoundingClientRect(), p = new R.T.Vector3();
         const px = i => p.set(R.tram[i].tam.x, 0, 0).project(R.cam).x * b.width / 2, buoc = (R.khu.length ? b.width / 6.4 : R.c.noi ? b.width / 7.6 : Math.abs(px(1) - px(0))), gon = b.width < 560, rong = Math.max(88, Math.min(140, buoc * 1.16)) + 'px';      // nhãn không rộng quá một bước trạm
-        R.nhan.forEach((d, i) => { const mw = R.tram[i].nhan === 'phai' && !gon ? '104px' : R.tram[i].nhan === 'duoi2' && !gon ? Math.max(84, Math.min(136, b.width / 6.05)) + 'px' : rong; if (d.style.maxWidth !== mw) d.style.maxWidth = mw; const pt = !R.mp && R.hien[i] === 'chay' && R.ds[i].el && R.ds[i].el.phanTram != null ? ' ' + Math.round(R.ds[i].el.phanTram) + '%' : '', c = (gon ? '' + (i + 1) : (i + 1) + '.\u00a0' + R.c.tram[i].ten) + pt; if (d.textContent !== c) d.textContent = c; });      // màn hẹp: chỉ ghi số, tên có ở danh sách trạm
+        const pxz = i => p.set(R.tram[i].tam.x, 0, R.tram[i].tam.z).project(R.cam).x * b.width / 2, kc = (i, j) => R.tram[j] ? Math.max(70, Math.round(Math.abs(pxz(j) - pxz(i)) - 6)) : 128;      // nhãn không rộng hơn khoảng cách hai trạm
+        R.nhan.forEach((d, i) => { const mw = R.tram[i].nhan === 'phai' && !gon ? '104px' : R.tram[i].nhan === 'duoi2' && !gon ? kc(4, 5) + 'px' : R.khu.length && !gon ? kc(0, 1) + 'px' : rong; if (d.style.maxWidth !== mw) d.style.maxWidth = mw; const pt = !R.mp && R.hien[i] === 'chay' && R.ds[i].el && R.ds[i].el.phanTram != null ? ' ' + Math.round(R.ds[i].el.phanTram) + '%' : '', c = (gon ? '' + (i + 1) : (i + 1) + '.\u00a0' + R.c.tram[i].ten) + pt; if (d.textContent !== c) d.textContent = c; });      // màn hẹp: chỉ ghi số, tên có ở danh sách trạm
         R.khu.forEach(q => {
             p.set(q.o[0] + 0.18, -0.09, q.o[1]).project(R.cam); q.nhan.style.left = Math.max(6, (p.x + 1) / 2 * b.width) + 'px'; q.nhan.style.top = (1 - p.y) / 2 * b.height + 'px'; q.nhan.style.display = gon ? 'none' : '';
             const st = q.tram.map(i => R.hien[i]), xong = st.filter(s => s === 'xong' || s === 'qua').length, tt = st.indexOf('chay') >= 0 ? 'chay' : xong === st.length ? 'xong' : '', ch = esc(q.ten) + '<small>' + xong + '/' + st.length + ' xong</small>';
@@ -392,7 +393,7 @@
             const t = R.tram[i].tam, co = R.c.co || 1, kn = gon ? '' : R.tram[i].nhan, nua = d.offsetWidth / 2 + 6; let x, y;
             if (kn === 'phai') { p.set(t.x + 0.68 * co, 0, t.z).project(R.cam); x = (p.x + 1) / 2 * b.width + nua; y = (1 - p.y) / 2 * b.height - d.offsetHeight / 2; }      // bên phải bệ
             else if (kn === 'tren') { p.set(t.x, 1.32 * co, t.z).project(R.cam); x = (p.x + 1) / 2 * b.width; y = (1 - p.y) / 2 * b.height - d.offsetHeight - 6; }
-            else if (kn === 'duoi2') { p.set(t.x, -0.09, t.z + 1.24).project(R.cam); x = (p.x + 1) / 2 * b.width; y = (1 - p.y) / 2 * b.height + 3; }
+            else if (kn === 'duoi2') { p.set(t.x, -0.09, t.z + (R.c.nhan_bus || 1.24)).project(R.cam); x = (p.x + 1) / 2 * b.width; y = (1 - p.y) / 2 * b.height + 3; }
             else { p.set(t.x, -0.09, t.z).project(R.cam); x = (p.x + 1) / 2 * b.width; p.set(t.x, -0.09, t.z + 0.62 * co).project(R.cam); y = (1 - p.y) / 2 * b.height + 9; }
             d.style.left = Math.max(nua, Math.min(b.width - nua, x)) + 'px'; d.style.top = y + 'px';
             const s = R.hien[i] || 'khong'; d.dataset.tt = s; d.dataset.st = s === 'chay' ? 'chay' : s === 'loi' ? 'loi' : ''; d.title = R.mp ? 'Đang mô phỏng' : NHAN[s];

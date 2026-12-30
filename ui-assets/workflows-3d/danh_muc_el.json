@@ -1,15 +1,15 @@
 {
- "_huong_dan": "DANH MỤC QUY TRÌNH E-LEARNING [28/12/2026]. Chỉ quy-trinh-el-3d.js (trang e-learning.html) đọc tệp này; quy trình của các agent khác nằm ở danh_muc.json, không liên quan. tram.kieu bắt đầu bằng el_ lấy mô hình ở tram-el.glb, còn lại dùng chung (chỉ đọc) tram.glb. o = [x, z] vị trí trạm; noi = các đường nối [từ, tới]; loai = loại việc ghi trong tên lượt chạy elearning; mau, nhan (tren | phai) = màu và chỗ đặt nhãn. [29/12/2026] duong = đường đi vuông góc trên sàn của từng cạnh trong noi (cùng thứ tự); khu = làn giai đoạn (o = [x0, z0, x1, z1]); nhan 'duoi2' = nhãn nằm dưới thanh dẫn chung.",
- "phien_ban": 4,
+ "_huong_dan": "DANH MỤC QUY TRÌNH E-LEARNING [28/12/2026]. Chỉ quy-trinh-el-3d.js (trang e-learning.html) đọc tệp này; quy trình của các agent khác nằm ở danh_muc.json, không liên quan. tram.kieu bắt đầu bằng el_ lấy mô hình ở tram-el.glb, còn lại dùng chung (chỉ đọc) tram.glb. o = [x, z] vị trí trạm; noi = các đường nối [từ, tới]; loai = loại việc ghi trong tên lượt chạy elearning; mau, nhan (tren | phai) = màu và chỗ đặt nhãn. [29/12/2026] duong = đường đi vuông góc trên sàn của từng cạnh trong noi (cùng thứ tự); khu = làn giai đoạn (o = [x0, z0, x1, z1]); nhan 'duoi2' = nhãn nằm dưới thanh dẫn chung. [30/12/2026] Thu nhỏ trạm còn khoảng một nửa (co 1,34 → 0,72) và hạ khung 640 → 460 px để xem trọn trên màn laptop; nhan_bus = khoảng từ tâm trạm tới nhãn 'duoi2'.",
+ "phien_ban": 5,
  "canh": [
   {
    "ma": "e-learning",
    "ten": "E-learning · từ giáo án tới bài giảng số",
    "mau": "#A3E635",
-   "cao": 640,
+   "cao": 460,
    "goc_nhin": 0.8,
    "tieu_cu": 11,
-   "co": 1.34,
+   "co": 0.72,
    "mo_ta": "Giáo án Word được phân tích, AI đề xuất nâng cấp, thầy duyệt, rồi dựng storyboard, học liệu, video, lời giảng, phòng thí nghiệm ảo; kiểm định đạt mới đóng gói HTML5 / SCORM.",
    "noi": [
     [0, 1],
@@ -84,7 +84,7 @@
     },
     {
      "kieu": "el_storyboard",
-     "o": [0.0, 5.05],
+     "o": [0.0, 3.72],
      "mau": "#A78BFA",
      "ten": "Storyboard",
      "mo": "Chia bài thành các màn hình, gắn mục tiêu và tương tác cho từng màn.",
@@ -99,7 +99,7 @@
     },
     {
      "kieu": "el_hoc_lieu",
-     "o": [2.1, 5.05],
+     "o": [2.1, 3.72],
      "mau": "#22D3EE",
      "ten": "Học liệu hình",
      "mo": "Vẽ sơ đồ vật lí bằng code, tìm ảnh giấy phép tự do hoặc tạo ảnh; AI xem lại, hình sai thì không dùng.",
@@ -114,7 +114,7 @@
     },
     {
      "kieu": "el_video",
-     "o": [4.2, 5.05],
+     "o": [4.2, 3.72],
      "mau": "#F87171",
      "ten": "Video mô phỏng",
      "mo": "Dựng video mô phỏng bằng code, có điểm dừng để hỏi học sinh.",
@@ -129,7 +129,7 @@
     },
     {
      "kieu": "el_giong_doc",
-     "o": [6.3, 5.05],
+     "o": [6.3, 3.72],
      "mau": "#F472B6",
      "ten": "Lời giảng",
      "mo": "Viết kịch bản nói cho từng màn rồi đọc bằng giọng tiếng Việt.",
@@ -144,7 +144,7 @@
     },
     {
      "kieu": "el_lab",
-     "o": [8.4, 5.05],
+     "o": [8.4, 3.72],
      "mau": "#2DD4BF",
      "ten": "Phòng thí nghiệm ảo",
      "mo": "Thiết kế thí nghiệm theo tham số, kiểm mọi công thức trên toàn miền giá trị.",
@@ -159,7 +159,7 @@
     },
     {
      "kieu": "el_cau_hoi",
-     "o": [0, 10.5],
+     "o": [0, 7.72],
      "mau": "#FB923C",
      "ten": "Ngân hàng câu hỏi",
      "mo": "Soạn câu hỏi theo ma trận mức độ; model khác hãng giải lại để đối chiếu đáp án.",
@@ -173,7 +173,7 @@
     },
     {
      "kieu": "kiem_dinh",
-     "o": [4.2, 10.5],
+     "o": [4.2, 7.72],
      "mau": "#34D399",
      "ten": "Kiểm định",
      "mo": "Kiểm kĩ thuật, chấm thử, model khác hãng giải lại, chấm thang 100. Còn lỗi nghiêm trọng thì chặn xuất bản.",
@@ -187,7 +187,7 @@
     },
     {
      "kieu": "el_xuat_ban",
-     "o": [8.4, 10.5],
+     "o": [8.4, 7.72],
      "mau": "#A3E635",
      "ten": "Xuất bản",
      "mo": "Đóng gói bài giảng chạy ngoại tuyến hoặc đưa lên LMS, có mã phát hành.",
@@ -202,111 +202,112 @@
    ],
    "duong": [
     [
-     [0.86, 0],
-     [1.94, 0]
+     [0.47, 0],
+     [2.33, 0]
     ],
     [
-     [3.66, 0],
-     [4.74, 0]
+     [3.27, 0],
+     [5.13, 0]
     ],
     [
-     [6.46, 0],
-     [7.54, 0]
+     [6.07, 0],
+     [7.93, 0]
     ],
     [
-     [9.26, 0],
+     [8.87, 0],
      [10.2, 0],
-     [10.2, 2.14],
-     [-1.8, 2.14],
-     [-1.8, 5.05],
-     [-0.86, 5.05]
+     [10.2, 1.9],
+     [-1.8, 1.9],
+     [-1.8, 3.72],
+     [-0.47, 3.72]
     ],
     [
-     [9.26, 0],
+     [8.87, 0],
      [10.2, 0],
-     [10.2, 2.14],
-     [-1.8, 2.14],
-     [-1.8, 10.5],
-     [-0.86, 10.5]
+     [10.2, 1.9],
+     [-1.8, 1.9],
+     [-1.8, 7.72],
+     [-0.47, 7.72]
     ],
     [
-     [0.0, 5.91],
-     [0.0, 6.17],
-     [1.9, 6.17],
-     [1.9, 5.89]
+     [0.0, 4.19],
+     [0.0, 4.46],
+     [1.98, 4.46],
+     [1.98, 4.17]
     ],
     [
-     [0.0, 5.91],
-     [0.0, 6.17],
-     [4.0, 6.17],
-     [4.0, 5.89]
+     [0.0, 4.19],
+     [0.0, 4.46],
+     [4.08, 4.46],
+     [4.08, 4.17]
     ],
     [
-     [0.0, 5.91],
-     [0.0, 6.17],
-     [6.1, 6.17],
-     [6.1, 5.89]
+     [0.0, 4.19],
+     [0.0, 4.46],
+     [6.18, 4.46],
+     [6.18, 4.17]
     ],
     [
-     [0.0, 5.91],
-     [0.0, 6.17],
-     [8.2, 6.17],
-     [8.2, 5.89]
+     [0.0, 4.19],
+     [0.0, 4.46],
+     [8.28, 4.46],
+     [8.28, 4.17]
     ],
     [
-     [2.3, 5.89],
-     [2.3, 6.17],
-     [10.2, 6.17],
-     [10.2, 7.61],
-     [4.2, 7.61],
-     [4.2, 9.64]
+     [2.22, 4.17],
+     [2.22, 4.46],
+     [10.2, 4.46],
+     [10.2, 5.92],
+     [4.2, 5.92],
+     [4.2, 7.25]
     ],
     [
-     [4.4, 5.89],
-     [4.4, 6.17],
-     [10.2, 6.17],
-     [10.2, 7.61],
-     [4.2, 7.61],
-     [4.2, 9.64]
+     [4.32, 4.17],
+     [4.32, 4.46],
+     [10.2, 4.46],
+     [10.2, 5.92],
+     [4.2, 5.92],
+     [4.2, 7.25]
     ],
     [
-     [6.5, 5.89],
-     [6.5, 6.17],
-     [10.2, 6.17],
-     [10.2, 7.61],
-     [4.2, 7.61],
-     [4.2, 9.64]
+     [6.42, 4.17],
+     [6.42, 4.46],
+     [10.2, 4.46],
+     [10.2, 5.92],
+     [4.2, 5.92],
+     [4.2, 7.25]
     ],
     [
-     [8.6, 5.89],
-     [8.6, 6.17],
-     [10.2, 6.17],
-     [10.2, 7.61],
-     [4.2, 7.61],
-     [4.2, 9.64]
+     [8.52, 4.17],
+     [8.52, 4.46],
+     [10.2, 4.46],
+     [10.2, 5.92],
+     [4.2, 5.92],
+     [4.2, 7.25]
     ],
     [
-     [5.06, 10.5],
-     [7.54, 10.5]
+     [4.67, 7.72],
+     [7.93, 7.72]
     ]
    ],
    "khu": [
     {
      "ten": "1 · Giáo án",
      "tram": [0, 1, 2, 3],
-     "o": [-1.4, -2.35, 9.8, 1.8]
+     "o": [-1.4, -1.5, 9.8, 1.6]
     },
     {
      "ten": "2 · Dựng bài giảng",
      "tram": [4, 5, 6, 7, 8],
-     "o": [-1.4, 2.63, 9.8, 7.3]
+     "o": [-1.4, 2.22, 9.8, 5.6]
     },
     {
      "ten": "3 · Câu hỏi, kiểm định, xuất bản",
      "tram": [9, 10, 11],
-     "o": [-1.4, 8.08, 9.8, 12.25]
+     "o": [-1.4, 6.22, 9.8, 9.27]
     }
-   ]
+   ],
+   "nhan_bus": 0.84
   }
  ]
 }
