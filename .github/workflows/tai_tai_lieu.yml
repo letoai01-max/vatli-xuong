@@ -3,6 +3,8 @@ name: tai-tai-lieu
 on:
   schedule:
     - cron: '17 0 * * *'   # [24/12] trang xưởng: 07:17 giờ VN
+    - cron: '47 8 * * *'   # [30/12] 15:47 giờ VN, lệch giờ các xưởng khác
+    - cron: '47 14 * * *'  # [30/12] 21:47 giờ VN
   workflow_dispatch:
     inputs:
       chu_de:

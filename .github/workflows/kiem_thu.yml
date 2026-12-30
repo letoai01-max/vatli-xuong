@@ -148,6 +148,11 @@ jobs:
         if: ${{ !cancelled() }}      # bài khác hỏng vẫn chạy tiếp
         run: python kiem_thu_nen_xuong.py
 
+      # [30/12/2026] Xưởng tải thẳng tài liệu vào Drive, ô "Chủ đề cần tải"
+      - name: Kiểm thử tải thẳng vào Drive
+        if: ${{ !cancelled() }}      # bài khác hỏng vẫn chạy tiếp
+        run: python kiem_thu_tai_thang.py
+
       # [29/12/2026] Các bài đã có trong kho nhưng trước đây chưa chạy tự động. Chạy hết rồi mới báo, để thấy đủ bài hỏng trong một lượt
       - name: Kiểm thử các phần còn lại (bộ não, Worker, cứu câu, đọc tệp nén, duyệt lô, gộp ảnh, nghiên cứu, xuất đề, gắn hình…)
         if: ${{ !cancelled() }}      # bài khác hỏng vẫn chạy tiếp
