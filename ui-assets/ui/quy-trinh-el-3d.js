@@ -17,6 +17,8 @@
      (R.ds luôn là trạng thái thật, không bị mô phỏng ghi đè). Tắt: bỏ chọn "Mô phỏng luồng".
      Cảnh có thể rẽ nhánh: tram.o = [x, z] đặt vị trí, canh.noi = [[từ, tới]…]; không khai báo thì xếp một hàng nối tiếp như cũ.
      Trạm có "loai" (E-learning): trạng thái lấy theo loại việc ghi ở tên lượt chạy (run-name trong elearning.yml) hoặc do trang nhúng báo vào DL.el.
+   - [29/12/2026] LÀN GIAI ĐOẠN: canh.khu = các làn (tên + tiến độ xong/tổng), canh.duong = đường dẫn vuông góc trên sàn. Đường đã đi qua màu xanh lá,
+     đường của trạm đang chạy màu ngọc, đường chưa tới màu lam tối. Trạm chưa tới thì mờ đi; trạm xong có dấu ✓; trạm đang chạy ghi phần trăm thật.
    Không có WebGL / không tải được thư viện / màn hẹp: hiện ảnh dựng sẵn (ui-assets/fallbacks) và danh sách trạm, đủ thông tin.
    Giảm chuyển động (prefers-reduced-motion) hoặc bỏ chọn "Hoạt ảnh": đứng yên, vẫn đổi màu theo trạng thái.
    ===================================================================================== */
@@ -54,7 +56,7 @@
     function trangThai(canh, DL) {
         const runs = DL.runs || [], bay = Date.now();
         const cua = w => runs.filter(r => w === '*' || r.wf === w);
-        const EL = { DANG_LAM: 'chay', CHO: 'cho', HOAN: 'cho', LOI: 'loi', XONG: 'xong' };
+        const EL = { DANG_LAM: 'chay', CHO: 'cho', HOAN: 'cho', LOI: 'loi', XONG: 'xong', TIEP: 'cho' };
         const ds = canh.tram.map(t => {
             const e = t.loai && DL.el && DL.el[t.loai];                       // trang nhúng trong agent báo trực tiếp từ ket_qua_*.json
             if (e && EL[e.trangThai]) return { st: EL[e.trangThai], el: e };
@@ -109,8 +111,11 @@
         '@media(min-width:721px){html.vlx .vlx-qt-canh{height:var(--cao,390px)}html.vlx .vlx-qt-panel{max-height:var(--cao,390px);box-sizing:border-box}}' +
         'html.vlx .vlx-qt-canh .nhan-tram{transform:translate(-50%,0);width:max-content;max-width:128px;white-space:normal;text-align:center;line-height:1.3;padding:4px 9px;background:#08111ecc}' +
         'html.vlx .vlx-qt-canh .nhan-tram::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--st,#5b7491)}' +
+        'html.vlx .vlx-qt-canh .nhan-tram:is([data-tt=xong],[data-tt=qua])::before{content:"✓";width:13px;height:13px;font-size:9.5px;line-height:13px;text-align:center;color:#04231a;font-weight:800;margin-right:5px}html.vlx .vlx-qt-canh .nhan-tram:is([data-tt=xong],[data-tt=qua]){border-color:#1f6b52}html.vlx .vlx-qt-canh .nhan-tram:is([data-tt=nghi],[data-tt=khong]){color:#a9bdd3}' +
+        '.vlx-qt-canh .nhan-khu{position:absolute;pointer-events:none;color:#cfe0f2;font-size:12.5px;font-weight:650;white-space:nowrap;transform:translateY(-50%);padding:2px 9px;border-radius:6px;background:#0c1c30;border:1px solid #2f5c8c}.nhan-khu[data-tt=chay]{border-color:#2dd4bf}.nhan-khu[data-tt=xong]{border-color:#1f8a68}.nhan-khu small{margin-left:8px;font-size:11.5px;font-weight:600;color:#7f9ab8}.nhan-khu[data-tt=xong] small{color:#34D399}.nhan-khu[data-tt=chay] small{color:#2dd4bf}' +
         '.nhan-tram[data-tt=chay]{--st:#2dd4bf}.nhan-tram[data-tt=cho]{--st:#F4B740}.nhan-tram[data-tt=loi]{--st:#FB7185}.nhan-tram[data-tt=xong],.nhan-tram[data-tt=qua]{--st:#34D399}' +
         '.vlx-qt-canh .tt-luong{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);padding:7px 11px 8px;border-radius:9px;background:#08111ee0;border:1px solid #2a4867;color:#dbe8f6;font-size:12.5px;line-height:1.35;pointer-events:none}' +
+        '.vlx-qt-canh .tt-luong.duoi{left:auto;right:8px;top:auto;bottom:7px;padding:4px 9px 5px}.tt-luong.duoi i{margin-top:4px}' +
         '.tt-luong b{display:inline-block;margin-right:8px;padding:0 6px;border-radius:5px;font-size:11px;background:#33475f;color:#fff}.tt-luong[data-l=that] b{background:#0f766e}' +
         '.tt-luong i{display:flex;gap:3px;margin-top:7px}.tt-luong u{flex:1;min-width:14px;height:3px;border-radius:2px;background:#2b4561}.tt-luong u[data-x]{background:var(--m)}';
     function dungKhung() {
@@ -119,7 +124,7 @@
             '<label class="vlx-nguon" style="margin-left:auto"><input type="checkbox" data-mp ' + (moPhong ? 'checked' : '') + '> Mô phỏng luồng khi không có lượt chạy</label><label class="vlx-nguon"><input type="checkbox" data-hoat ' + (giam ? '' : 'checked') + '> Hoạt ảnh</label></div>' +
             '<div class="vlx-qt-chon" role="group" aria-label="Chọn quy trình"></div>' +
             '<div class="vlx-qt-khung"><div class="vlx-qt-canh" aria-label="Cảnh 3D của quy trình (dùng danh sách trạm bên cạnh để đọc thông tin)"></div><aside class="vlx-qt-panel" aria-live="polite"></aside></div>' +
-            '<p class="vlx-chu-thich">Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to, bấm vào trạm hoặc nhãn để xem chi tiết. Có lượt chạy thật thì tia sáng chạy ở đúng trạm đó. Không có thì cảnh mô phỏng lần lượt từng bước (góc trái ghi rõ MÔ PHỎNG); chip trạng thái trong danh sách luôn là số liệu thật.</p>';
+            '<p class="vlx-chu-thich">Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to, bấm vào trạm hoặc nhãn để xem chi tiết. Có lượt chạy thật thì tia sáng chạy ở đúng trạm đó. Không có thì cảnh mô phỏng lần lượt từng bước (góc dưới bên phải ghi rõ MÔ PHỎNG); chip trạng thái trong danh sách luôn là số liệu thật.</p>';
         el.querySelector('.vlx-qt-chon').addEventListener('click', e => { const b = e.target.closest('button[data-canh]'); if (b) moCanh(b.dataset.canh); });
         el.querySelector('.vlx-qt-panel').addEventListener('click', e => {
             const b = e.target.closest('button[data-tram]'); if (b) doiTram(+b.dataset.tram);
@@ -170,7 +175,7 @@
         const c = DM.canh.find(x => x.ma === ma) || DM.canh[0];
         if (c.ma !== chonCanh) chonTram = 0;
         chonCanh = c.ma; el.querySelector('.vlx-qt-khung').style.setProperty('--cao', (c.cao || 390) + 'px'); el.style.setProperty('--m', c.mau); veNutCanh(); vePanel();
-        const hep = innerWidth < 720;
+        const hep = innerWidth < (X.nguongHep || 720);
         if (!coWebGL()) return hienAnh(c, 'Thiết bị không hỗ trợ WebGL: hiện ảnh dựng sẵn, thông tin trạm ở danh sách bên cạnh.');
         if (hep && !ep && che3D !== '3d') { hienAnh(c, 'Màn hẹp: hiện ảnh để tiết kiệm pin. Bấm "Mở cảnh 3D tương tác" nếu cần.'); vePanel(); return; }
         const k = el.querySelector('.vlx-qt-canh');
@@ -225,6 +230,29 @@
                     : ' vec3 m = E*(uN + bat*duoi*1.1) + vec3(1.)*bat*(dau*.95 + duoi*.25); gl_FragColor = vec4(m, 0.); }')
         });
     }
+    // đường gấp khúc trên sàn, bo góc: trả một T.Curve đi đều theo độ dài
+    function duongSan(T, diem, y, bo) {
+        const P = diem.map(p => new T.Vector3(p[0], y, p[1])), o = [P[0]];
+        for (let i = 1; i < P.length - 1; i++) {
+            const a = P[i - 1], b = P[i], c = P[i + 1], r = Math.min(bo, a.distanceTo(b) / 2, b.distanceTo(c) / 2), u = b.clone().add(a.clone().sub(b).setLength(r)), v = b.clone().add(c.clone().sub(b).setLength(r));
+            for (let j = 0; j <= 8; j++) { const t = j / 8, q = 1 - t; o.push(new T.Vector3(q * q * u.x + 2 * q * t * b.x + t * t * v.x, y, q * q * u.z + 2 * q * t * b.z + t * t * v.z)); }
+        }
+        o.push(P[P.length - 1]);
+        const L = [0]; for (let i = 1; i < o.length; i++) L.push(L[i - 1] + o[i].distanceTo(o[i - 1]));
+        const cv = new T.Curve(), het = L[L.length - 1];
+        cv.getPoint = (t, dich) => { const s = Math.max(0, Math.min(1, t)) * het; let i = 1; while (i < L.length - 1 && L[i] < s) i++; return (dich || new T.Vector3()).lerpVectors(o[i - 1], o[i], L[i] > L[i - 1] ? (s - L[i - 1]) / (L[i] - L[i - 1]) : 0); };
+        cv.getPointAt = cv.getPoint; cv.getLength = () => het; return cv;
+    }
+    // tấm làn giai đoạn: nền mờ + viền mảnh, góc bo
+    function tamLan(T, o, mau) {
+        const w = o[2] - o[0], h = o[3] - o[1], c = new T.Color(mau), m = new T.ShaderMaterial({
+            transparent: true, depthWrite: false, extensions: { derivatives: true }, uniforms: { uE: { value: new T.Vector3(c.r, c.g, c.b) }, uK: { value: new T.Vector2(w / 2, h / 2) }, uI: { value: 1 } },
+            vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+            fragmentShader: 'varying vec2 vP; uniform vec3 uE; uniform vec2 uK; uniform float uI; void main(){ vec2 q = abs(vP) - uK + .32; float d = length(max(q,0.)) + min(max(q.x,q.y),0.) - .3; float w = fwidth(d);' +
+                ' float trong = 1.-smoothstep(-w,w,d); float vien = 1.-smoothstep(w*.6,w*1.8,abs(d+w)); float a = trong*.30 + vien*(.35+.35*uI); gl_FragColor = vec4(mix(vec3(.055,.115,.185), uE, vien*.75 + trong*.05*uI), a); }'
+        });
+        const x = new T.Mesh(new T.PlaneGeometry(w, h), m); x.rotation.x = -Math.PI / 2; x.position.set((o[0] + o[2]) / 2, -0.098, (o[1] + o[3]) / 2); x.renderOrder = -5; x.userData.phu = true; return x;
+    }
     async function dungCanh(c, k) {
         huyCanh();
         const laEl = t => t.kieu.indexOf('el_') === 0, kho = Object.assign({}, ...await Promise.all([c.tram.some(t => !laEl(t)) && napTram('tram.glb'), c.tram.some(laEl) && napTram('tram-el.glb')].filter(Boolean))); if (chonCanh !== c.ma) return;
@@ -233,9 +261,10 @@
         const rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
         rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); rd.setSize(W(), H());
         rd.domElement.setAttribute('aria-hidden', 'true');
-        const sc = new T.Scene(), cam = new T.PerspectiveCamera(24, W() / H(), 0.1, 200), K = window.VLXKINH(T), goc = new T.Group(), n = c.tram.length; sc.add(goc);
+        const sc = new T.Scene(), cam = new T.PerspectiveCamera(c.tieu_cu || 24, W() / H(), 0.1, 200), K = window.VLXKINH(T), goc = new T.Group(), n = c.tram.length; sc.add(goc);
         const vt = c.tram.map((t, i) => t.o ? t.o.slice() : [(i - (n - 1) / 2) * CACH, (i % 2 ? -1 : 1) * LE]), cuc = j => [Math.min(...vt.map(v => v[j])), Math.max(...vt.map(v => v[j]))], bx = cuc(0), bz = cuc(1), co = c.co || 1;
-        vt.forEach(v => { v[0] -= (bx[0] + bx[1]) / 2; v[1] -= (bz[0] + bz[1]) / 2; });
+        const tx = (bx[0] + bx[1]) / 2, tz = (bz[0] + bz[1]) / 2; vt.forEach(v => { v[0] -= tx; v[1] -= tz; });
+        const khu = (c.khu || []).map(q => { const o = [q.o[0] - tx, q.o[1] - tz, q.o[2] - tx, q.o[3] - tz], m = tamLan(T, o, '#4d88c4'); goc.add(m); return { ten: q.ten, tram: q.tram, o, vl: m.material }; });
         const them = (o, x, y, z, cha) => { o.position.set(x, y, z); (cha || goc).add(o); return o; };
         goc.add(sanLuoi(T, c.mau, bx[1] - bx[0] + 6.2, bz[1] - bz[0] + 4.9));
         const bien = [[0.001, -0.09], [0.56, -0.09], [0.59, -0.08], [0.605, -0.055], [0.605, -0.035], [0.59, -0.01], [0.56, 0], [0.001, 0]].map(p => new T.Vector2(p[0], p[1]));
@@ -253,20 +282,23 @@
             const quet = new T.Group(); quet.visible = false; g.add(quet);      // vành quét: chỉ hiện ở trạm đang làm
             const v1 = new T.Mesh(hinhQuet, K.sang(mt, { i: 1.3, trang: 0.8 })); v1.rotation.x = Math.PI / 2; quet.add(v1);
             const v2 = K.quang(mt, 0.5, true); v2.rotation.x = -Math.PI / 2; v2.scale.setScalar(1.75); quet.add(v2);
-            return { g, mau: mt, truc, vong, quet, nhan: t.nhan || '', tam: new T.Vector3(x, 0, z), chum: ch.material, quang: nen.material, duoi: q.material };
+            const vl = []; truc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { const u = m.uniforms || {}; vl.push(u.uS ? [u.uS, u.uS.value] : u.uI ? [u.uI, u.uI.value] : u.uC ? [u.uC, u.uC.value.clone()] : [m, m.opacity == null ? 1 : m.opacity, 1]); }); });
+            return { g, vl, mau: mt, truc, vong, quet, nhan: t.nhan || '', tam: new T.Vector3(x, 0, z), chum: ch.material, quang: nen.material, duoi: q.material };
         });
         // đường nối cong giữa hai trạm: ống sáng mảnh + mũi chỉ hướng
         const hinhMui = new T.ConeGeometry(0.075, 0.2, 24), len = new T.Vector3(0, 1, 0);
-        const tia = cacNoi(c).map(e => {
+        const tia = cacNoi(c).map((e, ie) => {
+            const san = c.duong && c.duong[ie];
             const a = tram[e[0]].tam, b = tram[e[1]].tam, y = -0.05, r0 = 0.64 * co, ma = tram[e[0]].mau, mb = tram[e[1]].mau, h = new T.Vector3().subVectors(b, a).normalize(), v1 = new T.Vector3(0.82, 0, h.z * 0.57).normalize();
             const A = a.clone().addScaledVector(v1, r0), B = b.clone().addScaledVector(v1, -r0); A.y = B.y = y;
-            const xa = A.distanceTo(B), d = xa * (c.noi ? 0.34 : 0.2), dg = new T.CubicBezierCurve3(A, A.clone().add(new T.Vector3(d, 0, 0)), B.clone().add(new T.Vector3(-d, 0, 0)), B), dai = dg.getLength();
-            const loi = new T.Mesh(new T.TubeGeometry(dg, 64, 0.017, 8), vlTia(T, ma, false, mb)), vo = new T.Mesh(new T.TubeGeometry(dg, 64, 0.13, 12), vlTia(T, ma, true, mb)); loi.renderOrder = 4; vo.renderOrder = 3;
+            const xa = A.distanceTo(B), d = xa * (c.noi ? 0.34 : 0.2), dg = san ? duongSan(T, san.map(p => [p[0] - tx, p[1] - tz]), -0.06, 0.34) : new T.CubicBezierCurve3(A, A.clone().add(new T.Vector3(d, 0, 0)), B.clone().add(new T.Vector3(-d, 0, 0)), B), dai = dg.getLength();
+            const sd = san ? Math.max(24, Math.round(dai * 14)) : 64, loi = new T.Mesh(new T.TubeGeometry(dg, sd, san ? 0.03 : 0.017, 8), vlTia(T, ma, false, mb)), vo = new T.Mesh(new T.TubeGeometry(dg, sd, san ? 0.16 : 0.13, 12), vlTia(T, ma, true, mb));
+            if (san) [loi, vo].forEach(o => { o.material.blendEquation = T.MaxEquation; });      // nhiều cạnh chung một thanh dẫn: lấy sáng nhất, không cộng dồn loi.renderOrder = 4; vo.renderOrder = 3;
             [loi, vo].forEach(o => { o.material.uniforms.uD.value = dai * 1.6; o.userData.phu = true; goc.add(o); });
             const dau = K.quang('#ffffff', 0.95), toa = K.quang(mb, 0.8); dau.scale.setScalar(0.44); toa.scale.setScalar(1.3); dau.renderOrder = toa.renderOrder = 5; const g = new T.Group(); g.add(toa, dau); g.visible = false; goc.add(g);
-            const m = new T.Mesh(hinhMui, K.sang(mb, { i: 1.1, trang: 0.5 })), p = dg.getPoint(0.5), t = dg.getTangent(0.5);
+            const m = new T.Mesh(hinhMui, K.sang(mb, { i: 1.1, trang: 0.5 })), um = san ? 1 - 0.12 / dai : 0.5, p = dg.getPoint(um), t = dg.getTangent(um);
             m.position.copy(p); m.quaternion.setFromUnitVectors(len, t); goc.add(m);
-            return { a: e[0], b: e[1], dg, loi: loi.material.uniforms, vo: vo.material.uniforms, dau: g };
+            return { a: e[0], b: e[1], dg, san: !!san, dai, mui: m.material, loi: loi.material.uniforms, vo: vo.material.uniforms, dau: g };
         });
         k.textContent = '';
         const dk = new T.OrbitControls(cam, rd.domElement); dk.enableDamping = true; dk.dampingFactor = 0.08; dk.minPolarAngle = 0.25; dk.maxPolarAngle = 1.45; dk.enablePan = true; dk.screenSpacePanning = true;
@@ -275,8 +307,9 @@
         function can() {
             const gn = c.goc_nhin || 0.5, huong = new T.Vector3(0, Math.sin(gn), Math.cos(gn)), v = new T.Vector3(), diem = [];
             tram.forEach(t => [[-0.72, 0], [0.72, 0], [0, 0.62], [0, -0.62]].forEach(e => { diem.push([t.tam.x + e[0] * co, -0.1, t.tam.z + e[1] * co]); diem.push([t.tam.x + e[0] * 0.9 * co, 1.3 * co, t.tam.z]); if (t.nhan === 'tren') diem.push([t.tam.x, 1.3 * co + 0.75, t.tam.z]); }));
+            khu.forEach(q => { const o = q.o; [[o[0] - .5, o[1]], [o[2] + .5, o[1]], [o[0] - .5, o[3]], [o[2] + .5, o[3]]].forEach(e => diem.push([e[0], -0.1, e[1]])); });
             cam.aspect = W() / H(); cam.updateProjectionMatrix();
-            const day = 2 * 58 / H(), tren = 2 * 20 / H(), ben = 2 * 22 / W(); let xa = 4, ty = 0.45;
+            const day = 2 * (khu.length ? 42 : 58) / H(), tren = 2 * (khu.length ? 16 : 20) / H(), ben = 2 * (khu.length ? 6 : 22) / W(); let xa = khu.length ? 40 : 4, ty = 0.45;
             for (let l = 0; l < 60; l++) {
                 cam.position.set(0, ty, 0).addScaledVector(huong, xa); cam.lookAt(0, ty, 0); cam.updateMatrixWorld();
                 let x1 = 0, y0 = 9, y1 = -9; diem.forEach(d => { v.set(d[0], d[1], d[2]).project(cam); x1 = Math.max(x1, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
@@ -287,9 +320,10 @@
         }
         can();
         const nhan = c.tram.map((t, i) => { const d = document.createElement('button'); d.type = 'button'; d.className = 'nhan-tram'; d.textContent = (i + 1) + '. ' + t.ten; d.tabIndex = -1; d.onclick = () => doiTram(i); k.appendChild(d); return d; });
+        khu.forEach(q => { q.nhan = document.createElement('div'); q.nhan.className = 'nhan-khu'; k.appendChild(q.nhan); });
         const goi = document.createElement('div'); goi.className = 'goc'; goi.textContent = 'Kéo xoay · cuộn phóng · bấm trạm'; k.appendChild(goi);
-        const bang = document.createElement('div'); bang.className = 'tt-luong'; bang.hidden = true; k.appendChild(bang);
-        R = { T, K, rd, sc, cam, dk, goc, tram, tia, nhan, bang, k, c, cap: cacCap(c), mpT: 0, mp: null, hien: [], ds: [], can: true, raf: 0, ro: null, t0: performance.now() };
+        const bang = document.createElement('div'); bang.className = 'tt-luong' + (khu.length ? ' duoi' : ''); bang.hidden = true; k.appendChild(bang);
+        R = { T, K, rd, sc, cam, dk, goc, khu, tram, tia, nhan, bang, k, c, cap: cacCap(c), mpT: 0, mp: null, hien: [], ds: [], can: true, raf: 0, ro: null, t0: performance.now() };
         const RR = R; k.prepend(rd.domElement);
         R.ro = new ResizeObserver(() => { if (R !== RR || k.clientWidth < 10) return; rd.setSize(W(), H()); if (tuCan) can(); else { cam.aspect = W() / H(); cam.updateProjectionMatrix(); } R.can = true; chay(); }); R.ro.observe(k);
         dk.addEventListener('change', () => { if (R === RR) { R.can = true; chay(); } });
@@ -304,7 +338,7 @@
         });
         apTrangThai(); chay();
     }
-    const coThat = () => R.ds.some(x => x.st === 'chay'), coMoPhong = () => !!R && moPhong && hoat() && !coThat();
+    const coThat = () => R.ds.some(x => x.st === 'chay'), coMoPhong = () => !!R && moPhong && !(X.DL && X.DL.tinh) && hoat() && !coThat();
     function apTrangThai() {                                // số liệu thật đổi: tính lại R.ds rồi tô cảnh
         if (!R) return;
         R.ds = trangThai(R.c, X.DL);
@@ -320,11 +354,16 @@
             t.vong.material.emissive.copy(MAU[s]); t.vong.material.emissiveIntensity = s === 'chay' ? 1.3 : yen ? 0.55 : 1;
             t.chum.uniforms.uI.value = s === 'chay' ? 0.55 : 0.18; t.quang.uniforms.uI.value = s === 'chay' ? 0.55 : 0.24; t.duoi.uniforms.uI.value = s === 'chay' ? 0.8 : 0.36;
             t.quet.visible = s === 'chay' && hoat();
+            if (R.khu.length) { const m = yen ? 0.3 : s === 'cho' ? 0.72 : 1; t.vl.forEach(x => { if (x[2]) x[0].opacity = x[1] * m; else if (typeof x[1] === 'number') x[0].value = x[1] * m; else x[0].value.copy(x[1]).multiplyScalar(m); }); if (yen) { t.chum.uniforms.uI.value = 0.05; t.quang.uniforms.uI.value = 0.08; t.duoi.uniforms.uI.value = 0.12; } }
             if (s !== 'chay') { t.truc.rotation.y = GOC_TRAM; t.pha = 0; }
         });
         R.tia.forEach(e => {
             const qua = R.hien[e.a] === 'qua' || R.hien[e.a] === 'xong', n = qua && (R.hien[e.b] !== 'nghi' && R.hien[e.b] !== 'khong') ? 0.62 : 0.3;
-            e.loi.uN.value = e.vo.uN.value = n; if (!R.mp && !(coThat() && hoat())) datTia(e, -1);
+            e.loi.uN.value = e.vo.uN.value = n;
+            if (e.san) {                                    // thanh dẫn: màu = tiến độ, không theo màu trạm
+                const dang = R.hien[e.b] === 'chay', m = dang ? '#2dd4bf' : qua && R.hien[e.b] !== 'nghi' && R.hien[e.b] !== 'khong' ? '#34D399' : '#4c79a8', cm = new T.Color(m); [e.loi, e.vo].forEach(u => { u.uE.value.set(cm.r, cm.g, cm.b); u.uE2.value.set(cm.r, cm.g, cm.b); u.uN.value = m === '#4c79a8' ? 0.42 : 0.85; }); e.mui.emissive.copy(L(m)); e.mui.emissiveIntensity = m === '#4c79a8' ? 0.55 : 1.1;
+            }
+            if (!R.mp && !(coThat() && hoat())) datTia(e, -1);
         });
         veBang(); veNhan(); R.can = true;
     }
@@ -342,12 +381,18 @@
     function veNhan() {
         if (!R) return;
         const b = R.k.getBoundingClientRect(), p = new R.T.Vector3();
-        const px = i => p.set(R.tram[i].tam.x, 0, 0).project(R.cam).x * b.width / 2, buoc = (R.c.noi ? b.width / 7.6 : Math.abs(px(1) - px(0))), gon = b.width < 560, rong = Math.max(88, Math.min(140, buoc * 1.16)) + 'px';      // nhãn không rộng quá một bước trạm
-        R.nhan.forEach((d, i) => { const mw = R.tram[i].nhan === 'phai' && !gon ? '104px' : rong; if (d.style.maxWidth !== mw) d.style.maxWidth = mw; const c = gon ? '' + (i + 1) : (i + 1) + '. ' + R.c.tram[i].ten; if (d.textContent !== c) d.textContent = c; });      // màn hẹp: chỉ ghi số, tên có ở danh sách trạm
+        const px = i => p.set(R.tram[i].tam.x, 0, 0).project(R.cam).x * b.width / 2, buoc = (R.khu.length ? b.width / 6.4 : R.c.noi ? b.width / 7.6 : Math.abs(px(1) - px(0))), gon = b.width < 560, rong = Math.max(88, Math.min(140, buoc * 1.16)) + 'px';      // nhãn không rộng quá một bước trạm
+        R.nhan.forEach((d, i) => { const mw = R.tram[i].nhan === 'phai' && !gon ? '104px' : R.tram[i].nhan === 'duoi2' && !gon ? Math.max(84, Math.min(136, b.width / 6.05)) + 'px' : rong; if (d.style.maxWidth !== mw) d.style.maxWidth = mw; const pt = !R.mp && R.hien[i] === 'chay' && R.ds[i].el && R.ds[i].el.phanTram != null ? ' ' + Math.round(R.ds[i].el.phanTram) + '%' : '', c = (gon ? '' + (i + 1) : (i + 1) + '.\u00a0' + R.c.tram[i].ten) + pt; if (d.textContent !== c) d.textContent = c; });      // màn hẹp: chỉ ghi số, tên có ở danh sách trạm
+        R.khu.forEach(q => {
+            p.set(q.o[0] + 0.18, -0.09, q.o[1]).project(R.cam); q.nhan.style.left = Math.max(6, (p.x + 1) / 2 * b.width) + 'px'; q.nhan.style.top = (1 - p.y) / 2 * b.height + 'px'; q.nhan.style.display = gon ? 'none' : '';
+            const st = q.tram.map(i => R.hien[i]), xong = st.filter(s => s === 'xong' || s === 'qua').length, tt = st.indexOf('chay') >= 0 ? 'chay' : xong === st.length ? 'xong' : '', ch = esc(q.ten) + '<small>' + xong + '/' + st.length + ' xong</small>';
+            if (q._c !== ch) { q._c = ch; q.nhan.innerHTML = ch; q.nhan.dataset.tt = tt; q.vl.uniforms.uI.value = tt ? 1.6 : 0.7; }
+        });
         R.nhan.forEach((d, i) => {
             const t = R.tram[i].tam, co = R.c.co || 1, kn = gon ? '' : R.tram[i].nhan, nua = d.offsetWidth / 2 + 6; let x, y;
             if (kn === 'phai') { p.set(t.x + 0.68 * co, 0, t.z).project(R.cam); x = (p.x + 1) / 2 * b.width + nua; y = (1 - p.y) / 2 * b.height - d.offsetHeight / 2; }      // bên phải bệ
             else if (kn === 'tren') { p.set(t.x, 1.32 * co, t.z).project(R.cam); x = (p.x + 1) / 2 * b.width; y = (1 - p.y) / 2 * b.height - d.offsetHeight - 6; }
+            else if (kn === 'duoi2') { p.set(t.x, -0.09, t.z + 1.24).project(R.cam); x = (p.x + 1) / 2 * b.width; y = (1 - p.y) / 2 * b.height + 3; }
             else { p.set(t.x, -0.09, t.z).project(R.cam); x = (p.x + 1) / 2 * b.width; p.set(t.x, -0.09, t.z + 0.62 * co).project(R.cam); y = (1 - p.y) / 2 * b.height + 9; }
             d.style.left = Math.max(nua, Math.min(b.width - nua, x)) + 'px'; d.style.top = y + 'px';
             const s = R.hien[i] || 'khong'; d.dataset.tt = s; d.dataset.st = s === 'chay' ? 'chay' : s === 'loi' ? 'loi' : ''; d.title = R.mp ? 'Đang mô phỏng' : NHAN[s];

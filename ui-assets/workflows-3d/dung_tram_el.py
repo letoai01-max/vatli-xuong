@@ -83,13 +83,13 @@ def el_video():                                              # màn hình phát 
 def el_giong_doc():                                          # micro phòng thu + sóng âm hai bên
     dau = quay_vien([(0.001, 0.58), (0.09, 0.59), (0.17, 0.64), (0.2, 0.72), (0.2, 1.02), (0.17, 1.12), (0.09, 1.19), (0.001, 1.2)], n=56)
     vong = gop([xuyen(0.203, 0.012, n=56, nn=8, y=yy) for yy in (0.82, 0.9, 0.98, 1.06)])
-    tay = dat(trimesh.creation.revolve([(0.295, -0.022), (0.335, -0.022), (0.335, 0.022), (0.295, 0.022), (0.295, -0.022)], angle=math.pi, sections=40), rx=math.pi / 2, y=0.76)
-    lo = tay.bounds
-    if lo[0][1] > 0.7:                                       # cung đỡ phải nằm dưới tâm micro
-        tay = dat(tay.copy().apply_translation([0, -0.76, 0]), rx=math.pi, y=0.76)
+    # giá chữ U ôm hai bên thân micro, đáy chữ U ngồi trên đầu cột; hai chốt ngang giữ thân  [29/12/2026]
+    cung = [(0.28 * math.cos(a), 0.80 + 0.32 * math.sin(a)) for a in np.linspace(0, -math.pi, 41)]
+    khoi = LineString([(0.28, 0.88)] + cung + [(-0.28, 0.88)]).buffer(0.024, 12)
+    tay = gop([dun_bo(khoi, 0.06, b=0.01), bo_hop(0.12, 0.05, 0.05, 0.02, x=0.235, y=0.86), bo_hop(0.12, 0.05, 0.05, 0.02, x=-0.235, y=0.86)])
     song = [bo_hop(0.055, h, 0.055, 0.026, x=s * x, y=0.86) for x, h in ((0.42, 0.24), (0.52, 0.46), (0.62, 0.16)) for s in (-1, 1)]
     return [(dau, "than"), (vong, "kim"), (cau(0.12, 3, y=0.98), "nhan"), (bo_tru(0.205, 0.05, 0.02, y=0.71, n=56), "trang"), (tay, "kim"), (gop(song), "nhan"),
-            (gop([tru(0.03, 0.42, n=24, y=0.03), bo_tru(0.27, 0.06, 0.025, n=56)]), "kim")]
+            (gop([tru(0.03, 0.46, n=24, y=0.03), bo_tru(0.27, 0.06, 0.025, n=56)]), "kim")]
 
 
 def el_lab():                                                # phòng thí nghiệm ảo: vật ném ngang từ giá, quỹ đạo sáng, đồng hồ đo

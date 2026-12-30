@@ -1,285 +1,312 @@
 {
-  "_huong_dan": "DANH MỤC QUY TRÌNH E-LEARNING [28/12/2026]. Chỉ quy-trinh-el-3d.js (trang e-learning.html) đọc tệp này; quy trình của các agent khác nằm ở danh_muc.json, không liên quan. tram.kieu bắt đầu bằng el_ lấy mô hình ở tram-el.glb, còn lại dùng chung (chỉ đọc) tram.glb. o = [x, z] vị trí trạm; noi = các đường nối [từ, tới]; loai = loại việc ghi trong tên lượt chạy elearning; mau, nhan (tren | phai) = màu và chỗ đặt nhãn.",
-  "phien_ban": 3,
-  "canh": [
-   {
-    "ma": "e-learning",
-    "ten": "E-learning · từ giáo án tới bài giảng số",
-    "mau": "#A3E635",
-    "cao": 600,
-    "goc_nhin": 0.8,
-    "co": 1.3,
-    "mo_ta": "Giáo án Word được phân tích, AI đề xuất nâng cấp, thầy duyệt, rồi dựng storyboard, học liệu, video, lời giảng, phòng thí nghiệm ảo; kiểm định đạt mới đóng gói HTML5 / SCORM.",
-    "noi": [
-     [
-      0,
-      1
+ "_huong_dan": "DANH MỤC QUY TRÌNH E-LEARNING [28/12/2026]. Chỉ quy-trinh-el-3d.js (trang e-learning.html) đọc tệp này; quy trình của các agent khác nằm ở danh_muc.json, không liên quan. tram.kieu bắt đầu bằng el_ lấy mô hình ở tram-el.glb, còn lại dùng chung (chỉ đọc) tram.glb. o = [x, z] vị trí trạm; noi = các đường nối [từ, tới]; loai = loại việc ghi trong tên lượt chạy elearning; mau, nhan (tren | phai) = màu và chỗ đặt nhãn. [29/12/2026] duong = đường đi vuông góc trên sàn của từng cạnh trong noi (cùng thứ tự); khu = làn giai đoạn (o = [x0, z0, x1, z1]); nhan 'duoi2' = nhãn nằm dưới thanh dẫn chung.",
+ "phien_ban": 4,
+ "canh": [
+  {
+   "ma": "e-learning",
+   "ten": "E-learning · từ giáo án tới bài giảng số",
+   "mau": "#A3E635",
+   "cao": 640,
+   "goc_nhin": 0.8,
+   "tieu_cu": 11,
+   "co": 1.34,
+   "mo_ta": "Giáo án Word được phân tích, AI đề xuất nâng cấp, thầy duyệt, rồi dựng storyboard, học liệu, video, lời giảng, phòng thí nghiệm ảo; kiểm định đạt mới đóng gói HTML5 / SCORM.",
+   "noi": [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [3, 9],
+    [4, 5],
+    [4, 6],
+    [4, 7],
+    [4, 8],
+    [5, 10],
+    [6, 10],
+    [7, 10],
+    [8, 10],
+    [10, 11]
+   ],
+   "tram": [
+    {
+     "kieu": "nhan_dang",
+     "o": [0, 0],
+     "mau": "#38BDF8",
+     "ten": "Phân tích giáo án",
+     "mo": "Đọc cấu trúc giáo án: mục tiêu, hoạt động, bảng, hình, công thức; cảnh báo phần thiếu.",
+     "vao": "Giáo án Word (.docx) gốc",
+     "lam": "el_doc_docx (không gọi AI)",
+     "ra": "Bản phân tích có mã từng khối",
+     "wf": [
+      "elearning"
      ],
-     [
-      1,
-      2
+     "loai": "el_phan_tich"
+    },
+    {
+     "kieu": "sinh",
+     "o": [2.8, 0],
+     "mau": "#A78BFA",
+     "ten": "AI đề xuất nâng cấp",
+     "mo": "AI đề xuất thêm / sửa / xoá / nhận xét từng khối, gắn cờ chỗ cần xác minh.",
+     "vao": "Bản phân tích",
+     "lam": "el_nang_cap · Gemini model giỏi",
+     "ra": "Danh sách đề xuất",
+     "wf": [
+      "elearning"
      ],
-     [
-      2,
-      3
+     "loai": "el_nang_cap"
+    },
+    {
+     "kieu": "duyet",
+     "o": [5.6, 0],
+     "mau": "#FBBF24",
+     "ten": "Thầy duyệt",
+     "mo": "Thầy chấp nhận, sửa câu chữ hoặc từ chối từng đề xuất. Đề xuất chưa duyệt không được áp dụng.",
+     "vao": "Danh sách đề xuất",
+     "lam": "Giáo viên, trên Agent E-learning (Apps Script)",
+     "ra": "Quyết định duyệt",
+     "wf": [],
+     "loai": "gv_duyet"
+    },
+    {
+     "kieu": "el_ap_dung",
+     "o": [8.4, 0],
+     "mau": "#38BDF8",
+     "ten": "Áp dụng thay đổi",
+     "mo": "Ghi các thay đổi đã duyệt vào bản Word mới, kèm phụ lục bảng thay đổi. Tệp gốc không bị sửa.",
+     "vao": "Giáo án gốc + quyết định duyệt",
+     "lam": "el_ap_dung (không gọi AI)",
+     "ra": "Word nâng cấp, bản đánh dấu, dữ liệu giáo án đã duyệt",
+     "wf": [
+      "elearning"
      ],
-     [
-      3,
-      4
+     "loai": "el_ap_dung"
+    },
+    {
+     "kieu": "el_storyboard",
+     "o": [0.0, 5.05],
+     "mau": "#A78BFA",
+     "ten": "Storyboard",
+     "mo": "Chia bài thành các màn hình, gắn mục tiêu và tương tác cho từng màn.",
+     "vao": "Giáo án đã duyệt",
+     "lam": "el_storyboard · Gemini model giỏi",
+     "ra": "Storyboard các màn hình",
+     "wf": [
+      "elearning"
      ],
-     [
-      3,
-      9
+     "loai": "el_storyboard",
+     "nhan": "duoi2"
+    },
+    {
+     "kieu": "el_hoc_lieu",
+     "o": [2.1, 5.05],
+     "mau": "#22D3EE",
+     "ten": "Học liệu hình",
+     "mo": "Vẽ sơ đồ vật lí bằng code, tìm ảnh giấy phép tự do hoặc tạo ảnh; AI xem lại, hình sai thì không dùng.",
+     "vao": "Mô tả học liệu còn thiếu",
+     "lam": "el_hoc_lieu · matplotlib + Gemini",
+     "ra": "Ảnh PNG có ghi nguồn",
+     "wf": [
+      "elearning"
      ],
-     [
-      4,
-      5
+     "loai": "el_hoc_lieu",
+     "nhan": "duoi2"
+    },
+    {
+     "kieu": "el_video",
+     "o": [4.2, 5.05],
+     "mau": "#F87171",
+     "ten": "Video mô phỏng",
+     "mo": "Dựng video mô phỏng bằng code, có điểm dừng để hỏi học sinh.",
+     "vao": "Màn hình cần video",
+     "lam": "el_video · Gemini + ffmpeg",
+     "ra": "MP4 + điểm dừng câu hỏi",
+     "wf": [
+      "elearning"
      ],
-     [
-      4,
-      6
+     "loai": "el_video",
+     "nhan": "duoi2"
+    },
+    {
+     "kieu": "el_giong_doc",
+     "o": [6.3, 5.05],
+     "mau": "#F472B6",
+     "ten": "Lời giảng",
+     "mo": "Viết kịch bản nói cho từng màn rồi đọc bằng giọng tiếng Việt.",
+     "vao": "Nội dung từng màn",
+     "lam": "el_giong_doc · Gemini + edge-tts",
+     "ra": "MP3 từng màn + bản chữ",
+     "wf": [
+      "elearning"
      ],
-     [
-      4,
-      7
+     "loai": "el_giong_doc",
+     "nhan": "duoi2"
+    },
+    {
+     "kieu": "el_lab",
+     "o": [8.4, 5.05],
+     "mau": "#2DD4BF",
+     "ten": "Phòng thí nghiệm ảo",
+     "mo": "Thiết kế thí nghiệm theo tham số, kiểm mọi công thức trên toàn miền giá trị.",
+     "vao": "Các màn hình",
+     "lam": "el_lab · Gemini + bộ kiểm biểu thức",
+     "ra": "Màn thí nghiệm ảo",
+     "wf": [
+      "elearning"
      ],
-     [
-      4,
-      8
+     "loai": "el_lab",
+     "nhan": "duoi2"
+    },
+    {
+     "kieu": "el_cau_hoi",
+     "o": [0, 10.5],
+     "mau": "#FB923C",
+     "ten": "Ngân hàng câu hỏi",
+     "mo": "Soạn câu hỏi theo ma trận mức độ; model khác hãng giải lại để đối chiếu đáp án.",
+     "vao": "Giáo án đã duyệt (hoặc storyboard) + ma trận",
+     "lam": "el_cau_hoi · Gemini + Groq",
+     "ra": "Câu hỏi vào ngân hàng của agent",
+     "wf": [
+      "elearning"
      ],
-     [
-      5,
-      10
+     "loai": "el_cau_hoi"
+    },
+    {
+     "kieu": "kiem_dinh",
+     "o": [4.2, 10.5],
+     "mau": "#34D399",
+     "ten": "Kiểm định",
+     "mo": "Kiểm kĩ thuật, chấm thử, model khác hãng giải lại, chấm thang 100. Còn lỗi nghiêm trọng thì chặn xuất bản.",
+     "vao": "Storyboard + học liệu",
+     "lam": "el_kiem_dinh · bộ luật + Groq",
+     "ra": "Phiếu kiểm định, điểm",
+     "wf": [
+      "elearning"
      ],
-     [
-      6,
-      10
+     "loai": "el_kiem_dinh"
+    },
+    {
+     "kieu": "el_xuat_ban",
+     "o": [8.4, 10.5],
+     "mau": "#A3E635",
+     "ten": "Xuất bản",
+     "mo": "Đóng gói bài giảng chạy ngoại tuyến hoặc đưa lên LMS, có mã phát hành.",
+     "vao": "Storyboard đã đạt kiểm định",
+     "lam": "el_xuat_ban (không gọi AI)",
+     "ra": "Gói HTML5, SCORM",
+     "wf": [
+      "elearning"
      ],
-     [
-      7,
-      10
-     ],
-     [
-      8,
-      10
-     ],
-     [
-      10,
-      11
-     ]
+     "loai": "el_xuat_ban"
+    }
+   ],
+   "duong": [
+    [
+     [0.86, 0],
+     [1.94, 0]
     ],
-    "tram": [
-     {
-      "kieu": "nhan_dang",
-      "o": [
-       0,
-       -1.5
-      ],
-      "nhan": "tren",
-      "mau": "#38BDF8",
-      "ten": "Phân tích giáo án",
-      "mo": "Đọc cấu trúc giáo án: mục tiêu, hoạt động, bảng, hình, công thức; cảnh báo phần thiếu.",
-      "vao": "Giáo án Word (.docx) gốc",
-      "lam": "el_doc_docx (không gọi AI)",
-      "ra": "Bản phân tích có mã từng khối",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_phan_tich"
-     },
-     {
-      "kieu": "sinh",
-      "o": [
-       1.35,
-       1.5
-      ],
-      "mau": "#A78BFA",
-      "ten": "AI đề xuất nâng cấp",
-      "mo": "AI đề xuất thêm / sửa / xoá / nhận xét từng khối, gắn cờ chỗ cần xác minh.",
-      "vao": "Bản phân tích",
-      "lam": "el_nang_cap · Gemini model giỏi",
-      "ra": "Danh sách đề xuất",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_nang_cap"
-     },
-     {
-      "kieu": "duyet",
-      "o": [
-       2.7,
-       -1.5
-      ],
-      "nhan": "tren",
-      "mau": "#FBBF24",
-      "ten": "Thầy duyệt",
-      "mo": "Thầy chấp nhận, sửa câu chữ hoặc từ chối từng đề xuất. Đề xuất chưa duyệt không được áp dụng.",
-      "vao": "Danh sách đề xuất",
-      "lam": "Giáo viên, trên Agent E-learning (Apps Script)",
-      "ra": "Quyết định duyệt",
-      "wf": [],
-      "loai": "gv_duyet"
-     },
-     {
-      "kieu": "el_ap_dung",
-      "o": [
-       4.05,
-       1.5
-      ],
-      "mau": "#38BDF8",
-      "ten": "Áp dụng thay đổi",
-      "mo": "Ghi các thay đổi đã duyệt vào bản Word mới, kèm phụ lục bảng thay đổi. Tệp gốc không bị sửa.",
-      "vao": "Giáo án gốc + quyết định duyệt",
-      "lam": "el_ap_dung (không gọi AI)",
-      "ra": "Word nâng cấp, bản đánh dấu, dữ liệu giáo án đã duyệt",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_ap_dung"
-     },
-     {
-      "kieu": "el_storyboard",
-      "o": [
-       5.4,
-       -0.6
-      ],
-      "nhan": "tren",
-      "mau": "#A78BFA",
-      "ten": "Storyboard",
-      "mo": "Chia bài thành các màn hình, gắn mục tiêu và tương tác cho từng màn.",
-      "vao": "Giáo án đã duyệt",
-      "lam": "el_storyboard · Gemini model giỏi",
-      "ra": "Storyboard các màn hình",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_storyboard"
-     },
-     {
-      "kieu": "el_hoc_lieu",
-      "o": [
-       7.3,
-       -4.6
-      ],
-      "nhan": "phai",
-      "mau": "#22D3EE",
-      "ten": "Học liệu hình",
-      "mo": "Vẽ sơ đồ vật lí bằng code, tìm ảnh giấy phép tự do hoặc tạo ảnh; AI xem lại, hình sai thì không dùng.",
-      "vao": "Mô tả học liệu còn thiếu",
-      "lam": "el_hoc_lieu · matplotlib + Gemini",
-      "ra": "Ảnh PNG có ghi nguồn",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_hoc_lieu"
-     },
-     {
-      "kieu": "el_video",
-      "o": [
-       7.3,
-       -1.55
-      ],
-      "nhan": "phai",
-      "mau": "#F87171",
-      "ten": "Video mô phỏng",
-      "mo": "Dựng video mô phỏng bằng code, có điểm dừng để hỏi học sinh.",
-      "vao": "Màn hình cần video",
-      "lam": "el_video · Gemini + ffmpeg",
-      "ra": "MP4 + điểm dừng câu hỏi",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_video"
-     },
-     {
-      "kieu": "el_giong_doc",
-      "o": [
-       7.3,
-       1.5
-      ],
-      "nhan": "phai",
-      "mau": "#F472B6",
-      "ten": "Lời giảng",
-      "mo": "Viết kịch bản nói cho từng màn rồi đọc bằng giọng tiếng Việt.",
-      "vao": "Nội dung từng màn",
-      "lam": "el_giong_doc · Gemini + edge-tts",
-      "ra": "MP3 từng màn + bản chữ",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_giong_doc"
-     },
-     {
-      "kieu": "el_lab",
-      "o": [
-       7.3,
-       4.55
-      ],
-      "nhan": "phai",
-      "mau": "#2DD4BF",
-      "ten": "Phòng thí nghiệm ảo",
-      "mo": "Thiết kế thí nghiệm theo tham số, kiểm mọi công thức trên toàn miền giá trị.",
-      "vao": "Các màn hình",
-      "lam": "el_lab · Gemini + bộ kiểm biểu thức",
-      "ra": "Màn thí nghiệm ảo",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_lab"
-     },
-     {
-      "kieu": "el_cau_hoi",
-      "o": [
-       5.35,
-       4.75
-      ],
-      "mau": "#FB923C",
-      "ten": "Ngân hàng câu hỏi",
-      "mo": "Soạn câu hỏi theo ma trận mức độ; model khác hãng giải lại để đối chiếu đáp án.",
-      "vao": "Giáo án đã duyệt (hoặc storyboard) + ma trận",
-      "lam": "el_cau_hoi · Gemini + Groq",
-      "ra": "Câu hỏi vào ngân hàng của agent",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_cau_hoi"
-     },
-     {
-      "kieu": "kiem_dinh",
-      "o": [
-       10.7,
-       -0.7
-      ],
-      "nhan": "tren",
-      "mau": "#34D399",
-      "ten": "Kiểm định",
-      "mo": "Kiểm kĩ thuật, chấm thử, model khác hãng giải lại, chấm thang 100. Còn lỗi nghiêm trọng thì chặn xuất bản.",
-      "vao": "Storyboard + học liệu",
-      "lam": "el_kiem_dinh · bộ luật + Groq",
-      "ra": "Phiếu kiểm định, điểm",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_kiem_dinh"
-     },
-     {
-      "kieu": "el_xuat_ban",
-      "o": [
-       11.7,
-       2.3
-      ],
-      "mau": "#A3E635",
-      "ten": "Xuất bản",
-      "mo": "Đóng gói bài giảng chạy ngoại tuyến hoặc đưa lên LMS, có mã phát hành.",
-      "vao": "Storyboard đã đạt kiểm định",
-      "lam": "el_xuat_ban (không gọi AI)",
-      "ra": "Gói HTML5, SCORM",
-      "wf": [
-       "elearning"
-      ],
-      "loai": "el_xuat_ban"
-     }
+    [
+     [3.66, 0],
+     [4.74, 0]
+    ],
+    [
+     [6.46, 0],
+     [7.54, 0]
+    ],
+    [
+     [9.26, 0],
+     [10.2, 0],
+     [10.2, 2.14],
+     [-1.8, 2.14],
+     [-1.8, 5.05],
+     [-0.86, 5.05]
+    ],
+    [
+     [9.26, 0],
+     [10.2, 0],
+     [10.2, 2.14],
+     [-1.8, 2.14],
+     [-1.8, 10.5],
+     [-0.86, 10.5]
+    ],
+    [
+     [0.0, 5.91],
+     [0.0, 6.17],
+     [1.9, 6.17],
+     [1.9, 5.89]
+    ],
+    [
+     [0.0, 5.91],
+     [0.0, 6.17],
+     [4.0, 6.17],
+     [4.0, 5.89]
+    ],
+    [
+     [0.0, 5.91],
+     [0.0, 6.17],
+     [6.1, 6.17],
+     [6.1, 5.89]
+    ],
+    [
+     [0.0, 5.91],
+     [0.0, 6.17],
+     [8.2, 6.17],
+     [8.2, 5.89]
+    ],
+    [
+     [2.3, 5.89],
+     [2.3, 6.17],
+     [10.2, 6.17],
+     [10.2, 7.61],
+     [4.2, 7.61],
+     [4.2, 9.64]
+    ],
+    [
+     [4.4, 5.89],
+     [4.4, 6.17],
+     [10.2, 6.17],
+     [10.2, 7.61],
+     [4.2, 7.61],
+     [4.2, 9.64]
+    ],
+    [
+     [6.5, 5.89],
+     [6.5, 6.17],
+     [10.2, 6.17],
+     [10.2, 7.61],
+     [4.2, 7.61],
+     [4.2, 9.64]
+    ],
+    [
+     [8.6, 5.89],
+     [8.6, 6.17],
+     [10.2, 6.17],
+     [10.2, 7.61],
+     [4.2, 7.61],
+     [4.2, 9.64]
+    ],
+    [
+     [5.06, 10.5],
+     [7.54, 10.5]
     ]
-   }
-  ]
+   ],
+   "khu": [
+    {
+     "ten": "1 · Giáo án",
+     "tram": [0, 1, 2, 3],
+     "o": [-1.4, -2.35, 9.8, 1.8]
+    },
+    {
+     "ten": "2 · Dựng bài giảng",
+     "tram": [4, 5, 6, 7, 8],
+     "o": [-1.4, 2.63, 9.8, 7.3]
+    },
+    {
+     "ten": "3 · Câu hỏi, kiểm định, xuất bản",
+     "tram": [9, 10, 11],
+     "o": [-1.4, 8.08, 9.8, 12.25]
+    }
+   ]
+  }
+ ]
 }
