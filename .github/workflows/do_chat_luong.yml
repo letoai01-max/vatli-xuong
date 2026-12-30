@@ -87,8 +87,12 @@ jobs:
           OPENROUTERHAPHUONG888888888: ${{ secrets.OPENROUTERHAPHUONG888888888 }}
           OPENROUTERHAPHUONG88888888888: ${{ secrets.OPENROUTERHAPHUONG88888888888 }}
           OPENROUTER_NGAN_SACH_LUOT: "0.30"
+          # [29/12/2026] đưa tham số qua biến môi trường, không chèn thẳng vào lệnh shell
+          DCL_NGUON: ${{ inputs.nguon }}
+          DCL_N: ${{ inputs.n }}
+          DCL_MODEL: ${{ inputs.model }}
         run: |
-          python do_chat_luong.py --nguon "${{ inputs.nguon }}" --n "${{ inputs.n }}" --model "${{ inputs.model }}" --ra bao_cao_chat_luong.md
+          python do_chat_luong.py --nguon "$DCL_NGUON" --n "$DCL_N" --model "$DCL_MODEL" --ra bao_cao_chat_luong.md
           cat bao_cao_chat_luong.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

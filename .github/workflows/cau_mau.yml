@@ -24,6 +24,14 @@ on:
         description: "Số phút tối đa cho lượt này"
         required: false
         default: "30"
+      ma_bai:                      # [29/12/2026] trang Kho chung gửi khi bấm bù câu thiếu
+        description: "Chỉ nhân bản câu của các bài này, cách nhau dấu phẩy (VD VL10-1, VL11-2); trống = mọi bài"
+        required: false
+        default: ""
+      muc:
+        description: "Chỉ các mức độ này, cách nhau dấu phẩy (VD Biết, Hiểu, Vận dụng); trống = mọi mức"
+        required: false
+        default: ""
 concurrency:
   group: ngan_hang
   cancel-in-progress: false
@@ -91,6 +99,8 @@ jobs:
           CAU_MAU_SO_BIEN_THE: ${{ inputs.so_bien_the || '3' }}
           CAU_MAU_TOI_DA_MOI_YCCD: "30"
           CAU_MAU_DANG: "TN,TLN"
+          CAU_MAU_BAI: ${{ inputs.ma_bai }}
+          CAU_MAU_MUC: ${{ inputs.muc }}
           THOI_GIAN_TOI_DA_PHUT: ${{ inputs.phut || '30' }}
         run: python trung_tam.py cau_mau.py
       - name: Ghi báo cáo thử vào trang tóm tắt

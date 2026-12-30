@@ -142,3 +142,23 @@ jobs:
       # Đặt CUỐI CÙNG: bước này hỏng cũng không chặn kiểm thử của agent khác. Chỉ đọc el_bieu_thuc.py, không sửa gì.
       - name: Kiểm thử Agent video (kiem_dinh_video, render V4.1)
         run: python kiem_thu_video_v4.py
+
+      # [29/12/2026] Phần nền mọi việc đi qua: thử lại Google, đóng ket_qua dở dang, giờ ở tab Agent
+      - name: Kiểm thử nền xưởng
+        if: ${{ !cancelled() }}      # bài khác hỏng vẫn chạy tiếp
+        run: python kiem_thu_nen_xuong.py
+
+      # [29/12/2026] Các bài đã có trong kho nhưng trước đây chưa chạy tự động. Chạy hết rồi mới báo, để thấy đủ bài hỏng trong một lượt
+      - name: Kiểm thử các phần còn lại (bộ não, Worker, cứu câu, đọc tệp nén, duyệt lô, gộp ảnh, nghiên cứu, xuất đề, gắn hình…)
+        if: ${{ !cancelled() }}      # bài khác hỏng vẫn chạy tiếp
+        run: |
+          pip install -q pyyaml
+          hong=""
+          for t in kiem_thu_bo_nao kiem_thu_cloudflare kiem_thu_cuu_them kiem_thu_doc_de_nen kiem_thu_duyet_lo kiem_thu_duyet_nhanh \
+                   kiem_thu_duyet_song_song kiem_thu_gop_anh kiem_thu_hop_dong_kho_chung kiem_thu_nc_tuong_tu kiem_thu_nghien_cuu \
+                   kiem_thu_pt_nhan_thuc kiem_thu_ra_soat_ct kiem_thu_su_kien kiem_thu_xuat_de test_gan_hinh test_ve_lai_hinh; do
+            echo "::group::$t"
+            timeout 180 python $t.py || hong="$hong $t"
+            echo "::endgroup::"
+          done
+          if [ -n "$hong" ]; then echo "::error::Bài hỏng:$hong"; exit 1; fi

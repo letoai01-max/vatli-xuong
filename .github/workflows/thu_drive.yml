@@ -5,6 +5,8 @@ on:
       folder_id:
         description: 'ID thư mục Downloads_Agent'
         required: true
+permissions:            # [29/12/2026] việc này chỉ cần đọc mã nguồn
+  contents: read
 jobs:
   thu:
     runs-on: ubuntu-latest
