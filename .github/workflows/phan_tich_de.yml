@@ -21,7 +21,7 @@ concurrency:
 jobs:
   phan_tich:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90   # [30/12/2026] 45 → 90: đề 28 câu có trọng tài + giải lại vượt 45 phút; xưởng lưu tienDo nên lượt bị cắt vẫn làm tiếp được
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
