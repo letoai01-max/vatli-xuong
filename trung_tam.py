@@ -200,6 +200,45 @@ def _ghi_not_openrouter():
         print(f"⚠️ [Trung tâm]: Không ghi được nhật kí OpenRouter ({type(e).__name__}).", flush=True)
 
 
+def _cai_thu_lai_google():
+    """[29/12/2026] Google Sheet/Drive lỗi tạm thì tự thử lại (thu_lai_google.py). Công tắc CONG_TAC.THU_LAI_GOOGLE."""
+    try:
+        if _cfg.get("CONG_TAC", {}).get("THU_LAI_GOOGLE", True):
+            import thu_lai_google
+            thu_lai_google.cai()
+    except Exception as e:
+        print(f"⚠️ [Trung tâm]: Không gắn được thử lại Google ({type(e).__name__}); chạy như cũ.", flush=True)
+
+
+def _dong_ket_qua_do_dang(ly_do):
+    """[29/12/2026] Việc theo yêu cầu sập mà ket_qua vẫn ở CHO/DANG_LAM → ghi LOI để Apps Script biết ngay, không chờ hết 60–120 phút.
+    Tệp việc đã tự ghi XONG, LOI, HOAN, HUY… thì giữ nguyên. Các trường khác (đề đang soạn, tiến độ) được giữ lại.
+    Công tắc CONG_TAC.DONG_KET_QUA_DO_DANG. Lỗi ở đây chỉ cảnh báo."""
+    kq_id = os.environ.get("KQ_ID", "").strip()
+    if not (kq_id and CRED_OK and _cfg.get("CONG_TAC", {}).get("DONG_KET_QUA_DO_DANG", True)):
+        return False
+    try:
+        import io
+        from google.oauth2 import service_account
+        from googleapiclient.discovery import build
+        from googleapiclient.http import MediaIoBaseUpload
+        cred = service_account.Credentials.from_service_account_info(
+            json.loads(os.environ["GOOGLE_CREDENTIALS"]), scopes=["https://www.googleapis.com/auth/drive"])
+        drive = build("drive", "v3", credentials=cred, cache_discovery=False)
+        nd = json.loads((drive.files().get_media(fileId=kq_id).execute() or b"{}").decode("utf-8-sig") or "{}")
+        if not isinstance(nd, dict) or nd.get("trangThai", "") not in ("", "CHO", "DANG_LAM"):
+            return False
+        nd.update({"trangThai": "LOI", "loi": ("Xưởng dừng giữa chừng: " + str(ly_do))[:500],
+                   "luc": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).isoformat()})
+        drive.files().update(fileId=kq_id, media_body=MediaIoBaseUpload(
+            io.BytesIO(json.dumps(nd, ensure_ascii=False).encode("utf-8")), mimetype="text/plain")).execute()
+        print("ℹ️ [Trung tâm]: Việc sập khi chưa báo kết quả – đã ghi ket_qua = LOI cho Apps Script.", flush=True)
+        return True
+    except Exception as e:
+        print(f"⚠️ [Trung tâm]: Không ghi được ket_qua LOI ({type(e).__name__}: {str(e)[:100]}).", flush=True)
+        return False
+
+
 def chay_viec(ten_tep, muc_tieu):
     QP = _nap_dieu_phoi() if ten_tep != "quota_phut.py" else None      # quota_phut.py tự ghi số liệu, không bị giới hạn
     q = None
@@ -242,6 +281,10 @@ def chay_viec(ten_tep, muc_tieu):
             runpy.run_path(muc_tieu, run_name="__main__")
         except HetGio:
             print(f"⏱️ [Trung tâm]: {ten_tep} hết phần phút được phân bổ ({q['phut']:g} phút + dung sai) – dừng, phần dở dang làm tiếp ở lượt sau.", flush=True)
+        except BaseException as e:                           # [29/12/2026] gồm SystemExit có mã lỗi và runner huỷ
+            if not (isinstance(e, SystemExit) and e.code in (None, 0)):
+                _dong_ket_qua_do_dang(str(e) or type(e).__name__)
+            raise
         finally:
             if co_dong_ho:
                 signal.setitimer(signal.ITIMER_REAL, 0)
@@ -256,6 +299,7 @@ def chay_viec(ten_tep, muc_tieu):
 
 
 if __name__ == "__main__":
+    _cai_thu_lai_google()
     nap_cau_hinh_dong()
     if len(sys.argv) > 1:
         ten_tep = os.path.basename(sys.argv[1])

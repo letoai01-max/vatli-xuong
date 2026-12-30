@@ -73,8 +73,9 @@
             const ten = a.the.querySelectorAll('span'); a.ten = ten[0].textContent.trim(); a.moTa = ten[1].textContent.trim();
             const boc = tao('div', 'vlx-the'); boc.style.setProperty('--m', a.mau);
             boc.appendChild(a.the); a.the.prepend(anh(a.ma, 'vlx-anh')); luoi.appendChild(boc);
-            const hang = tao('div', 'vlx-gt', '<span class="tt-ban"></span><button type="button"><i class="vlx-tam"></i>Giới thiệu</button>');
+            const hang = tao('div', 'vlx-gt', '<span class="tt-ban"></span><button type="button"><i class="vlx-tam"></i>Phim</button>');
             hang.querySelector('button').setAttribute('aria-label', 'Xem phim giới thiệu ' + a.ten);
+            hang.querySelector('button').title = 'Xem phim giới thiệu'; ten[1].title = a.moTa;
             hang.querySelector('button').onclick = () => moPhim(a.ma, a.ten, a.moTa, a.the);
             boc.appendChild(hang); a.nhan = hang.firstChild;
         });

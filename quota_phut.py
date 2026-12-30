@@ -630,7 +630,7 @@ def ghi_ban_do(kho, tt):
             tab.format("E2:E%d" % n, {"numberFormat": {"type": "PERCENT", "pattern": "0.0%"}})
             tab.format("G2:G%d" % n, {"numberFormat": {"type": "PERCENT", "pattern": "0.0%"}})
         except Exception as e:
-            print("⚠️ Không định dạng % cho %s (bỏ qua): %s" % (TAB_BAN_DO, str(e)[:80]), flush=True)
+            print("⚠️ Không định dạng %% cho %s (bỏ qua): %s" % (TAB_BAN_DO, str(e)[:80]), flush=True)
     except Exception as e:
         print("⚠️ Không ghi được tab %s (bỏ qua): %s" % (TAB_BAN_DO, str(e)[:150]), flush=True)
 

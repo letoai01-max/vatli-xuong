@@ -76,7 +76,7 @@ def xuat(kho, duong_dan=None):
             chi_dinh = json.load(f).get("SUC_KHOE_AGENT") or {}
     except Exception:
         chi_dinh = {}
-    d = lap(kho.worksheet("Agent").get_all_values(), dt.datetime.now(CG.TZ), chi_dinh)
+    d = lap(CG.doc_tab_agent(kho), dt.datetime.now(CG.TZ), chi_dinh)
     tam = (duong_dan or TEP) + ".tam"
     with open(tam, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=2)

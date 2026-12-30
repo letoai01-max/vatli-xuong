@@ -13,7 +13,9 @@
     "HAM_SO_DO_THI": true,
     "DIEU_PHOI_PHUT": true,
     "BAO_PHUT_HANG_NGAY": true,
-    "SUC_KHOE_AGENT": true
+    "SUC_KHOE_AGENT": true,
+    "THU_LAI_GOOGLE": true,
+    "DONG_KET_QUA_DO_DANG": true
   },
   "SUC_KHOE_AGENT": {},
   "NGAN_SACH_PHUT": {

@@ -31,6 +31,22 @@ def doc_ngay(s):
     return dt.datetime(int(m[3]), int(m[2]), int(m[1]), int(m[4] or 23), int(m[5] or 59), tzinfo=TZ)
 
 
+def doc_tab_agent(kho):
+    """[29/12/2026] Đọc tab Agent, bù GIỜ cho cột E, F khi ô chỉ hiện ngày. Trước đây lỗi buổi sáng rồi chạy tốt buổi chiều cùng ngày
+    vẫn bị coi là "lần gần nhất bị lỗi" suốt 2 ngày, vì hai ô hiện cùng một ngày. Không lấy được giờ thì trả đúng như get_all_values()."""
+    tab = kho.worksheet("Agent")
+    dong = tab.get_all_values()
+    try:
+        so = tab.get("E1:F%d" % max(len(dong), 1), value_render_option="UNFORMATTED_VALUE", date_time_render_option="SERIAL_NUMBER")
+        for r, s in zip(dong, so):
+            for cot, gia in zip((4, 5), s):
+                if len(r) > cot and re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", str(r[cot]).strip()) and isinstance(gia, (int, float)) and gia % 1:
+                    r[cot] = (dt.datetime(1899, 12, 30) + dt.timedelta(days=gia)).strftime("%d/%m/%Y %H:%M")
+    except Exception as e:
+        print("Không đọc được giờ ở tab Agent (%s), dùng ngày như cũ." % type(e).__name__, flush=True)
+    return dong
+
+
 def cong_tac_bat(ten="CANH_GAC_TU_DONG"):
     """Công tắc trong trung_tam_dieu_phoi.json (mặc định bật)."""
     try:
@@ -100,7 +116,7 @@ def main():
 
     # ---- 2. Nhịp chạy và lỗi của từng agent ----
     dung_nhip = 0
-    for r in kho.worksheet("Agent").get_all_values()[1:]:
+    for r in doc_tab_agent(kho)[1:]:
         r = (r + [""] * 8)[:8]
         ten = r[0].strip()
         if not ten:
