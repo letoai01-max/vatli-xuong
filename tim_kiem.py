@@ -20,7 +20,7 @@ import requests
 from google.oauth2 import service_account
 
 ID_KHO_CHUNG = "1o49XTyBaxqT4NNR2TvRWSW5C2PPHKamRv8MTSeqdsQc"
-ID_BANG_DOWNLOAD = "1gL1q0LnOR4Ylr7ae-n-a20GBbo5nPkidrdEOnCZttio"
+ID_BANG_DOWNLOAD = "1GhOqNxqIeXrPYRFLJiZtoS7zr_u-EPVE_O38KMa-dAw"
 TAB_KQ = "KetQuaTim_DL"
 TIEU_DE_KQ = ["Chủ đề", "Truy vấn", "Cập nhật", "Số kết quả", "Kết quả (JSON)", "Nguồn"]
 SO_KET_QUA = 15          # đủ số này thì không thử truy vấn tiếp
