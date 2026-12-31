@@ -2357,8 +2357,8 @@
     "ma_cau": "C-1oWsJRNB-008",
     "noi_dung": "Câu 8: Xã Mỹ Đồng, huyện Thủy Nguyên, thành phố Hải Phòng là một làng nghề, với nghề truyền thống đúc đồng được truyền qua nhiều đời cho đến nay. Giả sử ở làng nghề, người ta tiến hành đúc một quả chuông bằng đồng nguyên chất có khối lượng $20\\text{ kg}$. Biết nhiệt độ nóng chảy, nhiệt nóng chảy riêng, nhiệt dung riêng của đồng lần lượt là: $t = 1084^o\\text{C}$; $\\lambda = 180.10^3\\text{ J/kg}$; $c = 380\\text{ J/kg.K}$; nhiệt độ ban đầu của môi trường và hỗn hợp nguyên liệu là $27^o\\text{C}$. Coi phần năng lượng nhiệt tỏa ra môi trường xung quanh không đáng kể; lượng nguyên liệu dùng là vừa đủ. Nhiệt lượng tối thiểu cần cung cấp để đúc quả chuông trên xấp xỉ bằng",
     "phuong_an": "A. 21,6 MJ.\nB. 3,6 MJ.\nC. 9,6 MJ.\nD. 11,6 MJ.",
-    "dap_an": "",
-    "loi_giai": "",
+    "dap_an": "D",
+    "loi_giai": "Tóm tắt: $m = 20\\text{ kg}$; $t_1 = 27^o\\text{C}$; $t_2 = 1084^o\\text{C}$; $c = 380\\text{ J/(kg}\\cdot\\text{K)}$; $\\lambda = 180\\cdot 10^3\\text{ J/kg}$.\nNhiệt lượng để nâng nhiệt độ của đồng từ nhiệt độ ban đầu đến nhiệt độ nóng chảy: Nhiệt lượng cần cung cấp để đưa $20\\text{ kg}$ đồng từ $27^o\\text{C}$ lên $1084^o\\text{C}$ là\n$$Q_1 = mc(t_2 - t_1) = 20\\cdot 380\\cdot (1084 - 27) = 8\\,033\\,200\\text{ J}$$\nNhiệt lượng để làm nóng chảy hoàn toàn đồng ở nhiệt độ nóng chảy: Nhiệt lượng cần cung cấp để làm nóng chảy hoàn toàn lượng đồng trên là\n$$Q_2 = m\\lambda = 20\\cdot 180\\cdot 10^3 = 3\\,600\\,000\\text{ J}$$\nNhiệt lượng tối thiểu cần cung cấp: Tổng nhiệt lượng tối thiểu cần cung cấp để đúc quả chuông là\n$$Q = Q_1 + Q_2 = 8\\,033\\,200 + 3\\,600\\,000 = 11\\,633\\,200\\text{ J} \\approx 11{,}6\\text{ MJ}$$\nNhiệt lượng tối thiểu cần cung cấp xấp xỉ bằng $11{,}6\\text{ MJ}$.\nĐáp án: D.",
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
@@ -2605,5 +2605,16 @@
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
     "lop": "11"
+  },
+  {
+    "ma_cau": "C-1pWflQXR-006",
+    "noi_dung": "Ở nhiệt độ $27^0C$, các phân tử oxygen chuyển động với tốc độ trung bình khoảng $500\\text{ m/s}$. Khối lượng của phân tử oxygen là $53{,}2 \\cdot 10^{-27}\\text{ kg}$. Động năng trung bình của $10^{21}$ phân tử oxygen bằng bao nhiêu (viết đáp số 3 kí tự số)?",
+    "phuong_an": "",
+    "dap_an": "6,65 J",
+    "loi_giai": "Động năng trung bình của phân tử oxygen: $W_đ = \\frac{1}{2}mv^2$. Nhân với $10^{21}$ phân tử.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
   }
 ]

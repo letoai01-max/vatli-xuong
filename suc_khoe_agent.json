@@ -1,13 +1,13 @@
 {
-  "cap_nhat": "2026-12-31T16:51:55+07:00",
+  "cap_nhat": "2026-12-31T19:18:44+07:00",
   "agent": [
     {
       "so": 0,
       "ten": "Kho chung",
       "trang_thai": "tot",
       "ly_do": "đúng nhịp",
-      "chay_tot_cuoi": "2026-12-31T16:42:00+07:00",
-      "han": "2027-01-01T21:42:00+07:00"
+      "chay_tot_cuoi": "2026-12-31T18:24:00+07:00",
+      "han": "2027-01-01T23:24:00+07:00"
     },
     {
       "so": 1,
@@ -38,8 +38,8 @@
       "ten": "Thu thập tài liệu",
       "trang_thai": "tot",
       "ly_do": "đúng nhịp",
-      "chay_tot_cuoi": "2026-12-31T15:08:00+07:00",
-      "han": "2027-01-02T18:08:00+07:00"
+      "chay_tot_cuoi": "2026-12-31T18:10:00+07:00",
+      "han": "2027-01-02T21:10:00+07:00"
     },
     {
       "so": 5,
@@ -60,8 +60,8 @@
     {
       "so": 7,
       "ten": "Meta-Agent",
-      "trang_thai": "tot",
-      "ly_do": "đúng nhịp",
+      "trang_thai": "chua_tot",
+      "ly_do": "quá chu kì 26 giờ",
       "chay_tot_cuoi": "2026-12-30T12:00:00+07:00",
       "han": "2026-12-31T17:00:00+07:00"
     },
