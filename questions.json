@@ -1,5 +1,38 @@
 [
   {
+    "ma_cau": "C-1lmAJbD2-021",
+    "noi_dung": "Đông trùng hạ thảo tươi có hàm lượng nước chiếm từ $85\\%$ đến $90\\%$ khối lượng. Sau quy trình chế biến, độ ẩm thành phẩm được đưa về mức $5\\%$ đến $8\\%$. Để giữ dược tính của đông trùng hạ thảo thì có hai phương pháp phổ biến được áp dụng là sấy lạnh và sấy thăng hoa. Phương pháp sấy lạnh dựa trên nguyên lý tách ẩm bằng không khí khô, giảm áp suất để nước hóa hơi ở nhiệt độ thấp ($20\\text{ }^\\circ\\text{C}$ đến $30\\text{ }^\\circ\\text{C}$). Phương pháp sấy thăng hoa thực hiện trong điều kiện áp suất rất thấp, khiến nước đá chuyển trực tiếp sang dạng hơi ở nhiệt độ âm ($-20\\text{ }^\\circ\\text{C}$ đến $-5\\text{ }^\\circ\\text{C}$) mà không qua thể lỏng. Quy trình sấy chung gồm 3 bước: [Hình: sơ đồ hệ thống sấy lạnh và sấy thăng hoa]",
+    "phuong_an": "a) Trong phương pháp sấy lạnh, nước ở thể lỏng chuyển thành thể hơi (khí).\nb) Nếu giữ nhiệt độ buồng sấy không đổi thì nhiệt lượng của bộ gia nhiệt cung cấp cho buồng sấy bằng 0.\nc) Nhiệt lượng cần cung cấp cho 1 kg nước hóa hơi nhỏ hơn nhiệt lượng cần cung cấp cho 1 kg nước đá thăng hoa.\nd) Nếu áp suất được giữ không đổi và nhiệt độ tăng thì số phân tử nước bị hút khỏi buồng sấy (bao gồm số phân tử hút qua bơm hút và số phân tử đi vào bộ ngưng tụ) nhỏ hơn số phân tử nước thoát ra khỏi sản phẩm.",
+    "dap_an": "a) Đ, b) S, c) S, d) S",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1lmAJbD2-023",
+    "noi_dung": "Câu 1. Nếu lượng khí trong bọt khí không đổi, khi thoát khỏi mặt nước, bán kính bọt khí là mấy mm (kết quả lấy đến hàng phần trăm)?",
+    "phuong_an": "",
+    "dap_an": "5,17",
+    "loi_giai": "Tóm tắt: $h = 2{,}50\\text{ m}$; $R_1 = 4{,}80\\text{ mm}$; $h_0 = 10{,}0\\text{ m}$; $T = \\text{const}$.\nÁp suất tại đáy bể và mặt nước: Áp suất ở độ sâu $h$ và ở mặt nước tương ứng với chiều cao cột nước $p_1 = p_0 + \\rho g h \\propto h_0 + h = 10{,}0 + 2{,}50 = 12{,}5\\text{ m nước}, \\quad p_2 = p_0 \\propto h_0 = 10{,}0\\text{ m nước}$.\nÁp dụng định luật Boyle cho bọt khí: Vì nhiệt độ không đổi và lượng khí không đổi nên $p_1\\text{ V}_1 = p_2\\text{ V}_2$\n$$p_1 \\cdot \\frac{4}{3}\\pi R_1^3 = p_2 \\cdot \\frac{4}{3}\\pi R_2^3 \\Rightarrow R_2 = R_1 \\sqrt[3]{\\frac{p_1}{p_2}}$$\nTính bán kính bọt khí khi lên tới mặt nước: $R_2 = 4{,}80 \\cdot \\sqrt[3]{\\frac{12{,}5}{10{,}0}} = 4{,}80 \\cdot \\sqrt[3]{1{,}25} \\approx 5{,}17\\text{ mm}$.\nBán kính của bọt khí khi thoát khỏi mặt nước xấp xỉ 5,17 mm.\nĐáp án: 5,17 mm.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1lmAJbD2-024",
+    "noi_dung": "Câu 2. Trên thực tế, một lượng không khí đã hòa tan vào nước. Biết rằng trong không khí ban đầu khí $\\text{N}_2$ chiếm $80,0\\%$ và khí $\\text{O}_2$ chiếm $20,0\\%$ về số mol. Khi hòa tan, khí $\\text{N}_2$ tan với số mol gấp $2,00$ lần khí $\\text{O}_2$. Bọt khí khi thoát khỏi mặt nước có bán kính là $5,10\\text{ mm}$. Lượng khí $\\text{O}_2$ trong bọt khí hòa tan vào nước chiếm mấy phần trăm $(\\%)$ so với lượng $\\text{O}_2$ ban đầu (kết quả lấy đến hàng phần mười)?",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
     "ma_cau": "C-1Bakj_Vp-022",
     "noi_dung": "[Hình: bản lái tia điện tử] Một nhóm học sinh nghiên cứu cơ chế lái tia điện tử của bản lái tia trong máy dao động kí. Họ phát hiện rằng khi êlectron đi qua bản lái tia không chỉ thay đổi phương của chuyển động mà còn được tăng tốc. Hai bản kim loại phẳng tích điện trái dấu dùng để khảo sát có khoảng cách giữa hai bản là $d = 1\\text{ cm}$, hiệu điện thế giữa hai bản là $U = 12\\text{ V}$. Trong một thí nghiệm, khi cho một êlectron với vận tốc có độ lớn $v_0 = 2\\cdot 10^5\\text{ m/s}$ đi vào điện trường giữa hai bản tại điểm M nằm chính giữa hai bản và đi ra khỏi điện trường tại điểm N cách bản dương $4{,}9\\text{ mm}$ như hình vẽ. Độ lớn vận tốc của êlectron ngay sau khi bay ra khỏi trường gần nhất với giá trị nào sau đây?",
     "phuong_an": "$286702\\text{ m/s}$.\n$228706\\text{ m/s}$.\n$278602\\text{ m/s}$.\n$268207\\text{ m/s}$.",
@@ -779,17 +812,6 @@
     "link_anh": "",
     "dang": "Đúng/sai",
     "lop": "12"
-  },
-  {
-    "ma_cau": "C-1YWpV8OA-015",
-    "noi_dung": "Dữ kiện cho Câu 14 - 15. Một người di chuyển từ nhà ra một cái cây, biết mỗi khoảng của hàng rào trước nhà là 100 m.\n[Hình: Ngôi nhà, hàng rào 4 khoảng cách và cái cây]\nCâu 15. Độ lớn độ dịch chuyển khi người đó đi từ cái cây vào nhà là",
-    "phuong_an": "A. 100 m\nB. 200 m\nC. 300 m\nD. 400 m",
-    "dap_an": "C",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "10"
   },
   {
     "ma_cau": "C-177iTv1D-027",
@@ -2255,17 +2277,6 @@
     "lop": "11"
   },
   {
-    "ma_cau": "C-1ThgjcJ3-033",
-    "noi_dung": "Khí cầu có dung tích $328\\text{ m}^3$ được bơm khí hydrogen. Khi bơm xong, hydrogen trong khí cầu có nhiệt độ $300\\text{ K}$, áp suất $0,9\\text{ atm}$. Biết mỗi giây bơm được $2,5\\text{ g}$ hydrogen vào khí cầu và khối lượng mol của hydrogen là $2\\text{ g/mol}$, hằng số khí lí tưởng $R = 0,082\\text{ atm.}\\ell/\\text{mol.K}$. Coi ban đầu khí cầu không chứa khí, vỏ khí cầu không dãn trong suốt quá trình bơm. Tìm thời gian bơm khí hydrogen vào khí cầu theo đơn vị phút?",
-    "phuong_an": "",
-    "dap_an": "",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
-    "lop": "12"
-  },
-  {
     "ma_cau": "C-1ThgjcJ3-034",
     "noi_dung": "Xét dao động điều hòa với biên độ $A$, theo phương thẳng đứng của một con lắc lò xo nhẹ có độ cứng $k$ như Hình 1:\n- Chọn trục tọa độ $Oy$ thẳng đứng, gốc $O$ tại vị trí cân bằng của vật, chiều dương hướng xuống;\n- Khi chưa gắn vật thì lò xo có chiều dài tự nhiên $l_0$;\n- Nếu gắn vật nhỏ có khối lượng $m$ thì lò xo bị biến dạng, khi hệ cân bằng thì độ biến dạng của lò xo là $\\Delta l_0$;\n- Chọn gốc tính thế năng trọng trường tại vị trí cân bằng thì thế năng trọng trường của vật tại ly độ $y$ là $W_{\\text{t}} = -mgy$;\n- Chọn gốc tính thế năng đàn hồi tại vị trí của vật mà lò xo không biến dạng thì thế năng đàn hồi của vật tại ly độ $y$ là $W_{\\text{đh}} = \\frac{1}{2}k(\\Delta l_0 + y)^2$;\n- Biết chu kì dao động điều hòa của con lắc lò xo là: $T = 2\\pi \\sqrt{\\frac{m}{k}}$.\nCho các đồ thị biểu diễn sự phụ thuộc của thế năng trọng trường $W_{\\text{t}}$ và thế năng đàn hồi $W_{\\text{đh}}$ theo ly độ $y$ của vật nhỏ như Hình 2. Biết rằng $y_1 - y_2 = 4\\sqrt{3} - 4\\text{ cm}$; $k = 80\\text{ N/m}$. Lấy $g = \\pi^2\\left(\\frac{\\text{m}}{\\text{s}^2}\\right)$. Tìm khoảng thời gian lò xo bị dãn trong một chu kì dao động của vật theo đơn vị giây (s) (kết quả làm tròn đến hàng phần trăm). [Hình: Con lắc lò xo thẳng đứng và đồ thị thế năng]",
     "phuong_an": "",
@@ -2330,6 +2341,28 @@
     "link_anh": "",
     "dang": "Tự luận",
     "lop": "10"
+  },
+  {
+    "ma_cau": "C-1oWsJRNB-004",
+    "noi_dung": "Câu 4: Đồ thị ở hình bên mô tả mối quan hệ giữa động năng $W_đ$ và vận tốc $v$ của một vật dao động điều hòa. Biết động năng cực đại của vật là $W_{đmax}$ và biên độ dao động là $A = 5\\text{ cm}$. Chu kỳ dao động của vật là [Hình: đồ thị động năng Wđ theo vận tốc v]",
+    "phuong_an": "A. 0,5 s.\nB. 0,2 s.\nC. 4π s.\nD. 2π s.",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "11"
+  },
+  {
+    "ma_cau": "C-1oWsJRNB-008",
+    "noi_dung": "Câu 8: Xã Mỹ Đồng, huyện Thủy Nguyên, thành phố Hải Phòng là một làng nghề, với nghề truyền thống đúc đồng được truyền qua nhiều đời cho đến nay. Giả sử ở làng nghề, người ta tiến hành đúc một quả chuông bằng đồng nguyên chất có khối lượng $20\\text{ kg}$. Biết nhiệt độ nóng chảy, nhiệt nóng chảy riêng, nhiệt dung riêng của đồng lần lượt là: $t = 1084^o\\text{C}$; $\\lambda = 180.10^3\\text{ J/kg}$; $c = 380\\text{ J/kg.K}$; nhiệt độ ban đầu của môi trường và hỗn hợp nguyên liệu là $27^o\\text{C}$. Coi phần năng lượng nhiệt tỏa ra môi trường xung quanh không đáng kể; lượng nguyên liệu dùng là vừa đủ. Nhiệt lượng tối thiểu cần cung cấp để đúc quả chuông trên xấp xỉ bằng",
+    "phuong_an": "A. 21,6 MJ.\nB. 3,6 MJ.\nC. 9,6 MJ.\nD. 11,6 MJ.",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
   },
   {
     "ma_cau": "C-1qebte2D-032",
