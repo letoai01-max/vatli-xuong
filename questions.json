@@ -2583,5 +2583,27 @@
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
     "lop": "12"
+  },
+  {
+    "ma_cau": "C-1tCBbADZ-027",
+    "noi_dung": "Khối lượng hạt nhân $^1_1\\text{ H}$, $^{26}_{13}\\text{Al}$ và khối lượng notron lần lượt là $1{,}007825\\text{ u}$; $25{,}986982\\text{ u}$ và $1{,}008665\\text{ u}$. Năng lượng liên kết riêng của hạt nhân $^{26}_{13}\\text{Al}$ là",
+    "phuong_an": "A. $7{,}9\\text{ MeV}$\nB. $2005{,}5\\text{ MeV}$\nC. $8{,}15\\text{ MeV}$\nD. $211{,}8\\text{ MeV}$",
+    "dap_an": "C",
+    "loi_giai": "Tóm tắt: $m_p = 1{,}007825\\text{ u}$; $m_n = 1{,}008665\\text{ u}$; $m_{\\text{Al}} = 25{,}986982\\text{ u}$; $Z = 13,\\; A = 26,\\; N = 13$; $1\\text{ u}c^2 = 931{,}5\\text{ MeV}$.\nĐộ hụt khối của hạt nhân: Độ hụt khối của hạt nhân $^{26}_{13}\\text{Al}$ là\n$$\\Delta m = Z\\cdot m_p + (A - Z)\\cdot m_n - m_{\\text{Al}} = 13\\cdot 1{,}007825 + 13\\cdot 1{,}008665 - 25{,}986982 = 0{,}227388\\text{ u}$$\nNăng lượng liên kết: Năng lượng liên kết của hạt nhân là\n$$E_{\\text{lk}} = \\Delta m\\cdot c^2 = 0{,}227388\\cdot 931{,}5 \\approx 211{,}81\\text{ MeV}$$\nNăng lượng liên kết riêng: Năng lượng liên kết riêng của hạt nhân $^{26}_{13}\\text{Al}$ là\n$$\\varepsilon = \\frac{E_{\\text{lk}}}{A} = \\frac{211{,}81}{26} \\approx 8{,}15\\text{ MeV/nuclon}$$\nNăng lượng liên kết riêng của hạt nhân $^{26}_{13}\\text{Al}$ xấp xỉ bằng $8{,}15\\text{ MeV}$.\nĐáp án: C.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1tCBbADZ-031",
+    "noi_dung": "Giao thoa sóng ở mặt nước với hai nguồn kết hợp đặt tại A và B. Hai nguồn dao động điều hòa theo phương thẳng đứng, cùng pha và cùng tần số $10\\text{ Hz}$. Biết $AB = 20\\text{ cm}$, tốc độ truyền sóng ở mặt nước là $0{,}3\\text{ m/s}$. Ở mặt nước, gọi $\\Delta$ là đường thẳng đi qua trung điểm của AB và hợp với AB một góc $60^{\\circ}$. Trên $\\Delta$ có bao nhiêu điểm mà các phần tử ở đó dao động với biên độ cực đại?",
+    "phuong_an": "A. $7$ điểm.\nB. $9$ điểm.\nC. $11$ điểm.\nD. $13$ điểm.",
+    "dap_an": "A",
+    "loi_giai": "Tóm tắt: $f = 10\\text{ Hz}$; $v = 0{,}3\\text{ m/s} = 30\\text{ cm/s}$; $AB = 20\\text{ cm}$; $\\alpha = 60^{\\circ}$.\nBước sóng: Bước sóng của sóng trên mặt nước là\n$$\\lambda = \\frac{v}{f} = \\frac{30}{10} = 3\\text{ cm}$$\nGiới hạn hiệu đường truyền trên đường thẳng: Gọi $M$ là một điểm bất kì trên đường thẳng $\\Delta$. Khi $M$ di chuyển ra xa vô cùng dọc theo hai phía của $\\Delta$, hiệu đường truyền $d_1 - d_2$ tiến tới giá trị cực hạn\n$$-AB\\cos 60^{\\circ} < d_1 - d_2 < AB\\cos 60^{\\circ}$$\nTính khoảng biến thiên của hiệu khoảng cách: Thay số ta được $-20\\cdot \\cos 60^{\\circ} < d_1 - d_2 < 20\\cdot \\cos 60^{\\circ} \\implies -10\\text{ cm} < d_1 - d_2 < 10\\text{ cm}$.\nXác định số điểm cực đại: Điều kiện để một điểm dao động với biên độ cực đại là $d_1 - d_2 = k\\lambda$ (với $k \\in \\mathbb{Z}$). Do đó\n$$-10 < 3k < 10 \\iff -3{,}33 < k < 3{,}33$$\nKết luận số điểm: Vì $k$ nhận các giá trị nguyên nên $k \\in \\{-3; -2; -1; 0; 1; 2; 3\\}$, có 7 giá trị thoả mãn tương ứng với 7 điểm cực đại trên $\\Delta$. Do đó chọn phương án A.\nTrên đường thẳng $\\Delta$ có 7 điểm cực đại.\nĐáp án: A.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "11"
   }
 ]
