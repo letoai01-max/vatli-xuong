@@ -1,6 +1,6 @@
 {
- "_huong_dan": "DANH MỤC QUY TRÌNH E-LEARNING [28/12/2026]. Chỉ quy-trinh-el-3d.js (trang e-learning.html) đọc tệp này; quy trình của các agent khác nằm ở danh_muc.json, không liên quan. tram.kieu bắt đầu bằng el_ lấy mô hình ở tram-el.glb, còn lại dùng chung (chỉ đọc) tram.glb. o = [x, z] vị trí trạm; noi = các đường nối [từ, tới]; loai = loại việc ghi trong tên lượt chạy elearning; mau, nhan (tren | phai) = màu và chỗ đặt nhãn. [29/12/2026] duong = đường đi vuông góc trên sàn của từng cạnh trong noi (cùng thứ tự); khu = làn giai đoạn (o = [x0, z0, x1, z1]); nhan 'duoi2' = nhãn nằm dưới thanh dẫn chung. [30/12/2026] Thu nhỏ trạm còn khoảng một nửa (co 1,34 → 0,72) và hạ khung 640 → 460 px để xem trọn trên màn laptop; nhan_bus = khoảng từ tâm trạm tới nhãn 'duoi2'.",
- "phien_ban": 5,
+ "_huong_dan": "DANH MỤC QUY TRÌNH E-LEARNING [28/12/2026]. Chỉ quy-trinh-el-3d.js (trang e-learning.html) đọc tệp này; quy trình của các agent khác nằm ở danh_muc.json, không liên quan. tram.kieu bắt đầu bằng el_ lấy mô hình ở tram-el.glb, còn lại dùng chung (chỉ đọc) tram.glb. o = [x, z] vị trí trạm; noi = các đường nối [từ, tới]; loai = loại việc ghi trong tên lượt chạy elearning; mau, nhan (tren | phai) = màu và chỗ đặt nhãn. [29/12/2026] duong = đường đi vuông góc trên sàn của từng cạnh trong noi (cùng thứ tự); khu = làn giai đoạn (o = [x0, z0, x1, z1]); nhan 'duoi2' = nhãn nằm dưới thanh dẫn chung. [30/12/2026] Thu nhỏ trạm còn khoảng một nửa (co 1,34 → 0,72) và hạ khung 640 → 460 px để xem trọn trên màn laptop; nhan_bus = khoảng từ tâm trạm tới nhãn 'duoi2'. [31/12/2026] phu = chỉ số các cạnh trong noi là việc tuỳ chọn (vẽ nét đứt); quay_lai = luồng kiểm định chưa đạt thì về biên tập.",
+ "phien_ban": 6,
  "canh": [
   {
    "ma": "e-learning",
@@ -258,32 +258,32 @@
      [2.22, 4.46],
      [10.2, 4.46],
      [10.2, 5.92],
-     [4.2, 5.92],
-     [4.2, 7.25]
+     [4.4, 5.92],
+     [4.4, 7.25]
     ],
     [
      [4.32, 4.17],
      [4.32, 4.46],
      [10.2, 4.46],
      [10.2, 5.92],
-     [4.2, 5.92],
-     [4.2, 7.25]
+     [4.4, 5.92],
+     [4.4, 7.25]
     ],
     [
      [6.42, 4.17],
      [6.42, 4.46],
      [10.2, 4.46],
      [10.2, 5.92],
-     [4.2, 5.92],
-     [4.2, 7.25]
+     [4.4, 5.92],
+     [4.4, 7.25]
     ],
     [
      [8.52, 4.17],
      [8.52, 4.46],
      [10.2, 4.46],
      [10.2, 5.92],
-     [4.2, 5.92],
-     [4.2, 7.25]
+     [4.4, 5.92],
+     [4.4, 7.25]
     ],
     [
      [4.67, 7.72],
@@ -307,7 +307,15 @@
      "o": [-1.4, 6.22, 9.8, 9.27]
     }
    ],
-   "nhan_bus": 0.84
+   "nhan_bus": 0.84,
+   "phu": [4, 6, 8, 10, 12],
+   "quay_lai": {
+    "duong": [
+     [4.0, 7.27],
+     [4.0, 5.62]
+    ],
+    "nhan": "chưa đạt: về sửa"
+   }
   }
  ]
 }

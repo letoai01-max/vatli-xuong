@@ -117,7 +117,7 @@
     });
     const khiChon = t => { if (NHUNG && noiCha && t.loai) parent.postMessage({ nguon: 'vlx-elearning', chon: t.loai }, noiCha); };
 
-    const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-el-3d.js?v=5';
+    const s = document.createElement('script'); s.src = 'ui-assets/ui/quy-trinh-el-3d.js?v=6';
     s.onload = async () => {
         await window.VLX3D.khoiTao($('canh'), { DL, nhom, tenWf: () => 'Xưởng E-learning', khiChon, chiCanh: 'e-learning', nguongHep: document.documentElement.classList.contains('gon') ? 1 : 720 });
         $('canh').querySelector('h3') && ($('canh').querySelector('h3').textContent = 'Quy trình tạo bài giảng số'); sanSang = true; ve();
