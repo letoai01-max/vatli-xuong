@@ -176,6 +176,38 @@ def kieu_trailer(hinh, nen, i, so, phong):
     return Image.blend(nen, hinh, do_ro) if do_ro < 1 else hinh
 
 
+def kiem_dinh(mp4, ti_le, giay, can_tieng, ra):
+    """Kiểm kĩ thuật sau khi dựng; ghi kiem_dinh.json. Lỗi nặng thì dừng lượt chạy. Không kiểm nội dung khoa học."""
+    tt = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", mp4]))
+    hinh = [x for x in tt["streams"] if x["codec_type"] == "video"]
+    tieng = [x for x in tt["streams"] if x["codec_type"] == "audio"]
+    dai = float(tt["format"]["duration"])
+    loi, canh_bao = [], []
+    if not hinh or hinh[0]["codec_name"] != "h264" or (hinh[0]["width"], hinh[0]["height"]) != CO[ti_le]:
+        loi.append("Sai codec hoặc độ phân giải")
+    if abs(dai - giay) > 0.5:
+        loi.append("Thời lượng %.1f s, dự kiến %.1f s" % (dai, giay))
+    if can_tieng and not tieng:
+        loi.append("Thiếu âm thanh")
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", mp4, "-vf", "blackdetect=d=1:pix_th=0.03",
+                          *(["-af", "volumedetect"] if tieng else []), "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
+    if "black_start" in log:
+        canh_bao.append("Có đoạn đen hoàn toàn từ 1 giây trở lên")
+    m = re.search(r"mean_volume: (-?[\d.]+) dB", log)
+    am = float(m.group(1)) if m else None
+    if am is not None and am < -35:
+        canh_bao.append("Âm thanh quá nhỏ (%.0f dB)" % am)
+    kq = {"dat": not loi, "loi": loi, "canh_bao": canh_bao, "giay": round(dai, 2), "am_luong_tb_db": am,
+          "khoa_hoc": "CHƯA KIỂM - người duyệt phải tự đối chiếu"}
+    with open(os.path.join(ra, "kiem_dinh.json"), "w", encoding="utf-8") as f:
+        json.dump(kq, f, ensure_ascii=False, indent=1)
+    for x in canh_bao:
+        print("::warning title=Kiểm định::" + x)
+    if loi:
+        raise ValueError("Kiểm định không đạt: " + "; ".join(loi))
+    return kq
+
+
 def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao):
     canh = kiem(goi)
     nhac = tim_nhac(goi["nhac"]) if goi.get("nhac") else None  # kiểm trước khi tốn công dựng
@@ -273,6 +305,7 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
             os.remove(x)
         os.rmdir(os.path.dirname(c["_3d"][0]))
     ghi_nhat_ky(goi, ra)
+    kiem_dinh(mp4, goi["tiLe"], xong / FPS, bool(giong or nhac), ra)
     return mp4
 
 
