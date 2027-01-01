@@ -26,6 +26,37 @@ def tim_anh(ten, kho="studio_tai_san"):
     return tep, nguon[:120]
 
 
+NEN = {"": (11, 20, 38), "bang": (16, 51, 40), "den": (6, 6, 9)}  # đều tối để chữ, hình vẽ luôn đọc được
+
+
+def tim_clip(ten, kho="studio_tai_san"):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.(mp4|webm|mov)", str(ten)):
+        raise ValueError("Tên tệp clip không hợp lệ (chỉ chữ không dấu, số, _ -)")
+    tep = os.path.join(kho, ten)
+    for can in (tep, tep + ".quyen.txt"):
+        if not os.path.isfile(can):
+            raise ValueError("Thiếu tệp: " + can)
+    with open(tep + ".quyen.txt", encoding="utf-8-sig") as f:
+        nguon = f.readline().strip()
+    if not nguon:
+        raise ValueError("Tệp quyền đang trống: " + tep)
+    return tep, nguon[:120]
+
+
+def khung_clip(tep, thu_muc, giay, hop):
+    """Tách khung hình (tối đa 15 giây, bỏ tiếng gốc), giữ tỉ lệ trong ô hop."""
+    os.makedirs(thu_muc, exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tep, "-t", str(min(giay, 15)), "-an", "-vf",
+                    "fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease" % (FPS, *hop), os.path.join(thu_muc, "%04d.jpg")], check=True)
+    ds = []
+    for x in sorted(os.listdir(thu_muc)):
+        with Image.open(os.path.join(thu_muc, x)) as a:
+            ds.append(a.convert("RGB"))
+        os.remove(os.path.join(thu_muc, x))
+    os.rmdir(thu_muc)
+    return ds
+
+
 def kiem(goi):
     if goi.get("tiLe") not in CO:
         raise ValueError("Tỉ lệ không hợp lệ")
@@ -45,6 +76,10 @@ def kiem(goi):
             if c.get("mo_phong") or c.get("bieu_do"):
                 raise ValueError("Cảnh có ảnh thì không kèm mô phỏng hay biểu đồ")
             tim_anh(c["anh"])
+        if c.get("clip"):
+            if any(c.get(k) for k in ("mo_phong", "bieu_do", "anh", "anh_ai", "mo_hinh_3d")):
+                raise ValueError("Cảnh có clip thì không kèm ảnh, mô phỏng, biểu đồ hay 3D")
+            tim_clip(c["clip"])
         if c.get("anh_ai") and (c.get("mo_phong") or c.get("bieu_do") or c.get("anh")):
             raise ValueError("Cảnh có ảnh AI thì không kèm ảnh, mô phỏng hay biểu đồ")
     return canh
@@ -87,6 +122,7 @@ def them_thuong_hieu(canh, goi):
 
 def ghi_nhat_ky(goi, ra):
     tai_san = [{"tep": c["anh"], "nguon": tim_anh(c["anh"])[1]} for c in goi["canh"] if c.get("anh")]
+    tai_san += [{"tep": c["clip"], "nguon": tim_clip(c["clip"])[1]} for c in goi["canh"] if c.get("clip")]
     if goi.get("nhac"):
         with open(tim_nhac(goi["nhac"]) + ".quyen.txt", encoding="utf-8-sig") as f:
             tai_san.append({"tep": goi["nhac"], "nguon": f.readline().strip()})
@@ -95,9 +131,9 @@ def ghi_nhat_ky(goi, ra):
                    "ban_ma": os.environ.get("GITHUB_SHA", ""), "tai_san": tai_san, "goi": goi}, f, ensure_ascii=False, indent=1)
 
 
-def khung(c, ti_le, logo):
+def khung(c, ti_le, logo, mau_nen=NEN[""]):
     rong, cao = CO[ti_le]
-    anh = Image.new("RGB", (rong, cao), (11, 20, 38))
+    anh = Image.new("RGB", (rong, cao), mau_nen)
     ve = ImageDraw.Draw(anh)
     if c.get("thuong_hieu"):
         if logo and os.path.exists(logo):
@@ -106,7 +142,7 @@ def khung(c, ti_le, logo):
         khoi_chu(ve, c["thuong_hieu"], cao * 0.58, rong, cao * 0.14, 60, (255, 255, 255))
         khoi_chu(ve, c.get("keu_goi", ""), cao * 0.76, rong, cao * 0.14, 34, (255, 205, 80))
         return anh
-    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai") or c.get("mo_hinh_3d")
+    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai") or c.get("mo_hinh_3d") or c.get("clip")
     if c.get("anh") or c.get("_ai"):
         tep, nguon = c["_ai"] if c.get("_ai") else tim_anh(c["anh"])
         hinh = ImageOps.exif_transpose(Image.open(tep)).convert("RGB")
@@ -278,12 +314,21 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
     doan = []
     for thu_tu, c in enumerate(canh):
         a, t = t, t + float(c["giay"])
-        anh = khung(c, goi["tiLe"], logo)
+        # cảnh Blender giữ nền xanh đậm vì khung 3D được dựng sẵn trên màu đó
+        mau = NEN[""] if c.get("_3d") else NEN.get(goi.get("phongCach") or "", NEN[""])
+        nen = Image.new("RGB", (rong, cao), mau)
+        anh = khung(c, goi["tiLe"], logo, mau)
         tinh = anh.tobytes()
         so = round(t * FPS) - xong
         sim = mo.chuan(c["mo_phong"]) if c.get("mo_phong") else None
         so_lieu = bdo.chuan(c["bieu_do"]) if c.get("bieu_do") else None
         phim = [ImageOps.contain(Image.open(x).convert("RGB"), (int(rong * 0.84), int(cao * 0.44))) for x in c.get("_3d") or []]
+        nhip = bl.FPS_3D
+        if c.get("clip"):
+            tep, nguon = tim_clip(c["clip"])
+            phim, nhip = khung_clip(tep, os.path.join(ra, "clip_%d" % thu_tu), float(c["giay"]), (int(rong * 0.84), int(cao * 0.42))), FPS
+            khoi_chu(ImageDraw.Draw(anh), "Clip: " + nguon, cao * 0.685, rong, cao * 0.03, 18, (143, 184, 255))
+            tinh = anh.tobytes()
         for i in range(so):
             hinh = anh
             if sim:
@@ -294,9 +339,10 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
                 bdo.ve(ImageDraw.Draw(hinh), so_lieu, i / FPS, (rong * 0.08, cao * 0.26, rong * 0.92, cao * 0.7), FONT)
             if phim:
                 hinh = anh.copy()
-                f = phim[int(i * bl.FPS_3D / FPS) % len(phim)]
+                f = phim[int(i * nhip / FPS) % len(phim)]
                 hinh.paste(f, ((rong - f.width) // 2, int(cao * 0.25)))
-                ImageDraw.Draw(hinh).text((rong / 2, cao * 0.695), "Mô hình Bo giản lược; không đúng tỉ lệ thực", font=ImageFont.truetype(FONT, 18), fill=(143, 184, 255), anchor="ma")
+                if c.get("_3d"):
+                    ImageDraw.Draw(hinh).text((rong / 2, cao * 0.695), "Mô hình Bo giản lược; không đúng tỉ lệ thực", font=ImageFont.truetype(FONT, 18), fill=(143, 184, 255), anchor="ma")
             if goi.get("kieu") == "trailer":
                 p.stdin.write(kieu_trailer(hinh, nen, i, so, not sim and not so_lieu and not phim).tobytes())
             else:
