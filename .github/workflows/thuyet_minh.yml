@@ -1,4 +1,5 @@
-# Thêm lời thuyết minh cho phim giới thiệu (chạy TAY, không có lịch)
+# .github/workflows/thuyet_minh.yml – thêm lời thuyết minh cho phim giới thiệu (chạy TAY, không có lịch)
+# Chỉ ghi 3 tệp sản phẩm; video gốc, Sheet, Drive và các agent không bị đụng tới. [31/12/2026] Tạo mới.
 name: thuyet_minh
 on:
   workflow_dispatch:
@@ -11,7 +12,7 @@ concurrency:
 jobs:
   chay:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,15 +25,18 @@ jobs:
       - name: Tạo thuyết minh
         run: python thuyet_minh/tao_thuyet_minh.py
       - name: Lưu sản phẩm vào repo
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ui-assets/videos/he-sinh-thai-thuyet-minh.mp4 ui-assets/videos/he-sinh-thai-thuyet-minh.vtt thuyet_minh/giong_thuyet_minh.wav
+          git add ui-assets/videos/*-thuyet-minh.mp4 ui-assets/videos/*-thuyet-minh.vtt thuyet_minh/*.wav
+          [ -d thuyet_minh/giong ] && git add thuyet_minh/giong
           git diff --cached --quiet && exit 0
           git commit -q -m "Thêm lời thuyết minh cho phim giới thiệu"
           git pull -q --rebase
           git push -q
       - name: Đăng lại GitHub Pages
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "::warning::Chưa đăng lại được Pages, vào Settings → Pages để đăng lại."
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "::warning::Chưa đăng lại được Pages, vào Actions hoặc Settings → Pages để đăng lại."
