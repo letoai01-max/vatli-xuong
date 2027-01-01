@@ -1,166 +1,34 @@
 {
-  "cap_nhat": "2027-01-01T10:55:27+07:00",
+  "cap_nhat": "2027-01-01T19:39:21+07:00",
   "khoa": [
     {
-      "nhan": "cloudflare-gemma-4-26b-a4b-it · khoá phụ 1",
-      "da_dung": 3,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "cloudflare-glm-4.7-flash · khoá phụ 1",
-      "da_dung": 2,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "cloudflare-gpt-oss-120b · khoá phụ 1",
-      "da_dung": 1,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.1-flash-lite · khoá gốc",
-      "da_dung": 1,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · khoá phụ 2",
-      "da_dung": 163,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · khoá phụ 3",
-      "da_dung": 44,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · khoá phụ 4",
-      "da_dung": 238,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · khoá phụ 5",
-      "da_dung": 1,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.5-flash-lite · khoá gốc",
-      "da_dung": 346,
-      "gioi_han": 450,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá phụ 2",
-      "da_dung": 15,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá phụ 3",
-      "da_dung": 12,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá phụ 4",
-      "da_dung": 7,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá phụ 5",
-      "da_dung": 4,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "gemini-3.6-flash · khoá phụ 6",
-      "da_dung": 3,
-      "gioi_han": 15,
-      "trang_thai": "con"
-    },
-    {
       "nhan": "gemini-3.6-flash · khoá gốc",
-      "da_dung": 21,
+      "da_dung": 3,
       "gioi_han": 15,
-      "trang_thai": "het"
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 1",
+      "da_dung": 8,
+      "gioi_han": 15,
+      "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.8-flash · khoá phụ 2",
-      "da_dung": 17,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 3",
-      "da_dung": 17,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 4",
-      "da_dung": 22,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 5",
-      "da_dung": 37,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 6",
-      "da_dung": 18,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 7",
-      "da_dung": 17,
-      "gioi_han": 15,
-      "trang_thai": "het"
-    },
-    {
-      "nhan": "gemini-3.8-flash · khoá phụ 8",
-      "da_dung": 13,
+      "da_dung": 3,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.8-flash · khoá gốc",
-      "da_dung": 20,
+      "da_dung": 22,
       "gioi_han": 15,
       "trang_thai": "het"
     },
     {
-      "nhan": "groq-gpt-oss-120b · khoá phụ 9",
-      "da_dung": 3,
-      "gioi_han": 90,
-      "trang_thai": "con"
-    },
-    {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 41,
+      "da_dung": 2,
       "gioi_han": 90,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "openrouter-glm-5.3:free · khoá phụ 10",
-      "da_dung": 9,
-      "gioi_han": null,
-      "trang_thai": "con"
-    },
-    {
-      "nhan": "openrouter-nemotron-3-ultra-550b-a55b:free · khoá phụ 10",
-      "da_dung": 7,
-      "gioi_han": null,
       "trang_thai": "con"
     }
   ]
