@@ -1,0 +1,38 @@
+# Thêm lời thuyết minh cho phim giới thiệu (chạy TAY, không có lịch)
+name: thuyet_minh
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: thuyet-minh
+  cancel-in-progress: false
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cài thư viện
+        run: |
+          pip install -q "edge-tts>=6.1"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Tạo thuyết minh
+        run: python thuyet_minh/tao_thuyet_minh.py
+      - name: Lưu sản phẩm vào repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ui-assets/videos/he-sinh-thai-thuyet-minh.mp4 ui-assets/videos/he-sinh-thai-thuyet-minh.vtt thuyet_minh/giong_thuyet_minh.wav
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Thêm lời thuyết minh cho phim giới thiệu"
+          git pull -q --rebase
+          git push -q
+      - name: Đăng lại GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "::warning::Chưa đăng lại được Pages, vào Settings → Pages để đăng lại."
