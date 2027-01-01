@@ -176,14 +176,34 @@ def kieu_trailer(hinh, nen, i, so, phong):
     return Image.blend(nen, hinh, do_ro) if do_ro < 1 else hinh
 
 
-def kiem_dinh(mp4, ti_le, giay, can_tieng, ra):
+def doi_co(mp4, ti_le, muc):
+    """xem_truoc: thu nhỏ một nửa, đóng chữ. 1080: phóng to từ 720p (không nét hơn bản gốc). Trả cỡ sau cùng."""
+    r, c = CO[ti_le]
+    if muc == "xem_truoc":
+        r, c = r // 2, c // 2
+        loc = f"scale={r}:{c},drawtext=fontfile={FONT}:text='BẢN XEM TRƯỚC':x=10:y=h-th-10:fontsize=18:fontcolor=yellow"
+    elif muc == "1080":
+        r, c = r * 3 // 2, c * 3 // 2
+        if ti_le == "1:1":
+            r, c = 1080, 1080
+        loc = f"scale={r}:{c}:flags=lanczos"
+    else:
+        return r, c
+    tam = mp4 + ".co.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mp4, "-vf", loc, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "copy", "-movflags", "+faststart", tam], check=True)
+    os.replace(tam, mp4)
+    return r, c
+
+
+def kiem_dinh(mp4, ti_le, giay, can_tieng, ra, co=None):
     """Kiểm kĩ thuật sau khi dựng; ghi kiem_dinh.json. Lỗi nặng thì dừng lượt chạy. Không kiểm nội dung khoa học."""
     tt = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", mp4]))
     hinh = [x for x in tt["streams"] if x["codec_type"] == "video"]
     tieng = [x for x in tt["streams"] if x["codec_type"] == "audio"]
     dai = float(tt["format"]["duration"])
     loi, canh_bao = [], []
-    if not hinh or hinh[0]["codec_name"] != "h264" or (hinh[0]["width"], hinh[0]["height"]) != CO[ti_le]:
+    if not hinh or hinh[0]["codec_name"] != "h264" or (hinh[0]["width"], hinh[0]["height"]) != (co or CO[ti_le]):
         loi.append("Sai codec hoặc độ phân giải")
     if abs(dai - giay) > 0.5:
         loi.append("Thời lượng %.1f s, dự kiến %.1f s" % (dai, giay))
@@ -210,6 +230,10 @@ def kiem_dinh(mp4, ti_le, giay, can_tieng, ra):
 
 def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao):
     canh = kiem(goi)
+    if goi.get("chatLuong") == "xem_truoc":  # không gọi AI, không chạy Blender
+        canh = [dict({k: v for k, v in c.items() if k not in ("anh_ai", "mo_hinh_3d")},
+                     **({"chu": str(c.get("chu", "")) + " [chỗ đặt ảnh AI / 3D]"} if c.get("anh_ai") or c.get("mo_hinh_3d") else {}))
+                for c in canh]
     nhac = tim_nhac(goi["nhac"]) if goi.get("nhac") else None  # kiểm trước khi tốn công dựng
     os.makedirs(ra, exist_ok=True)
     loi_doc = {}
@@ -305,7 +329,8 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
             os.remove(x)
         os.rmdir(os.path.dirname(c["_3d"][0]))
     ghi_nhat_ky(goi, ra)
-    kiem_dinh(mp4, goi["tiLe"], xong / FPS, bool(giong or nhac), ra)
+    co = doi_co(mp4, goi["tiLe"], goi.get("chatLuong"))
+    kiem_dinh(mp4, goi["tiLe"], xong / FPS, bool(giong or nhac), ra, co)
     return mp4
 
 
