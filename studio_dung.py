@@ -1,5 +1,5 @@
-"""studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc tuỳ chọn, chưa có nhạc. [01/01/2027]"""
-import json, os, subprocess, sys
+"""studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc và nhạc nền tuỳ chọn. [01/01/2027]"""
+import json, os, re, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 import studio_mo_phong as mo
 
@@ -77,8 +77,34 @@ def am_canh(mp3, giay, tep):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *vao, "-af", "apad", "-t", f"{giay:.6f}", "-ar", "48000", "-ac", "2", tep], check=True)
 
 
+def tim_nhac(ten, kho="studio_tai_san"):
+    """Chỉ nhận nhạc trong kho của Studio và phải có tệp ghi nguồn/quyền đi kèm."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.(mp3|wav)", str(ten)):
+        raise ValueError("Tên tệp nhạc không hợp lệ (chỉ chữ không dấu, số, _ -)")
+    tep = os.path.join(kho, ten)
+    for can in (tep, tep + ".quyen.txt"):
+        if not os.path.isfile(can) or not os.path.getsize(can):
+            raise ValueError("Thiếu tệp: " + can)
+    return tep
+
+
+def tron_nhac(mp4, nhac):
+    """Trộn nhạc nhỏ dưới lời (lặp cho đủ dài, tắt dần 2 giây cuối)."""
+    dai = do_dai(mp4)
+    co_loi = b"audio" in subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", mp4])
+    loc = f"[1:a]volume={-20 if co_loi else -10}dB,afade=t=out:st={max(0, dai - 2):.3f}:d=2[n]"
+    if co_loi:
+        loc += ";[0:a][n]amix=inputs=2:duration=first:normalize=0[n2]"
+    tam = mp4 + ".tam.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mp4, "-stream_loop", "-1", "-i", nhac, "-filter_complex", loc,
+                    "-map", "0:v", "-map", "[n2]" if co_loi else "[n]", "-c:v", "copy", "-c:a", "aac", "-ar", "48000",
+                    "-t", f"{dai:.3f}", "-movflags", "+faststart", tam], check=True)
+    os.replace(tam, mp4)
+
+
 def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
     canh = kiem(goi)
+    nhac = tim_nhac(goi["nhac"]) if goi.get("nhac") else None  # kiểm trước khi tốn công dựng
     os.makedirs(ra, exist_ok=True)
     loi_doc = {}
     if giong:
@@ -131,11 +157,13 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
         os.replace(co_tieng, mp4)
         for x in doan + ["ds.txt"] + [os.path.basename(v) for v in loi_doc.values()]:
             os.remove(os.path.join(ra, x))
+    if nhac:
+        tron_nhac(mp4, nhac)
     return mp4
 
 
 if __name__ == "__main__":
-    if "--thu" in sys.argv:
+    if "--thu" in sys.argv or os.environ.get("GOI_STUDIO", "").strip() in ("", "thu"):
         goi = {"tiLe": "9:16", "canh": [{"giay": 2, "chu": "Con lắc đơn: T = 2π√(l/g)", "loi": "Chu kì phụ thuộc chiều dài dây.", "loai": "Mô phỏng (chưa xác minh)"}]}
     else:
         goi = json.loads(os.environ["GOI_STUDIO"])
