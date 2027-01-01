@@ -102,6 +102,16 @@ def tron_nhac(mp4, nhac):
     os.replace(tam, mp4)
 
 
+def kieu_trailer(hinh, nen, i, so, phong):
+    """Phóng chậm tối đa 3% (cảnh tĩnh), mở và khép cảnh qua nền tối trong 1/4 giây."""
+    if phong:
+        r, c = hinh.size
+        k = 0.03 * i / max(1, so - 1) / 2
+        hinh = hinh.resize((r, c), Image.BICUBIC, box=(r * k, c * k, r * (1 - k), c * (1 - k)))
+    do_ro = min(1.0, (i + 1) / (FPS / 4), (so - i) / (FPS / 4))
+    return Image.blend(nen, hinh, do_ro) if do_ro < 1 else hinh
+
+
 def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
     canh = kiem(goi)
     nhac = tim_nhac(goi["nhac"]) if goi.get("nhac") else None  # kiểm trước khi tốn công dựng
@@ -135,7 +145,10 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
             if sim:
                 hinh = anh.copy()
                 mo.ve(ImageDraw.Draw(hinh), sim, i / FPS, (rong * 0.08, cao * 0.26, rong * 0.92, cao * 0.7), FONT)
-            p.stdin.write(Image.blend(nen, hinh, i / 12).tobytes() if i < 12 else (hinh.tobytes() if sim else tinh))
+            if goi.get("kieu") == "trailer":
+                p.stdin.write(kieu_trailer(hinh, nen, i, so, not sim).tobytes())
+            else:
+                p.stdin.write(Image.blend(nen, hinh, i / 12).tobytes() if i < 12 else (hinh.tobytes() if sim else tinh))
         xong += so
         if giong:
             doan.append(f"am_{thu_tu}.wav")
