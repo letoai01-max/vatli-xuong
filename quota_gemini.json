@@ -1,21 +1,45 @@
 {
-  "cap_nhat": "2027-01-01T19:39:21+07:00",
+  "cap_nhat": "2027-01-02T01:31:24+07:00",
   "khoa": [
     {
-      "nhan": "gemini-3.6-flash · khoá gốc",
+      "nhan": "gemini-3.5-flash-lite · khoá phụ 1",
+      "da_dung": 6,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.5-flash-lite · khoá gốc",
+      "da_dung": 402,
+      "gioi_han": 450,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá phụ 1",
       "da_dung": 3,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá gốc",
+      "da_dung": 10,
       "gioi_han": 15,
       "trang_thai": "con"
     },
     {
       "nhan": "gemini-3.8-flash · khoá phụ 1",
-      "da_dung": 8,
+      "da_dung": 22,
       "gioi_han": 15,
-      "trang_thai": "con"
+      "trang_thai": "het"
     },
     {
       "nhan": "gemini-3.8-flash · khoá phụ 2",
-      "da_dung": 3,
+      "da_dung": 22,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 3",
+      "da_dung": 9,
       "gioi_han": 15,
       "trang_thai": "con"
     },
@@ -27,8 +51,20 @@
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 2,
+      "da_dung": 6,
       "gioi_han": 90,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "openrouter-glm-5.3:free · khoá phụ 4",
+      "da_dung": 1,
+      "gioi_han": null,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "openrouter-nemotron-3-ultra-550b-a55b:free · khoá phụ 4",
+      "da_dung": 1,
+      "gioi_han": null,
       "trang_thai": "con"
     }
   ]
