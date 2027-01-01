@@ -1,4 +1,4 @@
-"""studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Chưa có giọng đọc, nhạc. [01/01/2027]"""
+"""studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc tuỳ chọn, chưa có nhạc. [01/01/2027]"""
 import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -55,9 +55,37 @@ def khung(c, ti_le, logo):
     return anh
 
 
-def dung(goi, ra="studio_ra", logo=None):
+GIONG = {"nu": "vi-VN-HoaiMyNeural", "nam": "vi-VN-NamMinhNeural"}
+
+
+def doc_edge(chu, giong, tep):
+    import edge_tts
+    edge_tts.Communicate(chu, giong).save_sync(tep)
+
+
+def do_dai(tep):
+    return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", tep]))
+
+
+def am_canh(mp3, giay, tep):
+    """Đoạn âm thanh dài đúng bằng cảnh: lời đọc rồi lặng, hoặc lặng hoàn toàn."""
+    vao = ["-i", mp3] if mp3 else ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *vao, "-af", "apad", "-t", f"{giay:.6f}", "-ar", "48000", "-ac", "2", tep], check=True)
+
+
+def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
     canh = kiem(goi)
     os.makedirs(ra, exist_ok=True)
+    loi_doc = {}
+    if giong:
+        # đọc trước mọi cảnh: lỗi TTS thì dừng hẳn, không xuất video câm
+        canh = [dict(c) for c in canh]
+        for i, c in enumerate(canh):
+            if str(c.get("loi") or "").strip():
+                tep = os.path.join(ra, f"loi_{i}.mp3")
+                doc(str(c["loi"]), GIONG[giong], tep)
+                loi_doc[i] = tep
+                c["giay"] = max(float(c["giay"]), do_dai(tep) + 0.4)
     rong, cao = CO[goi["tiLe"]]
     mp4 = os.path.join(ra, "video.mp4")
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{rong}x{cao}",
@@ -65,7 +93,8 @@ def dung(goi, ra="studio_ra", logo=None):
                          stdin=subprocess.PIPE)
     nen = Image.new("RGB", (rong, cao), (11, 20, 38))
     t, xong, srt = 0.0, 0, []
-    for c in canh:
+    doan = []
+    for thu_tu, c in enumerate(canh):
         a, t = t, t + float(c["giay"])
         anh = khung(c, goi["tiLe"], logo)
         tinh = anh.tobytes()
@@ -73,6 +102,9 @@ def dung(goi, ra="studio_ra", logo=None):
         for i in range(so):
             p.stdin.write(Image.blend(nen, anh, i / 12).tobytes() if i < 12 else tinh)
         xong += so
+        if giong:
+            doan.append(f"am_{thu_tu}.wav")
+            am_canh(loi_doc.get(thu_tu), so / FPS, os.path.join(ra, doan[-1]))
         if c.get("loi"):
             srt.append(f"{len(srt) + 1}\n{gio(a)} --> {gio(t)}\n{' '.join(str(c['loi']).split())}\n")
     p.stdin.close()
@@ -80,6 +112,16 @@ def dung(goi, ra="studio_ra", logo=None):
         raise RuntimeError("ffmpeg lỗi")
     with open(os.path.join(ra, "phu_de.srt"), "w", encoding="utf-8") as f:
         f.write("\n".join(srt))
+    if giong:
+        ds = os.path.join(ra, "ds.txt")
+        with open(ds, "w") as f:
+            f.write("".join(f"file '{x}'\n" for x in doan))
+        co_tieng = os.path.join(ra, "co_tieng.mp4")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mp4, "-f", "concat", "-safe", "0", "-i", ds,
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", co_tieng], check=True)
+        os.replace(co_tieng, mp4)
+        for x in doan + ["ds.txt"] + [os.path.basename(v) for v in loi_doc.values()]:
+            os.remove(os.path.join(ra, x))
     return mp4
 
 
@@ -88,4 +130,4 @@ if __name__ == "__main__":
         goi = {"tiLe": "9:16", "canh": [{"giay": 2, "chu": "Con lắc đơn: T = 2π√(l/g)", "loi": "Chu kì phụ thuộc chiều dài dây.", "loai": "Mô phỏng (chưa xác minh)"}]}
     else:
         goi = json.loads(os.environ["GOI_STUDIO"])
-    print("Đã dựng:", dung(goi, logo="ui-assets/icons-3d/logo.webp"))
+    print("Đã dựng:", dung(goi, logo="ui-assets/icons-3d/logo.webp", giong=os.environ.get("GIONG_STUDIO") if os.environ.get("GIONG_STUDIO") in GIONG else None))
