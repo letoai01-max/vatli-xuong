@@ -11,6 +11,11 @@ on:
         type: choice
         options: ["khong", "nu", "nam"]
         default: "khong"
+      anh_ai:
+        description: "Ảnh sinh bằng AI - TỐN TIỀN (chọn co nếu đồng ý)"
+        type: choice
+        options: ["khong", "co"]
+        default: "khong"
 permissions:
   contents: read
 concurrency:
@@ -30,6 +35,10 @@ jobs:
         env:
           GOI_STUDIO: ${{ inputs.goi }}
           GIONG_STUDIO: ${{ inputs.giong }}
+          STUDIO_ANH_AI_BAT: ${{ vars.STUDIO_ANH_AI }}
+          STUDIO_ANH_AI_XAC_NHAN: ${{ inputs.anh_ai }}
+          STUDIO_ANH_MODEL: ${{ vars.STUDIO_ANH_MODEL }}
+          STUDIO_GEMINI_KEY: ${{ inputs.anh_ai == 'co' && secrets.STUDIO_GEMINI_KEY || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: studio-video
