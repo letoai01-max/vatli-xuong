@@ -1,0 +1,30 @@
+name: Studio dung video
+on:
+  workflow_dispatch:
+    inputs:
+      goi:
+        description: "Gói dựng (JSON) chép từ trang Studio"
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: studio-dung
+jobs:
+  dung:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install pillow==11.0.0
+      - run: python studio_dung.py
+        env:
+          GOI_STUDIO: ${{ inputs.goi }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-video
+          path: studio_ra/
+          retention-days: 7
