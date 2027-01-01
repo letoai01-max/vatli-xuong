@@ -1,5 +1,5 @@
 """studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc và nhạc nền tuỳ chọn. [01/01/2027]"""
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import studio_bieu_do as bdo
 import studio_mo_phong as mo
@@ -69,10 +69,39 @@ def khoi_chu(ve, chu, y, rong, cao, co, mau):
         ve.text((rong / 2, y + i * co * 1.3), d, font=f, fill=mau, anchor="ma")
 
 
+MAU = "studio-v1"  # đổi số khi đổi bố cục mẫu
+
+
+def them_thuong_hieu(canh, goi):
+    ten = goi.get("thuong_hieu")
+    if not ten:
+        return canh
+    ten = ten if isinstance(ten, str) else "Vật Lí Xưởng AI"
+    return ([{"giay": 2.5, "thuong_hieu": ten}] + canh +
+            [{"giay": 3, "thuong_hieu": ten, "keu_goi": str(goi.get("loi_keu_goi") or "")}])
+
+
+def ghi_nhat_ky(goi, ra):
+    tai_san = [{"tep": c["anh"], "nguon": tim_anh(c["anh"])[1]} for c in goi["canh"] if c.get("anh")]
+    if goi.get("nhac"):
+        with open(tim_nhac(goi["nhac"]) + ".quyen.txt", encoding="utf-8-sig") as f:
+            tai_san.append({"tep": goi["nhac"], "nguon": f.readline().strip()})
+    with open(os.path.join(ra, "nhat_ky.json"), "w", encoding="utf-8") as f:
+        json.dump({"mau": MAU, "luc_utc": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),
+                   "ban_ma": os.environ.get("GITHUB_SHA", ""), "tai_san": tai_san, "goi": goi}, f, ensure_ascii=False, indent=1)
+
+
 def khung(c, ti_le, logo):
     rong, cao = CO[ti_le]
     anh = Image.new("RGB", (rong, cao), (11, 20, 38))
     ve = ImageDraw.Draw(anh)
+    if c.get("thuong_hieu"):
+        if logo and os.path.exists(logo):
+            l = ImageOps.contain(Image.open(logo).convert("RGBA"), (rong // 3, cao // 3))
+            anh.paste(l, ((rong - l.width) // 2, int(cao * 0.18)), l)
+        khoi_chu(ve, c["thuong_hieu"], cao * 0.58, rong, cao * 0.14, 60, (255, 255, 255))
+        khoi_chu(ve, c.get("keu_goi", ""), cao * 0.76, rong, cao * 0.14, 34, (255, 205, 80))
+        return anh
     co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh")
     if c.get("anh"):
         tep, nguon = tim_anh(c["anh"])
@@ -162,6 +191,7 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{rong}x{cao}",
                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4],
                          stdin=subprocess.PIPE)
+    canh = them_thuong_hieu(canh, goi)
     nen = Image.new("RGB", (rong, cao), (11, 20, 38))
     t, xong, srt = 0.0, 0, []
     doan = []
@@ -207,12 +237,17 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
             os.remove(os.path.join(ra, x))
     if nhac:
         tron_nhac(mp4, nhac)
+    ghi_nhat_ky(goi, ra)
     return mp4
 
 
 if __name__ == "__main__":
-    if "--thu" in sys.argv or os.environ.get("GOI_STUDIO", "").strip() in ("", "thu"):
-        goi = {"tiLe": "9:16", "canh": [{"giay": 2, "chu": "Con lắc đơn: T = 2π√(l/g)", "loi": "Chu kì phụ thuộc chiều dài dây.", "loai": "Mô phỏng (chưa xác minh)"}]}
-    else:
-        goi = json.loads(os.environ["GOI_STUDIO"])
-    print("Đã dựng:", dung(goi, logo="ui-assets/icons-3d/logo.webp", giong=os.environ.get("GIONG_STUDIO") if os.environ.get("GIONG_STUDIO") in GIONG else None))
+    try:
+        if "--thu" in sys.argv or os.environ.get("GOI_STUDIO", "").strip() in ("", "thu"):
+            goi = {"tiLe": "9:16", "canh": [{"giay": 2, "chu": "Con lắc đơn: T = 2π√(l/g)", "loi": "Chu kì phụ thuộc chiều dài dây.", "loai": "Mô phỏng (chưa xác minh)"}]}
+        else:
+            goi = json.loads(os.environ["GOI_STUDIO"])
+        print("Đã dựng:", dung(goi, logo="ui-assets/icons-3d/logo.webp", giong=os.environ.get("GIONG_STUDIO") if os.environ.get("GIONG_STUDIO") in GIONG else None))
+    except (ValueError, KeyError, TypeError) as e:
+        print("::error title=Gói dựng chưa đúng::%s" % " ".join(str(e).split()))
+        sys.exit(1)
