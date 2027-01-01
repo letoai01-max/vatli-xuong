@@ -1,6 +1,7 @@
 """studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc và nhạc nền tuỳ chọn. [01/01/2027]"""
 import json, os, re, subprocess, sys, time
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import studio_anh_ai as ai
 import studio_bieu_do as bdo
 import studio_mo_phong as mo
 
@@ -43,6 +44,8 @@ def kiem(goi):
             if c.get("mo_phong") or c.get("bieu_do"):
                 raise ValueError("Cảnh có ảnh thì không kèm mô phỏng hay biểu đồ")
             tim_anh(c["anh"])
+        if c.get("anh_ai") and (c.get("mo_phong") or c.get("bieu_do") or c.get("anh")):
+            raise ValueError("Cảnh có ảnh AI thì không kèm ảnh, mô phỏng hay biểu đồ")
     return canh
 
 
@@ -102,9 +105,9 @@ def khung(c, ti_le, logo):
         khoi_chu(ve, c["thuong_hieu"], cao * 0.58, rong, cao * 0.14, 60, (255, 255, 255))
         khoi_chu(ve, c.get("keu_goi", ""), cao * 0.76, rong, cao * 0.14, 34, (255, 205, 80))
         return anh
-    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh")
-    if c.get("anh"):
-        tep, nguon = tim_anh(c["anh"])
+    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai")
+    if c.get("anh") or c.get("_ai"):
+        tep, nguon = c["_ai"] if c.get("_ai") else tim_anh(c["anh"])
         hinh = ImageOps.exif_transpose(Image.open(tep)).convert("RGB")
         hinh = ImageOps.contain(hinh, (int(rong * 0.84), int(cao * 0.42)))  # giữ tỉ lệ, không cắt
         anh.paste(hinh, ((rong - hinh.width) // 2, int(cao * 0.26 + (cao * 0.42 - hinh.height) / 2)))
@@ -172,7 +175,7 @@ def kieu_trailer(hinh, nen, i, so, phong):
     return Image.blend(nen, hinh, do_ro) if do_ro < 1 else hinh
 
 
-def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
+def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao):
     canh = kiem(goi)
     nhac = tim_nhac(goi["nhac"]) if goi.get("nhac") else None  # kiểm trước khi tốn công dựng
     os.makedirs(ra, exist_ok=True)
@@ -188,6 +191,14 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
                 c["giay"] = max(float(c["giay"]), do_dai(tep) + 0.4)
     rong, cao = CO[goi["tiLe"]]
     mp4 = os.path.join(ra, "video.mp4")
+    canh = [{k: v for k, v in c.items() if k != "_ai"} for c in canh]  # không nhận đường dẫn từ gói
+    can_ai = [(i, c) for i, c in enumerate(canh) if c.get("anh_ai")]
+    if can_ai:
+        ai.kiem_phep(len(can_ai))
+        print("::warning title=Tốn tiền::Sinh %d ảnh bằng AI" % len(can_ai))
+        for i, c in can_ai:
+            tep = os.path.join(ra, "anh_ai_%d.png" % i)
+            c["_ai"] = (tep, ve_ai(str(c["anh_ai"]), tep, goi["tiLe"]))
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{rong}x{cao}",
                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4],
                          stdin=subprocess.PIPE)
