@@ -1,0 +1,70 @@
+{
+  "_giong": "vi-VN-HoaiMyNeural",
+  "kho-chung": [
+    {"tu": 0.6, "den": 2.9, "chu": "Kho dữ liệu chung."},
+    {"tu": 3.1, "den": 5.4, "chu": "Gom câu hỏi về một nơi."},
+    {"tu": 5.6, "den": 7.9, "chu": "Loại câu trùng, duyệt từng câu."},
+    {"tu": 8.1, "den": 10.8, "chu": "Cấp dữ liệu cho các agent khác.", "doc": "Cấp dữ liệu cho các ây giừn khác."}
+  ],
+  "khao-thi": [
+    {"tu": 0.6, "den": 2.9, "chu": "Khảo thí và ôn tập."},
+    {"tu": 3.1, "den": 5.4, "chu": "Đầu tiên, lập ma trận đề."},
+    {"tu": 5.6, "den": 7.9, "chu": "Chọn câu hỏi theo ma trận."},
+    {"tu": 8.1, "den": 10.8, "chu": "Rồi trộn thành nhiều mã đề."}
+  ],
+  "giao-an": [
+    {"tu": 0.6, "den": 2.9, "chu": "Trợ lí soạn giáo án."},
+    {"tu": 3.1, "den": 5.4, "chu": "Xác định yêu cầu cần đạt."},
+    {"tu": 5.6, "den": 7.9, "chu": "Soạn chuỗi hoạt động dạy học."},
+    {"tu": 8.1, "den": 10.8, "chu": "Hoàn thiện kế hoạch bài dạy."}
+  ],
+  "hsg": [
+    {"tu": 0.6, "den": 2.9, "chu": "Ôn thi học sinh giỏi."},
+    {"tu": 3.1, "den": 5.4, "chu": "Chọn chuyên đề nâng cao."},
+    {"tu": 5.6, "den": 7.9, "chu": "Phân tích hiện tượng."},
+    {"tu": 8.1, "den": 10.8, "chu": "Trình bày lời giải chi tiết."}
+  ],
+  "thu-thap": [
+    {"tu": 0.6, "den": 2.9, "chu": "Thu thập tài liệu."},
+    {"tu": 3.1, "den": 5.4, "chu": "Tìm tài liệu mới."},
+    {"tu": 5.6, "den": 7.9, "chu": "Bỏ tệp đã tải trước đó."},
+    {"tu": 8.1, "den": 10.8, "chu": "Xếp vào đúng thư mục."}
+  ],
+  "stem": [
+    {"tu": 0.6, "den": 2.9, "chu": "STEM và thí nghiệm.", "doc": "Xtem và thí nghiệm."},
+    {"tu": 3.1, "den": 5.4, "chu": "Dựng mô hình thí nghiệm."},
+    {"tu": 5.6, "den": 7.9, "chu": "Mô phỏng và ghi số liệu."},
+    {"tu": 8.1, "den": 10.8, "chu": "Vẽ đồ thị, rút ra quy luật."}
+  ],
+  "bao-ve": [
+    {"tu": 0.6, "den": 2.9, "chu": "Bảo vệ và sao lưu."},
+    {"tu": 3.1, "den": 5.4, "chu": "Theo dõi thay đổi mã nguồn."},
+    {"tu": 5.6, "den": 7.9, "chu": "Lưu bản sao theo thời gian."},
+    {"tu": 8.1, "den": 10.8, "chu": "Khôi phục khi cần."}
+  ],
+  "meta": [
+    {"tu": 0.6, "den": 2.9, "chu": "Meta-Agent điều phối.", "doc": "Mê ta Ây giừn điều phối."},
+    {"tu": 3.1, "den": 5.4, "chu": "Giao việc cho từng agent.", "doc": "Giao việc cho từng ây giừn."},
+    {"tu": 5.6, "den": 7.9, "chu": "Giải lại độc lập để đối chiếu."},
+    {"tu": 8.1, "den": 10.8, "chu": "Kết quả khớp mới cho qua."}
+  ],
+  "nghien-cuu": [
+    {"tu": 0.6, "den": 2.9, "chu": "Nghiên cứu và sáng kiến."},
+    {"tu": 3.1, "den": 5.4, "chu": "Khởi đầu từ một ý tưởng."},
+    {"tu": 5.6, "den": 7.9, "chu": "Phát triển thành đề cương."},
+    {"tu": 8.1, "den": 10.8, "chu": "Chọn tên đề tài phù hợp."}
+  ],
+  "video": [
+    {"tu": 0.6, "den": 2.9, "chu": "Video bài giảng.", "doc": "Vi đê ô bài giảng."},
+    {"tu": 3.1, "den": 5.4, "chu": "Đầu tiên, viết kịch bản."},
+    {"tu": 5.6, "den": 7.9, "chu": "Dựng từng phân cảnh."},
+    {"tu": 8.1, "den": 10.8, "chu": "Ghép thành video bài giảng.", "doc": "Ghép thành vi đê ô bài giảng."}
+  ],
+  "e-learning": [
+    {"tu": 0.6, "den": 5.0, "chu": "E-learning: từ giáo án đến bài giảng điện tử.", "doc": "I lơn ning: từ giáo án đến bài giảng điện tử."},
+    {"tu": 5.2, "den": 10.4, "chu": "AI phân tích giáo án, đề xuất nâng cấp để thầy cô duyệt.", "doc": "Ây ai phân tích giáo án, đề xuất nâng cấp để thầy cô duyệt."},
+    {"tu": 10.6, "den": 15.4, "chu": "Tiếp theo là storyboard, học liệu hình và video mô phỏng.", "doc": "Tiếp theo là xto ri bo, học liệu hình và vi đê ô mô phỏng."},
+    {"tu": 15.6, "den": 20.6, "chu": "Thêm lời giảng, phòng thí nghiệm ảo và ngân hàng câu hỏi."},
+    {"tu": 20.8, "den": 25.8, "chu": "Cuối cùng, kiểm định rồi xuất bản bài giảng."}
+  ]
+}

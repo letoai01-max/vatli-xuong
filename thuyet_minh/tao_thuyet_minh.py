@@ -1,6 +1,7 @@
 """tao_thuyet_minh.py – THÊM LỜI THUYẾT MINH cho phim giới thiệu hệ sinh thái (workflow thuyet_minh.yml)
 
 Đọc thuyet_minh/loi_thoai.json -> tạo giọng từng đoạn (edge-tts) -> đặt đúng mốc cảnh -> hạ nhạc nền khi có lời.
+Phim từng agent: lời ở thuyet_minh/loi_thoai_agent.json -> <mã>-thuyet-minh.mp4/.vtt, giọng ở thuyet_minh/giong/.
 Video gốc KHÔNG bị ghi đè; hình được sao chép nguyên (-c:v copy). Sản phẩm:
   ui-assets/videos/he-sinh-thai-thuyet-minh.mp4  (hình gốc + nhạc nền đã hạ + giọng đọc)
   ui-assets/videos/he-sinh-thai-thuyet-minh.vtt  (phụ đề)
@@ -19,6 +20,7 @@ VIDEO = GOC / "ui-assets" / "videos" / "he-sinh-thai.mp4"
 RA_MP4 = VIDEO.with_name("he-sinh-thai-thuyet-minh.mp4")
 RA_VTT = VIDEO.with_name("he-sinh-thai-thuyet-minh.vtt")
 RA_WAV = GOC / "thuyet_minh" / "giong_thuyet_minh.wav"
+LOI_AGENT = GOC / "thuyet_minh" / "loi_thoai_agent.json"
 
 NHAC_KHI_CO_LOI = 0.2      # khoảng -14 dB (phương án: thấp hơn giọng đọc 12–18 dB)
 CHUYEN = 0.25              # giây hạ/nâng nhạc
@@ -67,9 +69,13 @@ def thoi_gian_vtt(t):
     return f"00:{ms // 60000:02d}:{ms // 1000 % 60:02d}.{ms % 1000:03d}"
 
 
-def tao(doc=doc_edge, ra_mp4=RA_MP4, ra_vtt=RA_VTT, ra_wav=RA_WAV):
-    cau_hinh = json.loads(LOI.read_text(encoding="utf-8"))
-    dai = thoi_luong(VIDEO)
+def co_tieng(video):
+    return bool(chay("ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                     "-of", "csv=p=0", video).strip())
+
+
+def tao(cau_hinh, video, ra_mp4, ra_vtt, ra_wav, doc=doc_edge):
+    dai = thoi_luong(video)
     with tempfile.TemporaryDirectory() as tam:
         tam = Path(tam)
         vao, loc, moc, phu_de = [], [], [], []
@@ -98,9 +104,12 @@ def tao(doc=doc_edge, ra_mp4=RA_MP4, ra_vtt=RA_VTT, ra_wav=RA_WAV):
     # đường bao âm lượng nhạc: 1 khi không có lời, NHAC_KHI_CO_LOI khi có lời, chuyển dần trong CHUYEN giây
     phan = [f"clip(min((t-{a - CHUYEN:.3f})/{CHUYEN},({b + CHUYEN:.3f}-t)/{CHUYEN}),0,1)" for a, b in doan_co_loi(moc)]
     bao = f"1-{1 - NHAC_KHI_CO_LOI:.2f}*min(1,{'+'.join(phan)})"
-    chay("ffmpeg", "-y", "-v", "error", "-i", VIDEO, "-i", ra_wav, "-filter_complex",
-         f"[0:a]volume='{bao}':eval=frame[nhac];[nhac][1:a]amix=inputs=2:normalize=0:duration=first,"
-         f"alimiter=limit=0.89:level=false[a]",
+    if co_tieng(video):
+        tron = (f"[0:a]volume='{bao}':eval=frame[nhac];[nhac][1:a]amix=inputs=2:normalize=0:duration=first,"
+                f"alimiter=limit=0.89:level=false[a]")
+    else:   # phim không có nhạc (E-learning): chỉ có giọng đọc
+        tron = "[1:a]alimiter=limit=0.89:level=false[a]"
+    chay("ffmpeg", "-y", "-v", "error", "-i", video, "-i", ra_wav, "-filter_complex", tron,
          "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
          "-movflags", "+faststart", ra_mp4)
     Path(ra_vtt).write_text("WEBVTT\n\n" + "\n".join(phu_de), encoding="utf-8")
@@ -109,5 +118,25 @@ def tao(doc=doc_edge, ra_mp4=RA_MP4, ra_vtt=RA_VTT, ra_wav=RA_WAV):
     print(f"Xong: {Path(ra_mp4).name} ({thoi_luong(ra_mp4):.1f}s, {k} câu)")
 
 
+def tao_tat_ca(doc=doc_edge, thu_muc_video=VIDEO.parent, thu_muc_giong=RA_WAV.parent):
+    """Phim hệ sinh thái + phim từng agent. Một phim lỗi không làm mất các phim đã xong."""
+    chung = json.loads(LOI.read_text(encoding="utf-8"))
+    viec = [("he-sinh-thai", chung["doan"], thu_muc_giong / RA_WAV.name)]
+    viec += [(ma, doan, thu_muc_giong / "giong" / f"{ma}.wav")
+             for ma, doan in json.loads(LOI_AGENT.read_text(encoding="utf-8")).items() if not ma.startswith("_")]
+    rieng = json.loads(LOI_AGENT.read_text(encoding="utf-8")).get("_giong", chung["giong"])   # giọng riêng cho phim agent
+    loi = []
+    for ma, doan, wav in viec:
+        wav.parent.mkdir(parents=True, exist_ok=True)
+        ra = thu_muc_video / f"{ma}-thuyet-minh.mp4"
+        try:
+            tao({**chung, "giong": chung["giong"] if ma == "he-sinh-thai" else rieng, "doan": doan}, VIDEO.with_name(f"{ma}.mp4"), ra, ra.with_suffix(".vtt"), wav, doc)
+        except Exception as e:  # noqa: BLE001 – ghi nhận rồi làm phim tiếp theo
+            loi.append(f"{ma}: {e}")
+            print(f"::warning::{ma}: {e}")
+    return loi
+
+
 if __name__ == "__main__":
-    tao()
+    if tao_tat_ca():
+        raise SystemExit(1)

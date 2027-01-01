@@ -38,16 +38,16 @@
     // ---------- PHIM GIỚI THIỆU: chỉ tải khi bấm, tắt tiếng sẵn ----------
     // [31/12/2026] Lời thuyết minh cho phim hệ sinh thái. Đặt false là phát y như bản cũ.
     const THUYET_MINH = true;
-    const PHIM_TM = 'videos/he-sinh-thai-thuyet-minh';
+    const DUOI_TM = '-thuyet-minh';
     let hop = null;
     // Đổi giữa "có thuyết minh" và "chỉ nhạc nền", giữ nguyên vị trí đang xem
-    function napTiengPhim(v, coLoi) {
+    function napTiengPhim(v, ma, coLoi) {
         const luc = v.currentTime || 0, dangDung = luc > 0 && v.paused;
         v.querySelectorAll('track').forEach(x => x.remove());
-        v.src = GOC + (coLoi ? PHIM_TM : 'videos/he-sinh-thai') + '.mp4?v=' + PB;
+        v.src = GOC + 'videos/' + ma + (coLoi ? DUOI_TM : '') + '.mp4?v=' + PB;
         if (coLoi) {
             const tr = tao('track'); tr.kind = 'captions'; tr.srclang = 'vi'; tr.label = 'Phụ đề tiếng Việt';
-            tr.src = GOC + PHIM_TM + '.vtt?v=' + PB; v.appendChild(tr);
+            tr.src = GOC + 'videos/' + ma + DUOI_TM + '.vtt?v=' + PB; v.appendChild(tr);
         }
         if (luc) v.addEventListener('loadedmetadata', () => { v.currentTime = luc; }, { once: true });
         if (!dangDung) { const p = v.play(); if (p) p.catch(() => { }); }
@@ -61,8 +61,8 @@
             hop.querySelector('video').addEventListener('error', e => {
                 const v = e.target, src = v.getAttribute('src');
                 if (!src) return;
-                if (src.indexOf(PHIM_TM) >= 0) {   // [31/12/2026] bản thuyết minh chưa có hoặc lỗi: về bản gốc, tắt tiếng như cũ
-                    hop.querySelectorAll('.tm').forEach(x => x.remove()); v.muted = true; napTiengPhim(v, false); return;
+                if (src.indexOf(DUOI_TM) >= 0) {   // [31/12/2026] bản thuyết minh chưa có hoặc lỗi: về bản gốc, tắt tiếng như cũ
+                    hop.querySelectorAll('.tm').forEach(x => x.remove()); v.muted = true; napTiengPhim(v, v.dataset.ma, false); return;
                 }
                 hop.querySelector('.loi-phim').hidden = false;
             });
@@ -78,12 +78,13 @@
         }
         v.poster = GOC + 'posters/' + ma + '.webp?v=' + PB; v.querySelectorAll('track').forEach(x => x.remove());
         hop.showModal();
-        if (THUYET_MINH && ma === 'he-sinh-thai') {   // người dùng vừa bấm xem nên được phát tiếng
+        if (THUYET_MINH) {   // người dùng vừa bấm xem nên được phát tiếng
             let coLoi = true;
-            const b = tao('button', 'vlx-nut phu tm', 'Chỉ nhạc nền'); b.type = 'button';
-            b.onclick = () => { coLoi = !coLoi; b.textContent = coLoi ? 'Chỉ nhạc nền' : 'Có thuyết minh'; napTiengPhim(v, coLoi); };
+            const tat = ma === 'e-learning' ? 'Tắt thuyết minh' : 'Chỉ nhạc nền';   // phim E-learning không có nhạc
+            const b = tao('button', 'vlx-nut phu tm', tat); b.type = 'button';
+            b.onclick = () => { coLoi = !coLoi; b.textContent = coLoi ? tat : 'Có thuyết minh'; napTiengPhim(v, ma, coLoi); };
             hang.prepend(b);
-            v.removeAttribute('src'); v.load(); v.muted = false; napTiengPhim(v, true);
+            v.dataset.ma = ma; v.removeAttribute('src'); v.load(); v.muted = false; napTiengPhim(v, ma, true);
             return;
         }
         v.muted = true; v.src = GOC + 'videos/' + ma + '.mp4?v=' + PB;
