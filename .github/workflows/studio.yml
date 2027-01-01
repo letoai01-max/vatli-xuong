@@ -5,6 +5,11 @@ on:
       goi:
         description: "Gói dựng (JSON) chép từ trang Studio"
         required: true
+      giong:
+        description: "Giọng đọc"
+        type: choice
+        options: ["khong", "nu", "nam"]
+        default: "khong"
 permissions:
   contents: read
 concurrency:
@@ -19,10 +24,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - run: pip install pillow==11.0.0
+      - run: pip install pillow==11.0.0 edge-tts==7.2.3
       - run: python studio_dung.py
         env:
           GOI_STUDIO: ${{ inputs.goi }}
+          GIONG_STUDIO: ${{ inputs.giong }}
       - uses: actions/upload-artifact@v4
         with:
           name: studio-video
