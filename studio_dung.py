@@ -3,6 +3,7 @@ import json, os, re, subprocess, sys, time
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import studio_anh_ai as ai
 import studio_bieu_do as bdo
+import studio_blender as bl
 import studio_mo_phong as mo
 
 CO = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (1080, 1080)}
@@ -105,7 +106,7 @@ def khung(c, ti_le, logo):
         khoi_chu(ve, c["thuong_hieu"], cao * 0.58, rong, cao * 0.14, 60, (255, 255, 255))
         khoi_chu(ve, c.get("keu_goi", ""), cao * 0.76, rong, cao * 0.14, 34, (255, 205, 80))
         return anh
-    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai")
+    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai") or c.get("mo_hinh_3d")
     if c.get("anh") or c.get("_ai"):
         tep, nguon = c["_ai"] if c.get("_ai") else tim_anh(c["anh"])
         hinh = ImageOps.exif_transpose(Image.open(tep)).convert("RGB")
@@ -191,7 +192,7 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
                 c["giay"] = max(float(c["giay"]), do_dai(tep) + 0.4)
     rong, cao = CO[goi["tiLe"]]
     mp4 = os.path.join(ra, "video.mp4")
-    canh = [{k: v for k, v in c.items() if k != "_ai"} for c in canh]  # không nhận đường dẫn từ gói
+    canh = [{k: v for k, v in c.items() if k not in ("_ai", "_3d")} for c in canh]  # không nhận đường dẫn từ gói
     can_ai = [(i, c) for i, c in enumerate(canh) if c.get("anh_ai")]
     if can_ai:
         ai.kiem_phep(len(can_ai))
@@ -199,6 +200,19 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
         for i, c in can_ai:
             tep = os.path.join(ra, "anh_ai_%d.png" % i)
             c["_ai"] = (tep, ve_ai(str(c["anh_ai"]), tep, goi["tiLe"]))
+    co_3d = [(i, c) for i, c in enumerate(canh) if c.get("mo_hinh_3d")]
+    if co_3d:
+        if os.environ.get("STUDIO_3D") != "co":
+            raise ValueError("Gói có cảnh 3D Blender (tốn phút): khi Run workflow phải chọn blender3d = co.")
+        if len(co_3d) > 2:
+            raise ValueError("Tối đa 2 cảnh 3D Blender mỗi lần dựng.")
+        canh = [dict(c) for c in canh]
+        co_3d = [(i, c) for i, c in enumerate(canh) if c.get("mo_hinh_3d")]  # trỏ vào bản sao
+        rc, cc = (640, 360) if rong > cao else (360, 360)
+        for i, c in co_3d:
+            if c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("anh_ai"):
+                raise ValueError("Cảnh 3D Blender không kèm ảnh, mô phỏng hay biểu đồ")
+            c["_3d"] = bl.dung_khung(c["mo_hinh_3d"].get("z", 11), os.path.join(ra, "khung3d_%d" % i), rc, cc)
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{rong}x{cao}",
                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4],
                          stdin=subprocess.PIPE)
@@ -213,6 +227,7 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
         so = round(t * FPS) - xong
         sim = mo.chuan(c["mo_phong"]) if c.get("mo_phong") else None
         so_lieu = bdo.chuan(c["bieu_do"]) if c.get("bieu_do") else None
+        phim = [ImageOps.contain(Image.open(x).convert("RGB"), (int(rong * 0.84), int(cao * 0.44))) for x in c.get("_3d") or []]
         for i in range(so):
             hinh = anh
             if sim:
@@ -221,10 +236,15 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
             if so_lieu:
                 hinh = anh.copy()
                 bdo.ve(ImageDraw.Draw(hinh), so_lieu, i / FPS, (rong * 0.08, cao * 0.26, rong * 0.92, cao * 0.7), FONT)
+            if phim:
+                hinh = anh.copy()
+                f = phim[int(i * bl.FPS_3D / FPS) % len(phim)]
+                hinh.paste(f, ((rong - f.width) // 2, int(cao * 0.25)))
+                ImageDraw.Draw(hinh).text((rong / 2, cao * 0.695), "Mô hình Bo giản lược; không đúng tỉ lệ thực", font=ImageFont.truetype(FONT, 18), fill=(143, 184, 255), anchor="ma")
             if goi.get("kieu") == "trailer":
-                p.stdin.write(kieu_trailer(hinh, nen, i, so, not sim and not so_lieu).tobytes())
+                p.stdin.write(kieu_trailer(hinh, nen, i, so, not sim and not so_lieu and not phim).tobytes())
             else:
-                p.stdin.write(Image.blend(nen, hinh, i / 12).tobytes() if i < 12 else (hinh.tobytes() if sim or so_lieu else tinh))
+                p.stdin.write(Image.blend(nen, hinh, i / 12).tobytes() if i < 12 else (hinh.tobytes() if sim or so_lieu or phim else tinh))
         xong += so
         if giong:
             doan.append(f"am_{thu_tu}.wav")
@@ -248,6 +268,10 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
             os.remove(os.path.join(ra, x))
     if nhac:
         tron_nhac(mp4, nhac)
+    for i, c in co_3d:
+        for x in c["_3d"]:
+            os.remove(x)
+        os.rmdir(os.path.dirname(c["_3d"][0]))
     ghi_nhat_ky(goi, ra)
     return mp4
 
