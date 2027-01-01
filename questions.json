@@ -33,6 +33,83 @@
     "lop": "12"
   },
   {
+    "ma_cau": "C-1iCM_yuo-015",
+    "noi_dung": "Để các thông số của lốp sau bên phải giống với các lốp còn lại, người ta bơm thêm không khí vào lốp này. Coi thể tích lốp không thay đổi. Phần trăm số mol khí bơm thêm so với số mol khí ban đầu trong lốp là",
+    "phuong_an": "A. 14,8%.\nB. 3,3%.\nC. 10%.\nD. 4,3%.",
+    "dap_an": "B",
+    "loi_giai": "Tóm tắt: $p_1 = 2{,}3\\text{ Bar}$; $T_1 = 30 + 273 = 303\\text{ K}$; $p_2 = 2{,}4\\text{ Bar}$; $T_2 = 33 + 273 = 306\\text{ K}$; $V_1 = V_2 = V$.\nPhương trình trạng thái của lượng khí trong lốp: Áp dụng phương trình Clapeyron - Mendeleev cho khí trong lốp trước và sau khi bơm:\n$$p\\cdot V = n\\cdot R\\cdot T \\Rightarrow n = \\frac{p\\cdot V}{R\\cdot T}$$\nTỉ số số mol sau và trước khi bơm: Tỉ số giữa số mol khí sau khi bơm và số mol ban đầu trong lốp là:\n$$\\frac{n_2}{n_1} = \\frac{p_2}{p_1}\\cdot \\frac{T_1}{T_2} = \\frac{2{,}4}{2{,}3}\\cdot \\frac{303}{306} \\approx 1{,}0333$$\nPhần trăm số mol khí bơm thêm: Phần trăm số mol khí bơm thêm so với số mol khí ban đầu là:\n$$\\frac{\\Delta n}{n_1}\\cdot 100\\% = \\left(\\frac{n_2}{n_1} - 1\\right)\\cdot 100\\% \\approx 3{,}3\\%$$\nPhần trăm số mol khí bơm thêm vào lốp là 3,3%. Do đó ta chọn phương án B.\nĐáp án: B.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1iCM_yuo-020",
+    "noi_dung": "Một nhóm học sinh thực hiện thí nghiệm xác định độ lớn cảm ứng từ. Bộ dụng cụ bao gồm: dây dẫn CD mang dòng điện không đổi (1), nam châm hình chữ U tạo từ trường đều (2), cân điện tử (3). Nhóm lắp đặt các dụng cụ như hình vẽ, dây CD được cố định theo phương ngang giữa hai cực của nam châm, dòng điện chạy qua đoạn dây có gắn ampe kế. Ban đầu nhóm ngắt công tắc điện k, điều chỉnh cân về số chỉ 0. Sau đó đóng công tắc điện k để có dòng điện chạy qua dây CD, đọc giá trị cường độ dòng điện và số chỉ của cân. Lặp lại thí nghiệm với 5 lần đo và ghi số liệu vào bảng. Lấy g = 9,80 m/s^2. Chiều dài phần dây trong từ trường là 10 cm.",
+    "phuong_an": "a) Số chỉ của cân tăng lên chứng tỏ có một lực tác dụng lên nam châm theo phương thẳng đứng, chiều hướng xuống.\nb) Sợi dây chịu tác dụng của lực từ có độ lớn chính là số chỉ của cân theo đơn vị N.\nc) Chiều dòng điện là chiều từ C đến D.\nd) Từ bảng số liệu, giá trị trung bình của cảm ứng từ là B = 0,16 T.",
+    "dap_an": "a) Đ, b) S, c) Đ, d) Đ",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1iCM_yuo-025",
+    "noi_dung": "Lực từ tác dụng lên cạnh AB có độ lớn là bao nhiêu N?",
+    "phuong_an": "",
+    "dap_an": "1,08",
+    "loi_giai": "Tóm tắt: $AB = 30\\text{ cm} = 0{,}3\\text{ m}$; $BC = 10\\text{ cm} = 0{,}1\\text{ m}$; $B = 0{,}6\\text{ T}$; $I = 6{,}0\\text{ A}$; $\\alpha = (\\vec{B}, \\vec{I}_{AB}) = 90^\\circ$.\nXác định góc giữa dòng điện và đường sức từ: Đường sức từ có hướng từ cực N sang cực S (vuông góc với trục quay và cạnh AB). Do đó, đoạn dây AB vuông góc với các đường sức từ. $\\alpha = 90^\\circ$.\nĐộ lớn lực từ tác dụng lên cạnh AB: Lực từ tác dụng lên cạnh AB được tính theo công thức:\n$$F = I\\cdot AB\\cdot B\\cdot \\sin 90^\\circ = 6{,}0\\cdot 0{,}3\\cdot 0{,}6\\cdot 1 = 1{,}08\\text{ N}$$\nLực từ tác dụng lên cạnh AB có độ lớn là 1,08 N.\nĐáp án: 1,08 N.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1iCM_yuo-028",
+    "noi_dung": "Khi hết tiết hai, học sinh này lấy nước trong bình pha với nước nguội 23 oC để được 400 ml nước ở 38 oC. Coi rằng chỉ có sự trao đổi nhiệt giữa nước nóng và nước nguội. Sau đó trong bình còn bao nhiêu ml nước?",
+    "phuong_an": "",
+    "dap_an": "1100",
+    "loi_giai": "Tóm tắt: $V_0 = 1{,}2\\text{ l} = 1200\\text{ ml}$; $t_1 = 83^\\circ\\text{C}$; $t_2 = 23^\\circ\\text{C}$; $t = 38^\\circ\\text{C}$; $V = 400\\text{ ml}$.\nThể tích nước nóng cần dùng: Gọi thể tích nước nóng lấy ra là $V_1$, thể tích nước nguội là $V_2 = V - V_1$. Phương trình cân bằng nhiệt:\n$$V_1 (t_1 - t) = (V - V_1)(t - t_2)$$\nTính thể tích nước nóng đã lấy: Thay các giá trị vào phương trình:\n$$V_1 (83 - 38) = (400 - V_1)(38 - 23) \\Rightarrow 45\\text{ V}_1 = 15(400 - V_1) \\Rightarrow V_1 = 100\\text{ ml}$$\nThể tích nước còn lại trong bình: Lượng nước còn lại trong bình sau khi lấy ra $V_1$ là: $V_{\\text{còn}} = V_0 - V_1 = 1200 - 100 = 1100\\text{ ml}$.\nSau đó trong bình còn 1100 ml nước.\nĐáp án: 1100 ml.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1HewKgpP-009",
+    "noi_dung": "Cho rằng một hạt nhân Uranium $^{235}_{92}U$ khi phân hạch thì tỏa ra năng lượng là $200\\text{ MeV}$. Năng lượng tỏa ra khi $2{,}35\\text{ g}$ Uranium $^{235}_{92}U$ phân hạch hết gần giá trị nào nhất sau đây?",
+    "phuong_an": "A. $19{,}3\\cdot 10^{10}\\text{ MeV}$.\nB. $6{,}02\\cdot 10^{23}\\text{ MeV}$.\nC. $12{,}4\\cdot 10^{23}\\text{ MeV}$.\nD. $16{,}4\\cdot 10^{23}\\text{ MeV}$.",
+    "dap_an": "C",
+    "loi_giai": "Tóm tắt: $m = 2{,}35\\text{ g}$; $A = 235\\text{ g/mol}$; $N_A = 6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$; $\\Delta E_0 = 200\\text{ MeV}$.\nSố hạt nhân trong mẫu Uranium: Số hạt nhân $^{235}_{92}\\text{U}$ có trong $2{,}35\\text{ g}$ là\n$$N = \\frac{m}{A}\\cdot N_A = \\frac{2{,}35}{235}\\cdot 6{,}02\\cdot 10^{23} = 6{,}02\\cdot 10^{21}\\text{ hạt}$$\nNăng lượng tỏa ra khi phân hạch hết: Toàn bộ năng lượng tỏa ra khi phân hạch hết lượng Uranium trên là\n$$E = N\\cdot \\Delta E_0 = 6{,}02\\cdot 10^{21}\\cdot 200 = 12{,}04\\cdot 10^{23}\\text{ MeV}$$\nSo sánh với các phương án: Giá trị tính được gần nhất với giá trị $12{,}4\\cdot 10^{23}\\text{ MeV}$ ở phương án C.\nNăng lượng tỏa ra gần giá trị $12{,}4\\cdot 10^{23}\\text{ MeV}$ nhất.\nĐáp án: C.",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1ztvzmfU-011",
+    "noi_dung": "Hình bên là đồ thị biểu diễn sự phụ thuộc của độ lớn lực từ $F$ tác dụng lên một đoạn dây dẫn thẳng vào cường độ dòng điện $I$ chạy qua dây dẫn đó. Biết dây dẫn có chiều dài $10\\text{ cm}$ và được đặt vuông góc với các đường sức từ của một từ trường đều. Cảm ứng từ $B$ của từ trường này có giá trị là [Hình: Đồ thị lực từ theo cường độ dòng điện]",
+    "phuong_an": "A. $0{,}03\\text{ T}$.\nB. $0{,}015\\text{ T}$.\nC. $0{,}025\\text{ T}$.\nD. $0{,}04\\text{ T}$.",
+    "dap_an": "B",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1buIyAsz-026",
+    "noi_dung": "Coi Trái Đất là khối cầu bán kính $6400\\text{ km}$. Nếu trải đều toàn bộ số phân tử trong $1{,}0\\text{ g}$ hơi nước lên bề mặt Trái Đất thì mỗi mét vuông có $x\\cdot 10^7$ phân tử. Biết khối lượng mol của nước $18\\text{ g/mol}$. Lấy hằng số Avogadro bằng $6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$. Tìm $x$, làm tròn đến một chữ số thập phân.",
+    "phuong_an": "",
+    "dap_an": "",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
     "ma_cau": "C-1Bakj_Vp-022",
     "noi_dung": "[Hình: bản lái tia điện tử] Một nhóm học sinh nghiên cứu cơ chế lái tia điện tử của bản lái tia trong máy dao động kí. Họ phát hiện rằng khi êlectron đi qua bản lái tia không chỉ thay đổi phương của chuyển động mà còn được tăng tốc. Hai bản kim loại phẳng tích điện trái dấu dùng để khảo sát có khoảng cách giữa hai bản là $d = 1\\text{ cm}$, hiệu điện thế giữa hai bản là $U = 12\\text{ V}$. Trong một thí nghiệm, khi cho một êlectron với vận tốc có độ lớn $v_0 = 2\\cdot 10^5\\text{ m/s}$ đi vào điện trường giữa hai bản tại điểm M nằm chính giữa hai bản và đi ra khỏi điện trường tại điểm N cách bản dương $4{,}9\\text{ mm}$ như hình vẽ. Độ lớn vận tốc của êlectron ngay sau khi bay ra khỏi trường gần nhất với giá trị nào sau đây?",
     "phuong_an": "$286702\\text{ m/s}$.\n$228706\\text{ m/s}$.\n$278602\\text{ m/s}$.\n$268207\\text{ m/s}$.",
@@ -2352,17 +2429,6 @@
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
     "lop": "11"
-  },
-  {
-    "ma_cau": "C-1oWsJRNB-008",
-    "noi_dung": "Câu 8: Xã Mỹ Đồng, huyện Thủy Nguyên, thành phố Hải Phòng là một làng nghề, với nghề truyền thống đúc đồng được truyền qua nhiều đời cho đến nay. Giả sử ở làng nghề, người ta tiến hành đúc một quả chuông bằng đồng nguyên chất có khối lượng $20\\text{ kg}$. Biết nhiệt độ nóng chảy, nhiệt nóng chảy riêng, nhiệt dung riêng của đồng lần lượt là: $t = 1084^o\\text{C}$; $\\lambda = 180.10^3\\text{ J/kg}$; $c = 380\\text{ J/kg.K}$; nhiệt độ ban đầu của môi trường và hỗn hợp nguyên liệu là $27^o\\text{C}$. Coi phần năng lượng nhiệt tỏa ra môi trường xung quanh không đáng kể; lượng nguyên liệu dùng là vừa đủ. Nhiệt lượng tối thiểu cần cung cấp để đúc quả chuông trên xấp xỉ bằng",
-    "phuong_an": "A. 21,6 MJ.\nB. 3,6 MJ.\nC. 9,6 MJ.\nD. 11,6 MJ.",
-    "dap_an": "D",
-    "loi_giai": "Tóm tắt: $m = 20\\text{ kg}$; $t_1 = 27^o\\text{C}$; $t_2 = 1084^o\\text{C}$; $c = 380\\text{ J/(kg}\\cdot\\text{K)}$; $\\lambda = 180\\cdot 10^3\\text{ J/kg}$.\nNhiệt lượng để nâng nhiệt độ của đồng từ nhiệt độ ban đầu đến nhiệt độ nóng chảy: Nhiệt lượng cần cung cấp để đưa $20\\text{ kg}$ đồng từ $27^o\\text{C}$ lên $1084^o\\text{C}$ là\n$$Q_1 = mc(t_2 - t_1) = 20\\cdot 380\\cdot (1084 - 27) = 8\\,033\\,200\\text{ J}$$\nNhiệt lượng để làm nóng chảy hoàn toàn đồng ở nhiệt độ nóng chảy: Nhiệt lượng cần cung cấp để làm nóng chảy hoàn toàn lượng đồng trên là\n$$Q_2 = m\\lambda = 20\\cdot 180\\cdot 10^3 = 3\\,600\\,000\\text{ J}$$\nNhiệt lượng tối thiểu cần cung cấp: Tổng nhiệt lượng tối thiểu cần cung cấp để đúc quả chuông là\n$$Q = Q_1 + Q_2 = 8\\,033\\,200 + 3\\,600\\,000 = 11\\,633\\,200\\text{ J} \\approx 11{,}6\\text{ MJ}$$\nNhiệt lượng tối thiểu cần cung cấp xấp xỉ bằng $11{,}6\\text{ MJ}$.\nĐáp án: D.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
   },
   {
     "ma_cau": "C-1qebte2D-032",
