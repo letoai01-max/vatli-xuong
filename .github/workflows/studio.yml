@@ -3,8 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       goi:
-        description: "Gói dựng (JSON) chép từ trang Studio"
-        required: true
+        description: "Gói dựng (JSON) chép từ trang Studio (để 'thu' để dựng mẫu)"
+        required: false
+        default: "thu"
       giong:
         description: "Giọng đọc"
         type: choice
