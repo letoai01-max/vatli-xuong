@@ -80,7 +80,7 @@ def khung(c, ti_le, logo):
         hinh = ImageOps.contain(hinh, (int(rong * 0.84), int(cao * 0.42)))  # giữ tỉ lệ, không cắt
         anh.paste(hinh, ((rong - hinh.width) // 2, int(cao * 0.26 + (cao * 0.42 - hinh.height) / 2)))
         khoi_chu(ve, "Ảnh: " + nguon, cao * 0.685, rong, cao * 0.03, 18, (143, 184, 255))
-    khoi_chu(ve, "Mô phỏng lí tưởng tính từ công thức" if c.get("mo_phong") else c.get("loai", ""), cao * 0.04, rong, cao * 0.06, 24, (143, 184, 255))
+    khoi_chu(ve, ("Mô hình minh hoạ" if c["mo_phong"].get("loai") == "nguyen_tu" else "Mô phỏng lí tưởng tính từ công thức") if c.get("mo_phong") else c.get("loai", ""), cao * 0.04, rong, cao * 0.06, 24, (143, 184, 255))
     khoi_chu(ve, c.get("chu") or c.get("hinh", ""), cao * (0.12 if co_hinh else 0.3), rong, cao * (0.12 if co_hinh else 0.36), 60, (255, 255, 255))
     khoi_chu(ve, c.get("loi", ""), cao * 0.72, rong, cao * 0.25, 34, (220, 228, 240))
     if logo and os.path.exists(logo):
