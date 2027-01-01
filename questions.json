@@ -102,8 +102,8 @@
     "ma_cau": "C-1buIyAsz-026",
     "noi_dung": "Coi Trái Đất là khối cầu bán kính $6400\\text{ km}$. Nếu trải đều toàn bộ số phân tử trong $1{,}0\\text{ g}$ hơi nước lên bề mặt Trái Đất thì mỗi mét vuông có $x\\cdot 10^7$ phân tử. Biết khối lượng mol của nước $18\\text{ g/mol}$. Lấy hằng số Avogadro bằng $6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$. Tìm $x$, làm tròn đến một chữ số thập phân.",
     "phuong_an": "",
-    "dap_an": "",
-    "loi_giai": "",
+    "dap_an": "6,5",
+    "loi_giai": "Tóm tắt: $R = 6400\\text{ km} = 6{,}4\\cdot 10^6\\text{ m}$; $m = 1{,}0\\text{ g}$; $\\mu = 18\\text{ g/mol}$; $N_A = 6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$.\nSố phân tử trong 1,0 g hơi nước:\n$$N = \\frac{m}{\\mu} N_A = \\frac{1{,}0}{18}\\cdot 6{,}02\\cdot 10^{23} \\approx 3{,}3444\\cdot 10^{22}$$\nDiện tích bề mặt Trái Đất: Coi Trái Đất là hình cầu bán kính $R$:\n$$S = 4\\pi R^2 = 4\\pi \\cdot (6{,}4\\cdot 10^6)^2 \\approx 5{,}1472\\cdot 10^{14}\\text{ m}^2$$\nMật độ phân tử trên mỗi mét vuông: Số phân tử trên một mét vuông bề mặt:\n$$n = \\frac{N}{S} = \\frac{3{,}3444\\cdot 10^{22}}{5{,}1472\\cdot 10^{14}} \\approx 6{,}4976\\cdot 10^7\\text{ phân tử/m}^2$$\nXác định giá trị của x: Theo đề bài, mật độ phân tử là $x\\cdot 10^7$, suy ra: $x \\approx 6{,}5$.\nGiá trị của $x$ làm tròn đến một chữ số thập phân là 6,5.\nĐáp án: 6,5.",
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Trả lời ngắn",
@@ -2659,6 +2659,50 @@
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Trả lời ngắn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1PSit7GI-010",
+    "noi_dung": "Hạt nhân ${}^{7}_{3}\\text{Li}$ có khối lượng $7{,}0144\\text{ u}$. Cho khối lượng của proton và neutron lần lượt là $1{,}0073\\text{ u}$ và $1{,}0087\\text{ u}$. Độ hụt khối của hạt nhân ${}^{7}_{3}\\text{Li}$ là",
+    "phuong_an": "A. $0{,}0401\\text{ u}$.\nB. $0{,}0457\\text{ u}$.\nC. $0{,}0359\\text{ u}$.\nD. $0{,}0423\\text{ u}$.",
+    "dap_an": "D",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1PSit7GI-014",
+    "noi_dung": "Cho phản ứng hạt nhân ${}^{1}_{0}\\text{n} + {}^{235}_{92}\\text{U} \\rightarrow {}^{94}_{38}\\text{Sr} + \\text{X} + 2{}^{1}_{0}\\text{n}$. Hạt nhân $\\text{X}$ có cấu tạo gồm",
+    "phuong_an": "A. 86 proton và 140 neutron.\nB. 54 proton và 86 neutron.\nC. 86 proton và 53 neutron.\nD. 54 proton và 140 neutron.",
+    "dap_an": "B",
+    "loi_giai": "",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Nhiều lựa chọn",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1PSit7GI-017",
+    "noi_dung": "Đồng vị phóng xạ Iod-131 (${}^{131}_{53}\\text{I}$) có chu kì bán rã $T = 8{,}0\\text{ ngày}$, được ứng dụng phổ biến trong chẩn đoán và điều trị bệnh tuyến giáp. Ban đầu mẫu chứa $N_0 = 4{,}0 \\cdot 10^{20}$ hạt nhân ${}^{131}_{53}\\text{I}$ nguyên chất.",
+    "phuong_an": "a) Phóng xạ là quá trình biến đổi hạt nhân tự phát và ngẫu nhiên, không phụ thuộc vào các yếu tố môi trường ngoài như nhiệt độ hay áp suất.\nb) Khi hạt nhân ${}^{131}_{53}\\text{I}$ phóng xạ $\\beta^-$ để tạo thành hạt nhân Xenon (${}^{134}\\text{Xe}$), số proton trong hạt nhân con giảm đi 1 đơn vị so với hạt nhân mẹ.\nc) Hằng số phóng xạ của đồng vị ${}^{131}_{53}\\text{I}$ xấp xỉ bằng $1{,}0 \\cdot 10^{-6}\\text{ s}^{-1}$.\nd) Sau $24{,}0\\text{ ngày}$, số hạt nhân ${}^{131}_{53}\\text{I}$ còn lại chưa phân rã trong mẫu là $1{,}0 \\cdot 10^{20}\\text{ hạt}$.",
+    "dap_an": "a) Đ, b) S, c) Đ, d) S",
+    "loi_giai": "a) Đúng (định tính: bản chất phóng xạ tự phát, ngẫu nhiên).\nb) Sai (định tính: phóng xạ $\\beta^-$ làm tăng số proton thêm 1, từ 53 lên 54).\nc) Đúng (định lượng: $\\lambda = \\frac{\\ln 2}{8{,}0\\cdot 86400} \\approx 1{,}0 \\cdot 10^{-6}\\text{ s}^{-1}$).\nd) Sai (định lượng: sau $t = 24\\text{ ngày} = 3T$, số hạt còn lại $N = 5{,}0 \\cdot 10^{19}\\text{ hạt}$)",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
+    "lop": "12"
+  },
+  {
+    "ma_cau": "C-1PSit7GI-018",
+    "noi_dung": "Cho khối lượng của proton $m_p = 1{,}0073\\text{ u}$, neutron $m_n = 1{,}0087\\text{ u}$ và hạt nhân $\\alpha$ (${}^{4}_{2}\\text{He}$) là $m_{\\alpha} = 4{,}0015\\text{ u}$. Cho $1\\text{ u} \\cdot c^2 = 931{,}5\\text{ MeV}$.",
+    "phuong_an": "a) Lực hạt nhân liên kết các nucleon trong hạt nhân $\\alpha$ phụ thuộc vào điện tích của proton.\nb) Phản ứng phân hạch và phản ứng nhiệt hạch đều là các phản ứng hạt nhân tỏa năng lượng.\nc) Độ hụt khối của hạt nhân ${}^{4}_{2}\\text{He}$ có giá trị bằng $0{,}0305\\text{ u}$.\nd) Năng lượng liên kết riêng của hạt nhân ${}^{4}_{2}\\text{He}$ có giá trị xấp xỉ bằng $14{,}21\\text{ MeV/nuclôn}$.",
+    "dap_an": "a) S, b) Đ, c) Đ, d) S",
+    "loi_giai": "a) Sai (định tính: lực hạt nhân không phụ thuộc vào điện tích của các nucleon).\nb) Đúng (định tính: phân hạch và nhiệt hạch đều là phản ứng tỏa năng lượng).\nc) Đúng (định lượng: $\\Delta m = 0{,}0305\\text{ u}$).\nd) Sai (định lượng: $E_{lkr} \\approx 7{,}10\\text{ MeV/nuclôn}$)",
+    "trang_thai": "Cần người xem",
+    "link_anh": "",
+    "dang": "Đúng/sai",
     "lop": "12"
   }
 ]
