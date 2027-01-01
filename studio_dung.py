@@ -1,6 +1,7 @@
 """studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc tuỳ chọn, chưa có nhạc. [01/01/2027]"""
 import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
+import studio_mo_phong as mo
 
 CO = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (1080, 1080)}
 FPS = 24
@@ -15,6 +16,9 @@ def kiem(goi):
         raise ValueError("Cần 1-20 cảnh")
     if not all(0 < float(c["giay"]) <= 480 for c in canh) or sum(float(c["giay"]) for c in canh) > 576:
         raise ValueError("Thời lượng không hợp lệ")
+    for c in canh:
+        if c.get("mo_phong"):
+            mo.chuan(c["mo_phong"])
     return canh
 
 
@@ -45,8 +49,8 @@ def khung(c, ti_le, logo):
     rong, cao = CO[ti_le]
     anh = Image.new("RGB", (rong, cao), (11, 20, 38))
     ve = ImageDraw.Draw(anh)
-    khoi_chu(ve, c.get("loai", ""), cao * 0.04, rong, cao * 0.06, 24, (143, 184, 255))
-    khoi_chu(ve, c.get("chu") or c.get("hinh", ""), cao * 0.3, rong, cao * 0.36, 60, (255, 255, 255))
+    khoi_chu(ve, "Mô phỏng lí tưởng tính từ công thức" if c.get("mo_phong") else c.get("loai", ""), cao * 0.04, rong, cao * 0.06, 24, (143, 184, 255))
+    khoi_chu(ve, c.get("chu") or c.get("hinh", ""), cao * (0.12 if c.get("mo_phong") else 0.3), rong, cao * (0.12 if c.get("mo_phong") else 0.36), 60, (255, 255, 255))
     khoi_chu(ve, c.get("loi", ""), cao * 0.72, rong, cao * 0.25, 34, (220, 228, 240))
     if logo and os.path.exists(logo):
         l = Image.open(logo).convert("RGBA")
@@ -99,8 +103,13 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge):
         anh = khung(c, goi["tiLe"], logo)
         tinh = anh.tobytes()
         so = round(t * FPS) - xong
+        sim = mo.chuan(c["mo_phong"]) if c.get("mo_phong") else None
         for i in range(so):
-            p.stdin.write(Image.blend(nen, anh, i / 12).tobytes() if i < 12 else tinh)
+            hinh = anh
+            if sim:
+                hinh = anh.copy()
+                mo.ve(ImageDraw.Draw(hinh), sim, i / FPS, (rong * 0.08, cao * 0.26, rong * 0.92, cao * 0.7), FONT)
+            p.stdin.write(Image.blend(nen, hinh, i / 12).tobytes() if i < 12 else (hinh.tobytes() if sim else tinh))
         xong += so
         if giong:
             doan.append(f"am_{thu_tu}.wav")
