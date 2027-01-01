@@ -1,0 +1,21 @@
+{
+  "giong": "vi-VN-NamMinhNeural",
+  "tocDo": "+0%",
+  "doan": [
+    {"tu": 0.7,  "den": 4.3,  "chu": "Chào mừng đến với hệ sinh thái AI dành cho Vật lí."},
+    {"tu": 4.6,  "den": 6.5,  "chu": "Kho chung dữ liệu."},
+    {"tu": 6.7,  "den": 8.7,  "chu": "Khảo thí và ôn tập."},
+    {"tu": 8.9,  "den": 10.9, "chu": "Soạn giáo án."},
+    {"tu": 11.1, "den": 13.0, "chu": "Ôn thi học sinh giỏi."},
+    {"tu": 13.3, "den": 15.2, "chu": "Thu thập tài liệu."},
+    {"tu": 15.4, "den": 17.4, "chu": "STEM và thí nghiệm.", "doc": "Xtem và thí nghiệm."},
+    {"tu": 17.6, "den": 19.5, "chu": "Bảo vệ và sao lưu."},
+    {"tu": 19.8, "den": 21.6, "chu": "Meta-Agent điều phối.", "doc": "Mê ta Ây giừn điều phối."},
+    {"tu": 21.9, "den": 23.8, "chu": "Nghiên cứu, sáng kiến."},
+    {"tu": 24.0, "den": 26.0, "chu": "Và video bài giảng.", "doc": "Và vi đê ô bài giảng."},
+    {"tu": 26.4, "den": 28.8, "chu": "Tài liệu mới được đưa về Kho chung."},
+    {"tu": 29.0, "den": 31.4, "chu": "Cùng soạn đề, giáo án và video.", "doc": "Cùng soạn đề, giáo án và vi đê ô."},
+    {"tu": 31.6, "den": 34.1, "chu": "Meta-Agent kiểm định, dữ liệu được sao lưu.", "doc": "Mê ta kiểm định, dữ liệu được sao lưu."},
+    {"tu": 34.6, "den": 37.6, "chu": "Vật lí Xưởng, đồng hành đổi mới dạy học."}
+  ]
+}

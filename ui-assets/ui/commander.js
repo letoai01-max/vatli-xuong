@@ -36,26 +36,57 @@
     const $ = id => document.getElementById(id);
 
     // ---------- PHIM GIỚI THIỆU: chỉ tải khi bấm, tắt tiếng sẵn ----------
+    // [31/12/2026] Lời thuyết minh cho phim hệ sinh thái. Đặt false là phát y như bản cũ.
+    const THUYET_MINH = true;
+    const PHIM_TM = 'videos/he-sinh-thai-thuyet-minh';
     let hop = null;
+    // Đổi giữa "có thuyết minh" và "chỉ nhạc nền", giữ nguyên vị trí đang xem
+    function napTiengPhim(v, coLoi) {
+        const luc = v.currentTime || 0, dangDung = luc > 0 && v.paused;
+        v.querySelectorAll('track').forEach(x => x.remove());
+        v.src = GOC + (coLoi ? PHIM_TM : 'videos/he-sinh-thai') + '.mp4?v=' + PB;
+        if (coLoi) {
+            const tr = tao('track'); tr.kind = 'captions'; tr.srclang = 'vi'; tr.label = 'Phụ đề tiếng Việt';
+            tr.src = GOC + PHIM_TM + '.vtt?v=' + PB; v.appendChild(tr);
+        }
+        if (luc) v.addEventListener('loadedmetadata', () => { v.currentTime = luc; }, { once: true });
+        if (!dangDung) { const p = v.play(); if (p) p.catch(() => { }); }
+    }
     function moPhim(ma, ten, moTa, lienKet) {
         if (!hop) {
             hop = tao('dialog', 'vlx-phim', '<video controls playsinline muted preload="none"></video><div class="than"><div><h3></h3><p></p></div><div class="vlx-hang"><button type="button" class="vlx-nut phu">Đóng</button></div></div><div class="loi-phim" role="status" hidden>Chưa tải được video này. Các nút mở agent vẫn dùng bình thường.</div>');
             hop.querySelector('button').onclick = () => hop.close();
             hop.addEventListener('click', e => { if (e.target === hop) hop.close(); });
             hop.addEventListener('close', () => { const v = hop.querySelector('video'); v.pause(); v.removeAttribute('src'); v.load(); });
-            hop.querySelector('video').addEventListener('error', e => { if (e.target.getAttribute('src')) hop.querySelector('.loi-phim').hidden = false; });
+            hop.querySelector('video').addEventListener('error', e => {
+                const v = e.target, src = v.getAttribute('src');
+                if (!src) return;
+                if (src.indexOf(PHIM_TM) >= 0) {   // [31/12/2026] bản thuyết minh chưa có hoặc lỗi: về bản gốc, tắt tiếng như cũ
+                    hop.querySelectorAll('.tm').forEach(x => x.remove()); v.muted = true; napTiengPhim(v, false); return;
+                }
+                hop.querySelector('.loi-phim').hidden = false;
+            });
             document.body.appendChild(hop);
         }
         const v = hop.querySelector('video');
         hop.querySelector('.loi-phim').hidden = true;
         hop.querySelector('h3').textContent = ten; hop.querySelector('p').textContent = moTa;
         hop.setAttribute('aria-label', 'Phim giới thiệu: ' + ten);
-        const hang = hop.querySelector('.vlx-hang'); hang.querySelectorAll('.mo').forEach(x => x.remove());
+        const hang = hop.querySelector('.vlx-hang'); hang.querySelectorAll('.mo,.tm').forEach(x => x.remove());
         if (lienKet) {   // bấm thay vào đúng thẻ gốc, nên giữ nguyên href và onclick của thẻ
             const b = tao('button', 'vlx-nut mo', 'Mở agent'); b.type = 'button'; b.onclick = () => lienKet.click(); hang.prepend(b);
         }
-        v.poster = GOC + 'posters/' + ma + '.webp?v=' + PB; v.muted = true; v.src = GOC + 'videos/' + ma + '.mp4?v=' + PB;
+        v.poster = GOC + 'posters/' + ma + '.webp?v=' + PB; v.querySelectorAll('track').forEach(x => x.remove());
         hop.showModal();
+        if (THUYET_MINH && ma === 'he-sinh-thai') {   // người dùng vừa bấm xem nên được phát tiếng
+            let coLoi = true;
+            const b = tao('button', 'vlx-nut phu tm', 'Chỉ nhạc nền'); b.type = 'button';
+            b.onclick = () => { coLoi = !coLoi; b.textContent = coLoi ? 'Chỉ nhạc nền' : 'Có thuyết minh'; napTiengPhim(v, coLoi); };
+            hang.prepend(b);
+            v.removeAttribute('src'); v.load(); v.muted = false; napTiengPhim(v, true);
+            return;
+        }
+        v.muted = true; v.src = GOC + 'videos/' + ma + '.mp4?v=' + PB;
         const p = v.play(); if (p) p.catch(() => { });
     }
 
