@@ -1,12 +1,27 @@
 """studio_dung.py - dựng MP4 chữ động + SRT từ gói storyboard đã duyệt. Độc lập với render.py. Giọng đọc và nhạc nền tuỳ chọn. [01/01/2027]"""
 import json, os, re, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 import studio_bieu_do as bdo
 import studio_mo_phong as mo
 
 CO = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (1080, 1080)}
 FPS = 24
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+
+def tim_anh(ten, kho="studio_tai_san"):
+    """Ảnh trong kho của Studio; dòng đầu tệp .quyen.txt được in lên video làm nguồn."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)", str(ten)):
+        raise ValueError("Tên tệp ảnh không hợp lệ (chỉ chữ không dấu, số, _ -)")
+    tep = os.path.join(kho, ten)
+    for can in (tep, tep + ".quyen.txt"):
+        if not os.path.isfile(can):
+            raise ValueError("Thiếu tệp: " + can)
+    with open(tep + ".quyen.txt", encoding="utf-8-sig") as f:
+        nguon = f.readline().strip()
+    if not nguon:
+        raise ValueError("Tệp quyền đang trống: " + tep)
+    return tep, nguon[:120]
 
 
 def kiem(goi):
@@ -24,6 +39,10 @@ def kiem(goi):
             if c.get("mo_phong"):
                 raise ValueError("Một cảnh chỉ có mô phỏng hoặc biểu đồ")
             bdo.chuan(c["bieu_do"])
+        if c.get("anh"):
+            if c.get("mo_phong") or c.get("bieu_do"):
+                raise ValueError("Cảnh có ảnh thì không kèm mô phỏng hay biểu đồ")
+            tim_anh(c["anh"])
     return canh
 
 
@@ -54,8 +73,15 @@ def khung(c, ti_le, logo):
     rong, cao = CO[ti_le]
     anh = Image.new("RGB", (rong, cao), (11, 20, 38))
     ve = ImageDraw.Draw(anh)
+    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh")
+    if c.get("anh"):
+        tep, nguon = tim_anh(c["anh"])
+        hinh = ImageOps.exif_transpose(Image.open(tep)).convert("RGB")
+        hinh = ImageOps.contain(hinh, (int(rong * 0.84), int(cao * 0.42)))  # giữ tỉ lệ, không cắt
+        anh.paste(hinh, ((rong - hinh.width) // 2, int(cao * 0.26 + (cao * 0.42 - hinh.height) / 2)))
+        khoi_chu(ve, "Ảnh: " + nguon, cao * 0.685, rong, cao * 0.03, 18, (143, 184, 255))
     khoi_chu(ve, "Mô phỏng lí tưởng tính từ công thức" if c.get("mo_phong") else c.get("loai", ""), cao * 0.04, rong, cao * 0.06, 24, (143, 184, 255))
-    khoi_chu(ve, c.get("chu") or c.get("hinh", ""), cao * (0.12 if c.get("mo_phong") or c.get("bieu_do") else 0.3), rong, cao * (0.12 if c.get("mo_phong") or c.get("bieu_do") else 0.36), 60, (255, 255, 255))
+    khoi_chu(ve, c.get("chu") or c.get("hinh", ""), cao * (0.12 if co_hinh else 0.3), rong, cao * (0.12 if co_hinh else 0.36), 60, (255, 255, 255))
     khoi_chu(ve, c.get("loi", ""), cao * 0.72, rong, cao * 0.25, 34, (220, 228, 240))
     if logo and os.path.exists(logo):
         l = Image.open(logo).convert("RGBA")
