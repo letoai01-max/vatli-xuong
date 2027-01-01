@@ -6,6 +6,7 @@ from PIL import ImageFont
 THAM_SO = {
     "con_lac": {"l": (1.0, 0.1, 10), "g": (9.8, 1, 30), "goc": (10, 1, 90)},
     "nem_xien": {"v0": (10, 1, 100), "goc": (45, 5, 85), "g": (9.8, 1, 30)},
+    "lo_xo": {"k": (50, 5, 500), "m": (0.2, 0.05, 5), "A": (3, 0.5, 20)},  # N/m, kg, cm
     "nguyen_tu": {"z": (11, 1, 20)},
     "song": {"A": (1.0, 0.1, 5), "T": (2.0, 0.2, 10), "lamda": (2.0, 0.2, 20)},
 }
@@ -86,6 +87,38 @@ def goc_con_lac(l, g, goc, t, buoc=1 / 480):
     return th
 
 
+def lo_xo(k, m, A, t, g=9.8):
+    """Con lắc lò xo treo đứng, thả từ vị trí thấp nhất. Trả (độ dãn cm, lực đàn hồi N, độ dãn ở VTCB cm, chu kì s).
+    Độ dãn âm nghĩa là lò xo đang nén."""
+    dl0 = m * g / k * 100
+    w = math.sqrt(k / m)
+    dl = dl0 + A * math.cos(w * t)
+    return dl, k * abs(dl) / 100, dl0, 2 * math.pi / w
+
+
+def ve_lo_xo(d, mp, t, x0, y0, w, h, font):
+    dl, F, dl0, T = lo_xo(mp["k"], mp["m"], mp["A"], t)
+    cx, cao = x0 + w / 2, h - 70
+    thap, cao_nhat = max(0, dl0 + mp["A"]), min(0, dl0 - mp["A"])
+    ti_le = cao * 0.45 / (thap - cao_nhat)  # px trên mỗi cm
+    tu_nhien = cao * 0.28 - cao_nhat * ti_le * 0.5
+    y = y0 + tu_nhien + dl * ti_le
+    d.line([(cx - 60, y0), (cx + 60, y0)], fill=(143, 184, 255), width=5)
+    diem = [(cx, y0)] + [(cx + (18 if i % 2 else -18), y0 + (y - y0) * (i + 0.5) / 14) for i in range(14)] + [(cx, y)]
+    d.line(diem, fill=(235, 240, 250), width=3)
+    d.rectangle([cx - 22, y, cx + 22, y + 34], fill=(255, 205, 80))
+    f = ImageFont.truetype(font, 18)
+    d.line([(cx - 110, y0 + tu_nhien), (cx - 40, y0 + tu_nhien)], fill=(100, 120, 160), width=2)
+    d.text((cx - 118, y0 + tu_nhien), "chiều dài tự nhiên", font=f, fill=(143, 184, 255), anchor="rm")
+    huong = -1 if dl > 0 else 1  # dãn: lực kéo lên; nén: đẩy xuống
+    if F > 0.01:
+        goc_y, ngon = y + 17, y + 17 + huong * min(70, 12 + F * 15)
+        d.line([(cx + 60, goc_y), (cx + 60, ngon)], fill=(255, 110, 90), width=5)
+        d.polygon([(cx + 52, ngon), (cx + 68, ngon), (cx + 60, ngon + huong * 12)], fill=(255, 110, 90))
+    d.text((cx + 80, y + 17), "%s %.1f cm · Fđh = %.2f N" % ("dãn" if dl >= 0 else "nén", abs(dl), F), font=f, fill=(235, 240, 250), anchor="lm")
+    return dl0, T
+
+
 def nem_xien(v0, goc, g, t):
     a = math.radians(goc)
     return v0 * math.cos(a) * t, max(0.0, v0 * math.sin(a) * t - g * t * t / 2)
@@ -96,7 +129,11 @@ def ve(d, mp, t, hop, font):
     w, h = x1 - x0, y1 - y0
     f = ImageFont.truetype(font, 22)
     trang, xanh, vang = (235, 240, 250), (143, 184, 255), (255, 205, 80)
-    if mp["loai"] == "nguyen_tu":
+    if mp["loai"] == "lo_xo":
+        dl0, T = ve_lo_xo(d, mp, t, x0, y0, w, h, font)
+        chu = "k = %g N/m · m = %g kg · A = %g cm · Δl₀ = %.1f cm · T = %.2f s" % (mp["k"], mp["m"], mp["A"], dl0, T)
+        gia_thiet = "Fđh = k·|Δl| · g = 9,8 m/s² · trong giới hạn đàn hồi · bỏ qua ma sát, khối lượng lò xo"
+    elif mp["loai"] == "nguyen_tu":
         z = int(mp["z"])
         lop = ve_nguyen_tu(d, z, t, x0 + w / 2, y0 + (h - 70) / 2, min(w * 0.36, (h - 70) * 0.52), font)
         chu = "%s · Z = %d · electron theo lớp: %s" % (KI_HIEU[z - 1], z, ", ".join(map(str, lop)))
