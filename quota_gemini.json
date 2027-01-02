@@ -1,9 +1,9 @@
 {
-  "cap_nhat": "2027-01-02T01:31:24+07:00",
+  "cap_nhat": "2027-01-02T10:37:31+07:00",
   "khoa": [
     {
       "nhan": "gemini-3.5-flash-lite · khoá phụ 1",
-      "da_dung": 6,
+      "da_dung": 17,
       "gioi_han": 450,
       "trang_thai": "con"
     },
@@ -16,6 +16,30 @@
     {
       "nhan": "gemini-3.6-flash · khoá phụ 1",
       "da_dung": 3,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá phụ 2",
+      "da_dung": 4,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá phụ 3",
+      "da_dung": 3,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá phụ 4",
+      "da_dung": 6,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.6-flash · khoá phụ 5",
+      "da_dung": 11,
       "gioi_han": 15,
       "trang_thai": "con"
     },
@@ -39,7 +63,19 @@
     },
     {
       "nhan": "gemini-3.8-flash · khoá phụ 3",
-      "da_dung": 9,
+      "da_dung": 21,
+      "gioi_han": 15,
+      "trang_thai": "het"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 4",
+      "da_dung": 4,
+      "gioi_han": 15,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "gemini-3.8-flash · khoá phụ 5",
+      "da_dung": 14,
       "gioi_han": 15,
       "trang_thai": "con"
     },
@@ -51,18 +87,24 @@
     },
     {
       "nhan": "groq-gpt-oss-120b · khoá gốc",
-      "da_dung": 6,
+      "da_dung": 32,
       "gioi_han": 90,
       "trang_thai": "con"
     },
     {
-      "nhan": "openrouter-glm-5.3:free · khoá phụ 4",
-      "da_dung": 1,
+      "nhan": "openrouter-glm-5.3:free · khoá phụ 6",
+      "da_dung": 4,
       "gioi_han": null,
-      "trang_thai": "het"
+      "trang_thai": "con"
     },
     {
-      "nhan": "openrouter-nemotron-3-ultra-550b-a55b:free · khoá phụ 4",
+      "nhan": "openrouter-nemotron-3-ultra-550b-a55b:free · khoá phụ 6",
+      "da_dung": 3,
+      "gioi_han": null,
+      "trang_thai": "con"
+    },
+    {
+      "nhan": "openrouter-nemotron-3.5-super-vl:free · khoá phụ 6",
       "da_dung": 1,
       "gioi_han": null,
       "trang_thai": "con"

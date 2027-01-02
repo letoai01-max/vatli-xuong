@@ -1,49 +1,5 @@
 [
   {
-    "ma_cau": "C-1lmAJbD2-021",
-    "noi_dung": "Đông trùng hạ thảo tươi có hàm lượng nước chiếm từ $85\\%$ đến $90\\%$ khối lượng. Sau quy trình chế biến, độ ẩm thành phẩm được đưa về mức $5\\%$ đến $8\\%$. Để giữ dược tính của đông trùng hạ thảo thì có hai phương pháp phổ biến được áp dụng là sấy lạnh và sấy thăng hoa. Phương pháp sấy lạnh dựa trên nguyên lý tách ẩm bằng không khí khô, giảm áp suất để nước hóa hơi ở nhiệt độ thấp ($20\\text{ }^\\circ\\text{C}$ đến $30\\text{ }^\\circ\\text{C}$). Phương pháp sấy thăng hoa thực hiện trong điều kiện áp suất rất thấp, khiến nước đá chuyển trực tiếp sang dạng hơi ở nhiệt độ âm ($-20\\text{ }^\\circ\\text{C}$ đến $-5\\text{ }^\\circ\\text{C}$) mà không qua thể lỏng. Quy trình sấy chung gồm 3 bước: [Hình: sơ đồ hệ thống sấy lạnh và sấy thăng hoa]",
-    "phuong_an": "a) Trong phương pháp sấy lạnh, nước ở thể lỏng chuyển thành thể hơi (khí).\nb) Nếu giữ nhiệt độ buồng sấy không đổi thì nhiệt lượng của bộ gia nhiệt cung cấp cho buồng sấy bằng 0.\nc) Nhiệt lượng cần cung cấp cho 1 kg nước hóa hơi nhỏ hơn nhiệt lượng cần cung cấp cho 1 kg nước đá thăng hoa.\nd) Nếu áp suất được giữ không đổi và nhiệt độ tăng thì số phân tử nước bị hút khỏi buồng sấy (bao gồm số phân tử hút qua bơm hút và số phân tử đi vào bộ ngưng tụ) nhỏ hơn số phân tử nước thoát ra khỏi sản phẩm.",
-    "dap_an": "a) Đ, b) S, c) S, d) S",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1lmAJbD2-023",
-    "noi_dung": "Câu 1. Nếu lượng khí trong bọt khí không đổi, khi thoát khỏi mặt nước, bán kính bọt khí là mấy mm (kết quả lấy đến hàng phần trăm)?",
-    "phuong_an": "",
-    "dap_an": "5,17",
-    "loi_giai": "Tóm tắt: $h = 2{,}50\\text{ m}$; $R_1 = 4{,}80\\text{ mm}$; $h_0 = 10{,}0\\text{ m}$; $T = \\text{const}$.\nÁp suất tại đáy bể và mặt nước: Áp suất ở độ sâu $h$ và ở mặt nước tương ứng với chiều cao cột nước $p_1 = p_0 + \\rho g h \\propto h_0 + h = 10{,}0 + 2{,}50 = 12{,}5\\text{ m nước}, \\quad p_2 = p_0 \\propto h_0 = 10{,}0\\text{ m nước}$.\nÁp dụng định luật Boyle cho bọt khí: Vì nhiệt độ không đổi và lượng khí không đổi nên $p_1\\text{ V}_1 = p_2\\text{ V}_2$\n$$p_1 \\cdot \\frac{4}{3}\\pi R_1^3 = p_2 \\cdot \\frac{4}{3}\\pi R_2^3 \\Rightarrow R_2 = R_1 \\sqrt[3]{\\frac{p_1}{p_2}}$$\nTính bán kính bọt khí khi lên tới mặt nước: $R_2 = 4{,}80 \\cdot \\sqrt[3]{\\frac{12{,}5}{10{,}0}} = 4{,}80 \\cdot \\sqrt[3]{1{,}25} \\approx 5{,}17\\text{ mm}$.\nBán kính của bọt khí khi thoát khỏi mặt nước xấp xỉ 5,17 mm.\nĐáp án: 5,17 mm.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1lmAJbD2-024",
-    "noi_dung": "Câu 2. Trên thực tế, một lượng không khí đã hòa tan vào nước. Biết rằng trong không khí ban đầu khí $\\text{N}_2$ chiếm $80,0\\%$ và khí $\\text{O}_2$ chiếm $20,0\\%$ về số mol. Khi hòa tan, khí $\\text{N}_2$ tan với số mol gấp $2,00$ lần khí $\\text{O}_2$. Bọt khí khi thoát khỏi mặt nước có bán kính là $5,10\\text{ mm}$. Lượng khí $\\text{O}_2$ trong bọt khí hòa tan vào nước chiếm mấy phần trăm $(\\%)$ so với lượng $\\text{O}_2$ ban đầu (kết quả lấy đến hàng phần mười)?",
-    "phuong_an": "",
-    "dap_an": "",
-    "loi_giai": "",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1iCM_yuo-015",
-    "noi_dung": "Để các thông số của lốp sau bên phải giống với các lốp còn lại, người ta bơm thêm không khí vào lốp này. Coi thể tích lốp không thay đổi. Phần trăm số mol khí bơm thêm so với số mol khí ban đầu trong lốp là",
-    "phuong_an": "A. 14,8%.\nB. 3,3%.\nC. 10%.\nD. 4,3%.",
-    "dap_an": "B",
-    "loi_giai": "Tóm tắt: $p_1 = 2{,}3\\text{ Bar}$; $T_1 = 30 + 273 = 303\\text{ K}$; $p_2 = 2{,}4\\text{ Bar}$; $T_2 = 33 + 273 = 306\\text{ K}$; $V_1 = V_2 = V$.\nPhương trình trạng thái của lượng khí trong lốp: Áp dụng phương trình Clapeyron - Mendeleev cho khí trong lốp trước và sau khi bơm:\n$$p\\cdot V = n\\cdot R\\cdot T \\Rightarrow n = \\frac{p\\cdot V}{R\\cdot T}$$\nTỉ số số mol sau và trước khi bơm: Tỉ số giữa số mol khí sau khi bơm và số mol ban đầu trong lốp là:\n$$\\frac{n_2}{n_1} = \\frac{p_2}{p_1}\\cdot \\frac{T_1}{T_2} = \\frac{2{,}4}{2{,}3}\\cdot \\frac{303}{306} \\approx 1{,}0333$$\nPhần trăm số mol khí bơm thêm: Phần trăm số mol khí bơm thêm so với số mol khí ban đầu là:\n$$\\frac{\\Delta n}{n_1}\\cdot 100\\% = \\left(\\frac{n_2}{n_1} - 1\\right)\\cdot 100\\% \\approx 3{,}3\\%$$\nPhần trăm số mol khí bơm thêm vào lốp là 3,3%. Do đó ta chọn phương án B.\nĐáp án: B.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
     "ma_cau": "C-1iCM_yuo-020",
     "noi_dung": "Một nhóm học sinh thực hiện thí nghiệm xác định độ lớn cảm ứng từ. Bộ dụng cụ bao gồm: dây dẫn CD mang dòng điện không đổi (1), nam châm hình chữ U tạo từ trường đều (2), cân điện tử (3). Nhóm lắp đặt các dụng cụ như hình vẽ, dây CD được cố định theo phương ngang giữa hai cực của nam châm, dòng điện chạy qua đoạn dây có gắn ampe kế. Ban đầu nhóm ngắt công tắc điện k, điều chỉnh cân về số chỉ 0. Sau đó đóng công tắc điện k để có dòng điện chạy qua dây CD, đọc giá trị cường độ dòng điện và số chỉ của cân. Lặp lại thí nghiệm với 5 lần đo và ghi số liệu vào bảng. Lấy g = 9,80 m/s^2. Chiều dài phần dây trong từ trường là 10 cm.",
     "phuong_an": "a) Số chỉ của cân tăng lên chứng tỏ có một lực tác dụng lên nam châm theo phương thẳng đứng, chiều hướng xuống.\nb) Sợi dây chịu tác dụng của lực từ có độ lớn chính là số chỉ của cân theo đơn vị N.\nc) Chiều dòng điện là chiều từ C đến D.\nd) Từ bảng số liệu, giá trị trung bình của cảm ứng từ là B = 0,16 T.",
@@ -55,39 +11,6 @@
     "lop": "12"
   },
   {
-    "ma_cau": "C-1iCM_yuo-025",
-    "noi_dung": "Lực từ tác dụng lên cạnh AB có độ lớn là bao nhiêu N?",
-    "phuong_an": "",
-    "dap_an": "1,08",
-    "loi_giai": "Tóm tắt: $AB = 30\\text{ cm} = 0{,}3\\text{ m}$; $BC = 10\\text{ cm} = 0{,}1\\text{ m}$; $B = 0{,}6\\text{ T}$; $I = 6{,}0\\text{ A}$; $\\alpha = (\\vec{B}, \\vec{I}_{AB}) = 90^\\circ$.\nXác định góc giữa dòng điện và đường sức từ: Đường sức từ có hướng từ cực N sang cực S (vuông góc với trục quay và cạnh AB). Do đó, đoạn dây AB vuông góc với các đường sức từ. $\\alpha = 90^\\circ$.\nĐộ lớn lực từ tác dụng lên cạnh AB: Lực từ tác dụng lên cạnh AB được tính theo công thức:\n$$F = I\\cdot AB\\cdot B\\cdot \\sin 90^\\circ = 6{,}0\\cdot 0{,}3\\cdot 0{,}6\\cdot 1 = 1{,}08\\text{ N}$$\nLực từ tác dụng lên cạnh AB có độ lớn là 1,08 N.\nĐáp án: 1,08 N.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1iCM_yuo-028",
-    "noi_dung": "Khi hết tiết hai, học sinh này lấy nước trong bình pha với nước nguội 23 oC để được 400 ml nước ở 38 oC. Coi rằng chỉ có sự trao đổi nhiệt giữa nước nóng và nước nguội. Sau đó trong bình còn bao nhiêu ml nước?",
-    "phuong_an": "",
-    "dap_an": "1100",
-    "loi_giai": "Tóm tắt: $V_0 = 1{,}2\\text{ l} = 1200\\text{ ml}$; $t_1 = 83^\\circ\\text{C}$; $t_2 = 23^\\circ\\text{C}$; $t = 38^\\circ\\text{C}$; $V = 400\\text{ ml}$.\nThể tích nước nóng cần dùng: Gọi thể tích nước nóng lấy ra là $V_1$, thể tích nước nguội là $V_2 = V - V_1$. Phương trình cân bằng nhiệt:\n$$V_1 (t_1 - t) = (V - V_1)(t - t_2)$$\nTính thể tích nước nóng đã lấy: Thay các giá trị vào phương trình:\n$$V_1 (83 - 38) = (400 - V_1)(38 - 23) \\Rightarrow 45\\text{ V}_1 = 15(400 - V_1) \\Rightarrow V_1 = 100\\text{ ml}$$\nThể tích nước còn lại trong bình: Lượng nước còn lại trong bình sau khi lấy ra $V_1$ là: $V_{\\text{còn}} = V_0 - V_1 = 1200 - 100 = 1100\\text{ ml}$.\nSau đó trong bình còn 1100 ml nước.\nĐáp án: 1100 ml.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1HewKgpP-009",
-    "noi_dung": "Cho rằng một hạt nhân Uranium $^{235}_{92}U$ khi phân hạch thì tỏa ra năng lượng là $200\\text{ MeV}$. Năng lượng tỏa ra khi $2{,}35\\text{ g}$ Uranium $^{235}_{92}U$ phân hạch hết gần giá trị nào nhất sau đây?",
-    "phuong_an": "A. $19{,}3\\cdot 10^{10}\\text{ MeV}$.\nB. $6{,}02\\cdot 10^{23}\\text{ MeV}$.\nC. $12{,}4\\cdot 10^{23}\\text{ MeV}$.\nD. $16{,}4\\cdot 10^{23}\\text{ MeV}$.",
-    "dap_an": "C",
-    "loi_giai": "Tóm tắt: $m = 2{,}35\\text{ g}$; $A = 235\\text{ g/mol}$; $N_A = 6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$; $\\Delta E_0 = 200\\text{ MeV}$.\nSố hạt nhân trong mẫu Uranium: Số hạt nhân $^{235}_{92}\\text{U}$ có trong $2{,}35\\text{ g}$ là\n$$N = \\frac{m}{A}\\cdot N_A = \\frac{2{,}35}{235}\\cdot 6{,}02\\cdot 10^{23} = 6{,}02\\cdot 10^{21}\\text{ hạt}$$\nNăng lượng tỏa ra khi phân hạch hết: Toàn bộ năng lượng tỏa ra khi phân hạch hết lượng Uranium trên là\n$$E = N\\cdot \\Delta E_0 = 6{,}02\\cdot 10^{21}\\cdot 200 = 12{,}04\\cdot 10^{23}\\text{ MeV}$$\nSo sánh với các phương án: Giá trị tính được gần nhất với giá trị $12{,}4\\cdot 10^{23}\\text{ MeV}$ ở phương án C.\nNăng lượng tỏa ra gần giá trị $12{,}4\\cdot 10^{23}\\text{ MeV}$ nhất.\nĐáp án: C.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
     "ma_cau": "C-1ztvzmfU-011",
     "noi_dung": "Hình bên là đồ thị biểu diễn sự phụ thuộc của độ lớn lực từ $F$ tác dụng lên một đoạn dây dẫn thẳng vào cường độ dòng điện $I$ chạy qua dây dẫn đó. Biết dây dẫn có chiều dài $10\\text{ cm}$ và được đặt vuông góc với các đường sức từ của một từ trường đều. Cảm ứng từ $B$ của từ trường này có giá trị là [Hình: Đồ thị lực từ theo cường độ dòng điện]",
     "phuong_an": "A. $0{,}03\\text{ T}$.\nB. $0{,}015\\text{ T}$.\nC. $0{,}025\\text{ T}$.\nD. $0{,}04\\text{ T}$.",
@@ -96,17 +19,6 @@
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1buIyAsz-026",
-    "noi_dung": "Coi Trái Đất là khối cầu bán kính $6400\\text{ km}$. Nếu trải đều toàn bộ số phân tử trong $1{,}0\\text{ g}$ hơi nước lên bề mặt Trái Đất thì mỗi mét vuông có $x\\cdot 10^7$ phân tử. Biết khối lượng mol của nước $18\\text{ g/mol}$. Lấy hằng số Avogadro bằng $6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$. Tìm $x$, làm tròn đến một chữ số thập phân.",
-    "phuong_an": "",
-    "dap_an": "6,5",
-    "loi_giai": "Tóm tắt: $R = 6400\\text{ km} = 6{,}4\\cdot 10^6\\text{ m}$; $m = 1{,}0\\text{ g}$; $\\mu = 18\\text{ g/mol}$; $N_A = 6{,}02\\cdot 10^{23}\\text{ mol}^{-1}$.\nSố phân tử trong 1,0 g hơi nước:\n$$N = \\frac{m}{\\mu} N_A = \\frac{1{,}0}{18}\\cdot 6{,}02\\cdot 10^{23} \\approx 3{,}3444\\cdot 10^{22}$$\nDiện tích bề mặt Trái Đất: Coi Trái Đất là hình cầu bán kính $R$:\n$$S = 4\\pi R^2 = 4\\pi \\cdot (6{,}4\\cdot 10^6)^2 \\approx 5{,}1472\\cdot 10^{14}\\text{ m}^2$$\nMật độ phân tử trên mỗi mét vuông: Số phân tử trên một mét vuông bề mặt:\n$$n = \\frac{N}{S} = \\frac{3{,}3444\\cdot 10^{22}}{5{,}1472\\cdot 10^{14}} \\approx 6{,}4976\\cdot 10^7\\text{ phân tử/m}^2$$\nXác định giá trị của x: Theo đề bài, mật độ phân tử là $x\\cdot 10^7$, suy ra: $x \\approx 6{,}5$.\nGiá trị của $x$ làm tròn đến một chữ số thập phân là 6,5.\nĐáp án: 6,5.",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Trả lời ngắn",
     "lop": "12"
   },
   {
@@ -2681,28 +2593,6 @@
     "trang_thai": "Cần người xem",
     "link_anh": "",
     "dang": "Nhiều lựa chọn",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1PSit7GI-017",
-    "noi_dung": "Đồng vị phóng xạ Iod-131 (${}^{131}_{53}\\text{I}$) có chu kì bán rã $T = 8{,}0\\text{ ngày}$, được ứng dụng phổ biến trong chẩn đoán và điều trị bệnh tuyến giáp. Ban đầu mẫu chứa $N_0 = 4{,}0 \\cdot 10^{20}$ hạt nhân ${}^{131}_{53}\\text{I}$ nguyên chất.",
-    "phuong_an": "a) Phóng xạ là quá trình biến đổi hạt nhân tự phát và ngẫu nhiên, không phụ thuộc vào các yếu tố môi trường ngoài như nhiệt độ hay áp suất.\nb) Khi hạt nhân ${}^{131}_{53}\\text{I}$ phóng xạ $\\beta^-$ để tạo thành hạt nhân Xenon (${}^{134}\\text{Xe}$), số proton trong hạt nhân con giảm đi 1 đơn vị so với hạt nhân mẹ.\nc) Hằng số phóng xạ của đồng vị ${}^{131}_{53}\\text{I}$ xấp xỉ bằng $1{,}0 \\cdot 10^{-6}\\text{ s}^{-1}$.\nd) Sau $24{,}0\\text{ ngày}$, số hạt nhân ${}^{131}_{53}\\text{I}$ còn lại chưa phân rã trong mẫu là $1{,}0 \\cdot 10^{20}\\text{ hạt}$.",
-    "dap_an": "a) Đ, b) S, c) Đ, d) S",
-    "loi_giai": "a) Đúng (định tính: bản chất phóng xạ tự phát, ngẫu nhiên).\nb) Sai (định tính: phóng xạ $\\beta^-$ làm tăng số proton thêm 1, từ 53 lên 54).\nc) Đúng (định lượng: $\\lambda = \\frac{\\ln 2}{8{,}0\\cdot 86400} \\approx 1{,}0 \\cdot 10^{-6}\\text{ s}^{-1}$).\nd) Sai (định lượng: sau $t = 24\\text{ ngày} = 3T$, số hạt còn lại $N = 5{,}0 \\cdot 10^{19}\\text{ hạt}$)",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
-    "lop": "12"
-  },
-  {
-    "ma_cau": "C-1PSit7GI-018",
-    "noi_dung": "Cho khối lượng của proton $m_p = 1{,}0073\\text{ u}$, neutron $m_n = 1{,}0087\\text{ u}$ và hạt nhân $\\alpha$ (${}^{4}_{2}\\text{He}$) là $m_{\\alpha} = 4{,}0015\\text{ u}$. Cho $1\\text{ u} \\cdot c^2 = 931{,}5\\text{ MeV}$.",
-    "phuong_an": "a) Lực hạt nhân liên kết các nucleon trong hạt nhân $\\alpha$ phụ thuộc vào điện tích của proton.\nb) Phản ứng phân hạch và phản ứng nhiệt hạch đều là các phản ứng hạt nhân tỏa năng lượng.\nc) Độ hụt khối của hạt nhân ${}^{4}_{2}\\text{He}$ có giá trị bằng $0{,}0305\\text{ u}$.\nd) Năng lượng liên kết riêng của hạt nhân ${}^{4}_{2}\\text{He}$ có giá trị xấp xỉ bằng $14{,}21\\text{ MeV/nuclôn}$.",
-    "dap_an": "a) S, b) Đ, c) Đ, d) S",
-    "loi_giai": "a) Sai (định tính: lực hạt nhân không phụ thuộc vào điện tích của các nucleon).\nb) Đúng (định tính: phân hạch và nhiệt hạch đều là phản ứng tỏa năng lượng).\nc) Đúng (định lượng: $\\Delta m = 0{,}0305\\text{ u}$).\nd) Sai (định lượng: $E_{lkr} \\approx 7{,}10\\text{ MeV/nuclôn}$)",
-    "trang_thai": "Cần người xem",
-    "link_anh": "",
-    "dang": "Đúng/sai",
     "lop": "12"
   }
 ]
