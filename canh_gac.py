@@ -98,7 +98,7 @@ def main():
         tg = kho.worksheet("ThoiGianChay").get_all_values()[1:]
         hom_qua = (bay - dt.timedelta(days=1)).strftime("%d/%m/%Y")
         so = lambda x: float(str(x).replace(",", ".") or 0)
-        tong = {r[0]: r for r in tg if len(r) >= 7 and r[1] == "TỔNG"}
+        tong = {doc_ngay(r[0]).strftime("%d/%m/%Y"): r for r in tg if len(r) >= 7 and r[1] == "TỔNG" and doc_ngay(r[0])}
         if hom_qua not in tong:
             van.append("**Meta-agent không ghi thống kê ngày %s** (tab ThoiGianChay). Meta có thể đã ngừng, mất trigger "
                        "hoặc lỗi quyền script.processes – mở Meta-agent → Lượt thực thi, tìm TG_hangNgay." % hom_qua)
