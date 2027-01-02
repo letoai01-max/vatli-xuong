@@ -11,6 +11,16 @@ on:
         type: choice
         options: ["khong", "nu", "nam"]
         default: "khong"
+      blender3d:
+        description: "Cảnh 3D Blender - TỐN THÊM PHÚT (chọn co nếu đồng ý)"
+        type: choice
+        options: ["khong", "co"]
+        default: "khong"
+      video_ai:
+        description: "Video sinh bằng AI - TỐN TIỀN (chọn co nếu đồng ý)"
+        type: choice
+        options: ["khong", "co"]
+        default: "khong"
       anh_ai:
         description: "Ảnh sinh bằng AI - TỐN TIỀN (chọn co nếu đồng ý)"
         type: choice
@@ -23,22 +33,28 @@ concurrency:
 jobs:
   dung:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - if: ${{ inputs.blender3d == 'co' }}
+        run: sudo apt-get install -y blender
       - run: pip install pillow==11.0.0 edge-tts==7.2.3
       - run: python studio_dung.py
         env:
           GOI_STUDIO: ${{ inputs.goi }}
           GIONG_STUDIO: ${{ inputs.giong }}
+          STUDIO_3D: ${{ inputs.blender3d }}
           STUDIO_ANH_AI_BAT: ${{ vars.STUDIO_ANH_AI }}
           STUDIO_ANH_AI_XAC_NHAN: ${{ inputs.anh_ai }}
           STUDIO_ANH_MODEL: ${{ vars.STUDIO_ANH_MODEL }}
-          STUDIO_GEMINI_KEY: ${{ inputs.anh_ai == 'co' && secrets.STUDIO_GEMINI_KEY || '' }}
+          STUDIO_GEMINI_KEY: ${{ (inputs.anh_ai == 'co' || inputs.video_ai == 'co') && secrets.STUDIO_GEMINI_KEY || '' }}
+          STUDIO_VIDEO_AI_BAT: ${{ vars.STUDIO_VIDEO_AI }}
+          STUDIO_VIDEO_AI_XAC_NHAN: ${{ inputs.video_ai }}
+          STUDIO_VIDEO_MODEL: ${{ vars.STUDIO_VIDEO_MODEL }}
       - uses: actions/upload-artifact@v4
         with:
           name: studio-video
