@@ -1,4 +1,4 @@
-"""kiem_tra_khoa.py: kiểm tra khoá của xưởng. Không in giá trị khoá. Có khoá hỏng/thiếu thì thoát mã 1."""
+"""kiem_tra_khoa.py – kiểm tra khoá của xưởng. Không in giá trị khoá. Có khoá hỏng/thiếu thì thoát mã 1."""
 import base64
 import hashlib
 import json
