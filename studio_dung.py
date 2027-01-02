@@ -5,6 +5,7 @@ import studio_anh_ai as ai
 import studio_bieu_do as bdo
 import studio_blender as bl
 import studio_mo_phong as mo
+import studio_video_ai as va
 
 CO = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (1080, 1080)}
 FPS = 24
@@ -80,6 +81,8 @@ def kiem(goi):
             if any(c.get(k) for k in ("mo_phong", "bieu_do", "anh", "anh_ai", "mo_hinh_3d")):
                 raise ValueError("Cảnh có clip thì không kèm ảnh, mô phỏng, biểu đồ hay 3D")
             tim_clip(c["clip"])
+        if c.get("video_ai") and any(c.get(k) for k in ("mo_phong", "bieu_do", "anh", "anh_ai", "mo_hinh_3d", "clip")):
+            raise ValueError("Cảnh video AI không kèm loại hình khác")
         if c.get("anh_ai") and (c.get("mo_phong") or c.get("bieu_do") or c.get("anh")):
             raise ValueError("Cảnh có ảnh AI thì không kèm ảnh, mô phỏng hay biểu đồ")
     return canh
@@ -142,7 +145,7 @@ def khung(c, ti_le, logo, mau_nen=NEN[""]):
         khoi_chu(ve, c["thuong_hieu"], cao * 0.58, rong, cao * 0.14, 60, (255, 255, 255))
         khoi_chu(ve, c.get("keu_goi", ""), cao * 0.76, rong, cao * 0.14, 34, (255, 205, 80))
         return anh
-    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai") or c.get("mo_hinh_3d") or c.get("clip")
+    co_hinh = c.get("mo_phong") or c.get("bieu_do") or c.get("anh") or c.get("_ai") or c.get("mo_hinh_3d") or c.get("clip") or c.get("_video")
     if c.get("anh") or c.get("_ai"):
         tep, nguon = c["_ai"] if c.get("_ai") else tim_anh(c["anh"])
         hinh = ImageOps.exif_transpose(Image.open(tep)).convert("RGB")
@@ -264,11 +267,11 @@ def kiem_dinh(mp4, ti_le, giay, can_tieng, ra, co=None):
     return kq
 
 
-def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao):
+def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao, ve_video=va.tao):
     canh = kiem(goi)
     if goi.get("chatLuong") == "xem_truoc":  # không gọi AI, không chạy Blender
-        canh = [dict({k: v for k, v in c.items() if k not in ("anh_ai", "mo_hinh_3d")},
-                     **({"chu": str(c.get("chu", "")) + " [chỗ đặt ảnh AI / 3D]"} if c.get("anh_ai") or c.get("mo_hinh_3d") else {}))
+        canh = [dict({k: v for k, v in c.items() if k not in ("anh_ai", "mo_hinh_3d", "video_ai")},
+                     **({"chu": str(c.get("chu", "")) + " [chỗ đặt ảnh AI / 3D]"} if c.get("anh_ai") or c.get("mo_hinh_3d") or c.get("video_ai") else {}))
                 for c in canh]
     nhac = tim_nhac(goi["nhac"]) if goi.get("nhac") else None  # kiểm trước khi tốn công dựng
     os.makedirs(ra, exist_ok=True)
@@ -284,7 +287,7 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
                 c["giay"] = max(float(c["giay"]), do_dai(tep) + 0.4)
     rong, cao = CO[goi["tiLe"]]
     mp4 = os.path.join(ra, "video.mp4")
-    canh = [{k: v for k, v in c.items() if k not in ("_ai", "_3d")} for c in canh]  # không nhận đường dẫn từ gói
+    canh = [{k: v for k, v in c.items() if k not in ("_ai", "_3d", "_video")} for c in canh]  # không nhận đường dẫn từ gói
     can_ai = [(i, c) for i, c in enumerate(canh) if c.get("anh_ai")]
     if can_ai:
         ai.kiem_phep(len(can_ai))
@@ -292,6 +295,13 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
         for i, c in can_ai:
             tep = os.path.join(ra, "anh_ai_%d.png" % i)
             c["_ai"] = (tep, ve_ai(str(c["anh_ai"]), tep, goi["tiLe"]))
+    can_video = [(i, c) for i, c in enumerate(canh) if c.get("video_ai")]
+    if can_video:
+        va.kiem_phep(len(can_video))
+        print("::warning title=Tốn tiền::Sinh 1 video bằng AI")
+        for i, c in can_video:
+            tep = os.path.join(ra, "video_ai_%d.mp4" % i)  # giữ trong artifact để dùng lại, khỏi trả tiền lần nữa
+            c["_video"] = (tep, ve_video(str(c["video_ai"]), tep, goi["tiLe"], float(c["giay"])))
     co_3d = [(i, c) for i, c in enumerate(canh) if c.get("mo_hinh_3d")]
     if co_3d:
         if os.environ.get("STUDIO_3D") != "co":
@@ -324,8 +334,8 @@ def dung(goi, ra="studio_ra", logo=None, giong=None, doc=doc_edge, ve_ai=ai.tao)
         so_lieu = bdo.chuan(c["bieu_do"]) if c.get("bieu_do") else None
         phim = [ImageOps.contain(Image.open(x).convert("RGB"), (int(rong * 0.84), int(cao * 0.44))) for x in c.get("_3d") or []]
         nhip = bl.FPS_3D
-        if c.get("clip"):
-            tep, nguon = tim_clip(c["clip"])
+        if c.get("clip") or c.get("_video"):
+            tep, nguon = c["_video"] if c.get("_video") else tim_clip(c["clip"])
             phim, nhip = khung_clip(tep, os.path.join(ra, "clip_%d" % thu_tu), float(c["giay"]), (int(rong * 0.84), int(cao * 0.42))), FPS
             khoi_chu(ImageDraw.Draw(anh), "Clip: " + nguon, cao * 0.685, rong, cao * 0.03, 18, (143, 184, 255))
             tinh = anh.tobytes()
